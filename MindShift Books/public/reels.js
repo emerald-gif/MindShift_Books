@@ -72,6 +72,15 @@ html.msb-reels-open body{background:transparent !important}
 #msbReels .rl-info{position:absolute;left:0;right:76px;bottom:0;z-index:3;
   padding:90px 16px calc(max(18px,env(safe-area-inset-bottom)) + 44px);
   background:linear-gradient(to top,rgba(0,0,0,.78) 25%,transparent)}
+/* end-of-videos screen */
+#msbReels .rl-end{display:flex;align-items:center;justify-content:center;background:radial-gradient(60% 45% at 50% 38%,rgba(91,75,255,.28),#000 70%)}
+#msbReels .rl-end-in{max-width:320px;padding:0 28px;text-align:center}
+#msbReels .rl-end-ic{width:68px;height:68px;border-radius:50%;margin:0 auto 20px;display:grid;place-items:center;background:linear-gradient(135deg,#5b4bff,#14c8e8);box-shadow:0 16px 36px -12px rgba(91,75,255,.7)}
+#msbReels .rl-end-ic svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#msbReels .rl-end h3{font-size:22px;font-weight:800;letter-spacing:-.02em;margin:0 0 8px}
+#msbReels .rl-end p{font-size:14.5px;line-height:1.55;color:rgba(255,255,255,.7);margin:0 0 26px}
+#msbReels .rl-end-btn{display:block;width:100%;border:0;border-radius:999px;padding:15px 20px;font:inherit;font-weight:800;font-size:15px;color:#fff;background:linear-gradient(100deg,#5b4bff,#14c8e8);cursor:pointer}
+#msbReels .rl-end-link{display:block;width:100%;margin-top:10px;border:0;background:none;padding:12px;font:inherit;font-weight:700;font-size:14px;color:rgba(255,255,255,.75);cursor:pointer}
 /* "Swipe up for the next video" — shown under the creator until the viewer has swiped (a few times, ever) */
 #msbReels .rl-swipe{display:none;flex-direction:column;align-items:flex-start;gap:3px;margin-top:10px;font-size:14px;font-weight:600;color:rgba(255,255,255,.8);text-shadow:0 1px 3px rgba(0,0,0,.55);pointer-events:none}
 #msbReels.hint-on .rl-slide.has-next .rl-swipe{display:flex}
@@ -461,6 +470,7 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
     scrollerEl = scroller;
     var startIdx = Math.max(0, items.findIndex(function(p){ return p.id === startId; }));
     scroller.scrollTop = startIdx * scroller.clientHeight;
+    if(!cfg.loadMore) addEndSlide();
 
     // Swipe hint: on until the viewer swipes once this time; after 3 swipes (ever) it stops showing.
     var hintOn = true, firstSlide = true;
@@ -477,7 +487,7 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
         var slide = en.target, v = slide.querySelector('video');
         if(en.isIntersecting){
           if(!firstSlide) noteSwipe(); firstSlide = false;     // landing on a different video = a swipe
-          if(slide.nextElementSibling) slide.classList.add('has-next');
+          if(slide.nextElementSibling && !slide.nextElementSibling.classList.contains('rl-end')) slide.classList.add('has-next');
           activeId = slide.getAttribute('data-id'); play(slide); sync(slide);
           if(cfg.onActive) cfg.onActive(activeId);
           var idx = Array.prototype.indexOf.call(scroller.children, slide);
@@ -487,7 +497,7 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
         } else { v.pause(); try{ v.currentTime = 0; }catch(_){} slide.classList.remove('paused'); }
       });
     }, { root: scroller, threshold: 0.7 });
-    scroller.querySelectorAll('.rl-slide').forEach(function(slide){ wireSlide(slide); observer.observe(slide); });
+    scroller.querySelectorAll('.rl-slide:not(.rl-end)').forEach(function(slide){ wireSlide(slide); observer.observe(slide); });
 
     ov.onclick = function(e){
       var slide = e.target.closest('.rl-slide');
@@ -498,6 +508,7 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
       var item = id ? items.find(function(p){ return p.id === id; }) : null;
       if(a === 'cmt-close'){ closeComments(); return; }
       if(a === 'close'){ if(cmtOpen) closeComments(); else close(); }
+      else if(a === 'explore') exploreMore();
       else if(a === 'mute') toggleMute();
       else if(a === 'speed'){ speed = SPEEDS[(SPEEDS.indexOf(speed)+1) % SPEEDS.length]; applySpeed(); }
       else if(a === 'more') toggleCaption(slide);
@@ -566,6 +577,46 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
     });
     if(cfg.onAppend) cfg.onAppend(fresh);
   }
+  // The last screen: shown once there are no more videos to scroll to, so the end is clear
+  // (and there's somewhere to go next) instead of the player just stopping.
+  function addEndSlide(){
+    if(!scrollerEl || scrollerEl.querySelector('.rl-end')) return;
+    var d = document.createElement('div');
+    d.className = 'rl-slide rl-end';
+    d.innerHTML = '<div class="rl-end-in"><div class="rl-end-ic"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>'+
+      '<h3>'+esc((cfg && cfg.endTitle) || 'You\u2019re all caught up')+'</h3>'+
+      '<p>'+esc((cfg && cfg.endText) || 'You\u2019ve watched every video here. Explore more to keep going.')+'</p>'+
+      '<button class="rl-end-btn" data-a="explore">Explore more videos</button>'+
+      '<button class="rl-end-link" data-a="close">Back</button></div>';
+    scrollerEl.appendChild(d);
+    // the video before it stops playing once this screen is showing
+    if('IntersectionObserver' in window){
+      new IntersectionObserver(function(es){
+        es.forEach(function(en){ if(en.isIntersecting) scrollerEl.querySelectorAll('video').forEach(function(v){ v.pause(); }); });
+      }, { root: scrollerEl, threshold: 0.6 }).observe(d);
+    }
+  }
+  // "Explore more videos": the page can supply cfg.exploreMore(ids) -> more items; otherwise we
+  // close the player and open the Explore / discover screen, which has suggested videos.
+  function exploreMore(){
+    var c = cfg;
+    function fallback(){
+      close();
+      setTimeout(function(){
+        if(typeof window.openSearchScreen === 'function') window.openSearchScreen();
+        else location.href = '/home?search=1';
+      }, 60);
+    }
+    if(c && typeof c.exploreMore === 'function'){
+      Promise.resolve(c.exploreMore(items.map(function(p){ return p.id; }))).then(function(list){
+        if(!list || !list.length){ fallback(); return; }
+        var e = scrollerEl && scrollerEl.querySelector('.rl-end'); if(e) e.remove();
+        appendItems(list);
+        if(scrollerEl) scrollerEl.scrollBy({ top: scrollerEl.clientHeight, behavior: 'smooth' });
+      }).catch(fallback);
+    } else fallback();
+  }
+
   // Called when you're within 3 videos of the end: ask the page for more.
   function maybeLoadMore(idx){
     if(!cfg || !cfg.loadMore || loadingMore || exhausted) return;
@@ -575,7 +626,7 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
     Promise.resolve(cfg.loadMore(items.map(function(p){ return p.id; }))).then(function(list){
       loadingMore = false;
       if(cur !== cfg) return;                       // reels were closed/reopened meanwhile
-      if(!list || !list.length){ exhausted = true; return; }
+      if(!list || !list.length){ exhausted = true; addEndSlide(); return; }
       appendItems(list);
     }).catch(function(){ loadingMore = false; });
   }

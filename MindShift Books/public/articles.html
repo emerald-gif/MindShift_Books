@@ -28,7 +28,7 @@
 
 <script src="/share-drawer.js?v=4"></script>
 <script src="/poll.js?v=1"></script>
-<script src="/reels.js?v=15"></script>
+<script src="/reels.js?v=16"></script>
 <script src="/image-viewer.js?v=2"></script>
 <script type="application/ld+json">
 {
@@ -2715,9 +2715,16 @@ function renderPtfRow(users, scroll){
 window.dismissPtf = function(uid){
   _ptfDismissed.add(uid);
   document.querySelectorAll(`.ptf-card[data-card-uid="${uid}"]`).forEach(card=>{
-    card.style.transition='all .2s';card.style.opacity='0';setTimeout(()=>card.remove(),200);
+    card.style.transition='all .2s';card.style.opacity='0';setTimeout(()=>{ card.remove(); ptfPrune(); },200);
   });
 };
+// Once nobody is left to suggest, the whole "People to follow" block goes away (no empty header).
+function ptfPrune(){
+  document.querySelectorAll('.ptf-wrap').forEach(w=>{
+    const s = w.querySelector('.ptf-scroll');
+    if(s && !s.querySelector('.ptf-card')) w.style.display = 'none';
+  });
+}
 
 // Reusable article card builder (for following feed)
 function buildAcard(a){
