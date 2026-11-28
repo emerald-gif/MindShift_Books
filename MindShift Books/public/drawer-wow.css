@@ -1,0 +1,61 @@
+/* ============================================================================
+   MindShift Books — drawer (bottom sheet) polish. One look for every drawer:
+   soft lit surface, iOS-style spring motion, a clear grabber, frosted backdrop,
+   safe-area padding, and tidy content (the eBook drawer gets a proper layout).
+   Loaded last on pages that have drawers. To undo: delete the <link> to this file.
+   ============================================================================ */
+
+/* 1 ── the surface: lifted, softly lit from the top, spring motion */
+.share-sheet,.comment-sheet,.save-drawer,.saved-sheet,.rp-sheet,.auth-sheet,.download-sheet,
+.wishlist-drawer,.msb-sheet,.fe-modal-sheet,#cpk-sheet{
+  border-radius:30px 30px 0 0 !important;
+  background-image:linear-gradient(180deg,rgba(91,75,255,.07),transparent 110px);
+  transition-timing-function:cubic-bezier(.32,.72,0,1) !important;
+}
+/* the lift/shadow only while a drawer is actually open (closed drawers sit just below the screen edge) */
+.share-sheet.on,.comment-sheet.on,.auth-sheet.on,.download-sheet.on,.rp-sheet.on,.saved-sheet.on,#cpk-sheet.on,
+.save-drawer.on,.save-drawer.open,.save-drawer.show,.wishlist-drawer.on,.wishlist-drawer.open,.wishlist-drawer.show,
+.msb-sheet.open,.fe-modal.open .fe-modal-sheet{
+  box-shadow:0 1px 0 rgba(255,255,255,.75) inset,0 -30px 70px -18px rgba(15,23,42,.42) !important;
+}
+/* room for the phone's home bar */
+.share-sheet,.save-drawer,.saved-sheet,.auth-sheet,.download-sheet,.rp-sheet,.wishlist-drawer,.fe-modal-sheet{
+  padding-bottom:max(28px,calc(env(safe-area-inset-bottom) + 16px)) !important;
+}
+
+/* 2 ── one grabber for all (existing ones restyled, the rest get one) */
+.sheet-bar,.msb-sheet-grab{width:42px;height:5px;border-radius:5px;background:rgba(100,116,139,.38);margin:0 auto 18px}
+.wishlist-drawer::before,.fe-modal-sheet::before{
+  content:"";display:block;width:42px;height:5px;border-radius:5px;background:rgba(100,116,139,.38);margin:0 auto 18px;
+}
+
+/* 3 ── frosted backdrop behind every drawer */
+#msbShare,.save-drawer-backdrop,.wishlist-drawer-backdrop,.msb-sheet-backdrop,.fe-modal{
+  background:rgba(10,12,28,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+}
+
+/* 4 ── titles and close buttons that match */
+.share-sheet h3,.save-drawer h3,.auth-sheet h3,.wishlist-drawer h3,.download-sheet h3,.rp-sheet h3{
+  font-size:19px;font-weight:800;letter-spacing:-.02em;line-height:1.25;
+}
+.fe-modal-close{
+  width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:21px;line-height:1;
+  background:var(--ds-fill,rgba(15,23,42,.07));color:var(--sub,#475569);border:0;
+}
+
+/* 5 ── the free-eBook drawer: cover → who/what → story → one clear main action */
+.fe-modal-top{gap:18px;margin-top:10px;align-items:flex-start}
+.fe-modal-cover{width:104px;height:150px;border-radius:12px;box-shadow:0 20px 32px -14px rgba(15,23,42,.55)}
+.fe-modal-title{font-size:1.2rem;letter-spacing:-.02em;margin-top:4px}
+.fe-modal-author{font-size:.92rem}
+.fe-modal-meta span{border-radius:999px}
+.fe-modal-desc{font-size:.92rem;line-height:1.7;max-height:9.6em;overflow-y:auto;margin-top:20px}
+.fe-modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+.fe-modal-actions .btn{flex:none}
+.fe-modal-actions .fe-read-btn{grid-column:1/-1;padding:15px 18px;border-radius:16px;font-size:1rem}
+.fe-modal-actions .fe-dl-btn,.fe-modal-actions .fe-wish-btn{flex:none;grid-column:auto;padding:13px 10px;border-radius:16px}
+.fe-note{text-align:center;margin-top:16px}
+
+@media(min-width:720px){
+  .share-sheet,.save-drawer,.saved-sheet,.auth-sheet,.download-sheet,.rp-sheet,.comment-sheet{max-width:520px;margin:0 auto}
+}

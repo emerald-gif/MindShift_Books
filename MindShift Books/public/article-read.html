@@ -488,6 +488,23 @@ header h1 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .art-body h2,.art-body h3,.art-body .key-box-title{font-family:Inter,system-ui,-apple-system,sans-serif}
 .art-body h2{font-size:24px;letter-spacing:-.02em}
 
+/* ── Reading experience refresh: calmer header area, cleaner action row, roomier text, progress line ── */
+.art-wrap{padding:0 22px 72px}
+.art-cat{background:var(--c-tonal,#eef2ff);color:var(--p);font-size:11px;font-weight:800;letter-spacing:.06em;padding:6px 12px;margin:26px 0 14px}
+.art-title{font-size:clamp(30px,8vw,40px);font-weight:800;line-height:1.1;letter-spacing:-.03em;margin-bottom:20px}
+.author-logo{width:44px;height:44px;border:0;box-shadow:0 0 0 2px var(--c-bg,#fff),0 0 0 3.5px var(--c-line,#e5e7eb)}
+.author-name{font-size:15px}.author-meta{font-size:13px}
+.author-row-wrap{padding-bottom:18px;border-bottom:0}
+.action-bar{gap:0;justify-content:space-between;padding:8px 2px;margin:6px 0 28px;background:transparent;border-top:1px solid var(--c-line,#eef0f6);border-bottom:1px solid var(--c-line,#eef0f6)}
+.action-bar .act-btn{padding:9px 10px;border-radius:12px;color:var(--sub)}
+.action-bar .act-btn:active{background:var(--c-tonal,#eef2ff)}
+.art-hero{margin:4px 0 30px;border-radius:16px;box-shadow:0 18px 40px -22px rgba(15,23,42,.45)}
+.art-body{font-size:19px;line-height:1.8}
+.art-body p{margin-bottom:24px}
+.art-body h2{margin:42px 0 14px}
+.art-body img{border-radius:14px;margin:26px 0}
+#readProg{position:fixed;top:0;left:0;height:3px;width:0;background:var(--g,linear-gradient(90deg,#4f46e5,#06b6d4));z-index:120;border-radius:0 3px 3px 0;pointer-events:none}
+
 .art-hero{height:auto;aspect-ratio:16/9;max-height:400px;border-radius:18px;margin:4px 0 26px;box-shadow:0 14px 32px -16px rgba(15,23,42,.35)}
 
 /* reading typography: slightly larger, more open, comfortable line length */
@@ -575,6 +592,8 @@ header h1 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 <link rel="stylesheet" href="/design.css?v=2">
 <link rel="stylesheet" href="/theme.css?v=1">
 <link rel="stylesheet" href="/shell.css?v=1" media="(min-width:720px)">
+<link rel="stylesheet" href="/feed-wow.css?v=2">
+<link rel="stylesheet" href="/drawer-wow.css?v=1">
 </head>
 <body>
 
@@ -2765,6 +2784,16 @@ window.goToFeed=function(){
     }
   }
   window.addEventListener('scroll',function(){ if(!ticking){ ticking=true; requestAnimationFrame(update); } },{passive:true});
+})();
+</script>
+<script>
+/* thin reading-progress line at the top of the screen */
+(function(){
+  var bar=document.createElement('div'); bar.id='readProg'; document.body.appendChild(bar);
+  var t=false;
+  function upd(){ t=false; var h=document.documentElement.scrollHeight-window.innerHeight; bar.style.width=(h>0?Math.min(100,window.scrollY/h*100):0)+'%'; }
+  window.addEventListener('scroll',function(){ if(!t){ t=true; requestAnimationFrame(upd); } },{passive:true});
+  upd();
 })();
 </script>
 </body>
