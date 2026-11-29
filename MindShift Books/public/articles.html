@@ -28,7 +28,7 @@
 
 <script src="/share-drawer.js?v=4"></script>
 <script src="/poll.js?v=1"></script>
-<script src="/reels.js?v=16"></script>
+<script src="/reels.js?v=17"></script>
 <script src="/image-viewer.js?v=2"></script>
 <script type="application/ld+json">
 {
@@ -3453,7 +3453,7 @@ if(window.MSBPoll) MSBPoll.init({ db, doc, getDoc, runTransaction, serverTimesta
   openAuth: () => (typeof openAuth === 'function' ? openAuth() : (location.href = '/login')),
   toast: m => toast(m) });
 
-window.openReels = function(startId, ids){
+window.openReels = function(startId, ids, preItems){
   const lookup = pid => {
     const p = POSTS.find(x=>x.id===pid);
     return p && p.videoUrl ? { id:p.id, videoUrl:p.videoUrl, thumbnailUrl:p.thumbnailUrl, text:p.text, author:p.author,
@@ -3483,12 +3483,31 @@ window.openReels = function(startId, ids){
     loadMore: have => reelsLoadMore(have),
     onAppend: fresh => reelsRegister(fresh)
   };
-  if(Array.isArray(ids) && ids.length){
+  if(Array.isArray(preItems) && preItems.length){
+    cfg.items = preItems;                       // ready-made list (e.g. "Explore more videos")
+  } else if(Array.isArray(ids) && ids.length){
     const list = ids.map(lookup).filter(Boolean);
     if(list.length) cfg.items = list;
   }
   MSBReels.open(startId, cfg);
 };
+
+/* "Explore more videos": straight into the reels player on fresh videos from everyone, endless like the feed.
+   Opened from the end screen of a profile's videos (it sends people here with /home?reels=1). */
+window.openExploreReels = async function(){
+  try{
+    const list = await reelsLoadMore([]);
+    if(!list.length){ toast('No more videos right now'); return; }
+    reelsRegister(list);
+    openReels(list[0].id, null, list);
+  }catch(e){ toast('Couldn\u2019t load videos. Try again.'); }
+};
+try{
+  if(new URLSearchParams(location.search).get('reels') === '1'){
+    history.replaceState(null, '', location.pathname);        // keep the address bar clean
+    window.addEventListener('load', function(){ setTimeout(function(){ window.openExploreReels(); }, 350); });
+  }
+}catch(e){}
 function buildPostCardHtml(p){
   const carousel = p.videoUrl ? buildVideoTileHtml(p) : buildMediaGridHtml(p.images, p.id);
   const embed = p.quotedFrom ? repost.buildEmbedCardHtml(p.quotedSnapshot) : '';

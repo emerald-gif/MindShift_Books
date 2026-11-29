@@ -596,15 +596,15 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
       }, { root: scrollerEl, threshold: 0.6 }).observe(d);
     }
   }
-  // "Explore more videos": the page can supply cfg.exploreMore(ids) -> more items; otherwise we
-  // close the player and open the Explore / discover screen, which has suggested videos.
+  // "Explore more videos": the page can supply cfg.exploreMore(ids) -> more items; otherwise the feed
+  // page's endless player opens on fresh videos from everyone (profile pages go there via /home?reels=1).
   function exploreMore(){
     var c = cfg;
     function fallback(){
       close();
       setTimeout(function(){
-        if(typeof window.openSearchScreen === 'function') window.openSearchScreen();
-        else location.href = '/home?search=1';
+        if(typeof window.openExploreReels === 'function') window.openExploreReels();   // on the feed page: straight into more videos
+        else location.href = '/home?reels=1';                                           // elsewhere: feed page opens the player on more videos
       }, 60);
     }
     if(c && typeof c.exploreMore === 'function'){
