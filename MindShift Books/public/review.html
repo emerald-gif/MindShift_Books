@@ -412,6 +412,12 @@
       display: inline-block; font-size: .7rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
       color: var(--c-ind,#4f46e5); background: var(--c-tonal,#eef2ff); padding: 5px 11px; border-radius: 999px; margin-bottom: 12px;
     }
+    .bk2-share-row { display:flex; gap:8px; margin:0 0 14px; }
+    .bk2-share-btn { display:inline-flex; align-items:center; gap:7px; padding:9px 14px; border-radius:999px; font:inherit; font-size:.85rem; font-weight:700;
+      color:var(--primary); background:var(--c-bg,#fff); border:1.5px solid var(--border,#e2e8f0); cursor:pointer; transition:transform .15s, border-color .2s, color .2s; -webkit-tap-highlight-color:transparent; }
+    .bk2-share-btn:active { transform:scale(.94); }
+    .bk2-share-btn.done { color:#059669; border-color:#6ee7b7; }
+    @media (hover:hover) and (pointer:fine){ .bk2-share-native{ display:none; } }
     .bk2-title { font-size: 1.7rem; line-height: 1.15; letter-spacing: -.02em; font-weight: 800; margin: 0 0 6px; color: var(--primary); }
     .bk2-by { font-size: .95rem; color: var(--c-sub2,#64748b); margin-bottom: 18px; }
     .bk2-by strong { color: var(--primary); font-weight: 700; }
@@ -706,7 +712,7 @@ adjustMainPadding();
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="/currency.js?v=5"></script>
-<script src="/main.js?v=12"></script>
+<script src="/main.js?v=13"></script>
 <script src="/auth.js"></script>
 
 <script>
@@ -1008,6 +1014,16 @@ function renderBookDetail(prod) {
         ${prod.genre ? `<div class="bk2-genre">${escapeHtml(prod.genre)}</div>` : ''}
         <h1 class="bk2-title">${escapeHtml(prod.title || '')}</h1>
         <div class="bk2-by">by <strong>${escapeHtml(prod.author || 'MindShift Books')}</strong></div>
+        <div class="bk2-share-row">
+          <button type="button" class="bk2-share-btn" data-action="copy-book-link" data-product-id="${escapeHtml(prod.id || '')}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            <span class="bk2-share-label">Copy link</span>
+          </button>
+          <button type="button" class="bk2-share-btn bk2-share-native" data-action="share-book" data-product-id="${escapeHtml(prod.id || '')}" data-title="${escapeHtml(prod.title || '')}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg>
+            <span>Share</span>
+          </button>
+        </div>
 
         <div class="bk2-facts">
           <div class="bk2-fact"><span>Format</span><strong>PDF eBook</strong></div>

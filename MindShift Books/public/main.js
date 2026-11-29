@@ -827,7 +827,39 @@ document.addEventListener('click', function (ev) {
   if (action === 'remove-from-cart') removeFromCart(productId);
   if (action === 'toggle-cart') toggleCart(productId);
   if (action === 'toggle-wishlist') toggleWishlist(productId);
+  if (action === 'copy-book-link') copyBookLink(btn, productId);
+  if (action === 'share-book') shareBook(btn, productId);
 });
+
+// ── Book page: copy the book's link in one tap, or open the phone's share sheet ──
+function bookLinkFor(productId) {
+  return location.origin + '/review?id=' + encodeURIComponent(productId || '');
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* fall back below */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:-1000px;opacity:0';
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy'); ta.remove(); return ok;
+  } catch (e) { return false; }
+}
+async function copyBookLink(btn, productId) {
+  const ok = await copyText(bookLinkFor(productId));
+  if (!ok) { showToast('Couldn\u2019t copy. Press and hold the address bar to copy the link.', 'error'); return; }
+  const label = btn.querySelector('.bk2-share-label');
+  if (label) { const old = label.textContent; label.textContent = 'Link copied'; btn.classList.add('done'); setTimeout(() => { label.textContent = old; btn.classList.remove('done'); }, 1800); }
+  showToast('Link copied \u2713', 'success', 2200);
+}
+async function shareBook(btn, productId) {
+  const url = bookLinkFor(productId);
+  const title = btn.getAttribute('data-title') || document.title;
+  if (navigator.share) {
+    try { await navigator.share({ title, text: title + ' on MindShift Books', url }); } catch (e) { /* closed the sheet */ }
+    return;
+  }
+  copyBookLink(btn, productId);   // browsers without a share sheet: copy instead
+}
 
 // Review navigation
 function openReview(productId){
