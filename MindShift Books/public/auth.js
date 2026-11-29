@@ -417,33 +417,17 @@
   // screens and pushing the hamburger menu off-screen.
   const ACCOUNT_ICON_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="22" height="22"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>`;
 
+  // The header account icon (sign-in / My Account dropdown) was removed: people reach Profile, Settings,
+  // Log In and Log Out from the menu (sidebar-nav.js) instead. The empty slot is kept so pages
+  // that still contain <span class="acct-nav-slot"> keep working, and anything left in it is cleared.
   function renderNavSlot(user) {
-    document.querySelectorAll('.acct-nav-slot').forEach(slot => {
-      if (!user) {
-        slot.innerHTML = `<a href="/login" class="icon-btn acct-icon-btn" aria-label="Sign in">${ACCOUNT_ICON_SVG}</a>`;
-        return;
-      }
-      slot.innerHTML = `
-        <div class="acct-menu">
-          <button type="button" class="icon-btn acct-icon-btn" id="acctTrigger" aria-label="My Account">${ACCOUNT_ICON_SVG}</button>
-          <div class="acct-dropdown" id="acctDropdown">
-            <div class="acct-email">${(user.email || '').replace(/</g, '&lt;')}</div>
-            <a href="/profile">My Profile</a>
-            <a href="/settings">Settings</a>
-            <button type="button" id="acctSignOutBtn">Sign Out</button>
-          </div>
-        </div>`;
-      const trigger = document.getElementById('acctTrigger');
-      const dropdown = document.getElementById('acctDropdown');
-      trigger?.addEventListener('click', (e) => { e.stopPropagation(); dropdown.classList.toggle('show'); });
-      document.addEventListener('click', () => dropdown && dropdown.classList.remove('show'));
-      document.getElementById('acctSignOutBtn')?.addEventListener('click', () => signOutEverywhere());
-    });
+    document.querySelectorAll('.acct-nav-slot').forEach(slot => { slot.innerHTML = ''; });
   }
 
   // Minimal CSS for the nav slot + dropdown (pages don't need to define this themselves)
   const style = document.createElement('style');
   style.textContent = `
+    .acct-nav-slot:empty{display:none;}
     .acct-menu{position:relative;display:inline-block;}
     .acct-icon-btn{color:var(--c-ink,#1e293b);}
     .acct-dropdown{position:absolute;right:0;top:calc(100% + 8px);background:var(--c-bg,#fff);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,0.15);min-width:180px;padding:8px;display:none;z-index:50;}
