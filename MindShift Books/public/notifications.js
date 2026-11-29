@@ -119,10 +119,9 @@ function injectStylesOnce() {
 .notif-skel-l2{height:9px;border-radius:6px;width:34%}
 @keyframes nshimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 
-.notif-filter-bar{padding:10px 16px 4px;flex-shrink:0;display:flex;align-items:center}
-.notif-filter-btn{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:8px 11px 8px 15px;border-radius:99px;border:1px solid rgba(15,23,42,.1);background:var(--c-bg,#fff);color:var(--txt,#0f172a);font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;transition:background .15s,transform .15s,border-color .15s;-webkit-tap-highlight-color:transparent}
+.notif-filter-bar{padding:8px 16px 10px;flex-shrink:0;display:flex;align-items:center}
+.notif-filter-btn{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:8px 14px 8px 16px;border-radius:99px;border:0;background:var(--g,linear-gradient(90deg,#4f46e5,#06b6d4));color:#fff;box-shadow:0 4px 12px -4px rgba(79,70,229,.55);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s,transform .15s,border-color .15s;-webkit-tap-highlight-color:transparent}
 .notif-filter-btn:active{transform:scale(.96)}
-.notif-filter-btn.active{background:var(--c-tonal,#eef2ff);border-color:rgba(79,70,229,.28);color:var(--p,#4f46e5)}
 .notif-filter-btn-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .notif-filter-btn svg{flex-shrink:0;transition:transform .2s}
 .notif-filter-btn.open svg{transform:rotate(180deg)}
@@ -147,6 +146,25 @@ function injectStylesOnce() {
 .notif-frow.on .notif-fcheck svg{opacity:1}
 .notif-fdone{width:100%;margin-top:10px;padding:13px;border:none;border-radius:14px;background:linear-gradient(135deg,#4f46e5,#6366f1);color:#fff;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(79,70,229,.28)}
 .notif-fdone:active{transform:scale(.98)}
+
+/* first-time tour: blurred + dimmed page, one spotlight, a card with an arrow (same look as Messages) */
+.ntour{position:fixed;inset:0;z-index:2700;touch-action:none;-webkit-tap-highlight-color:transparent;overflow:hidden}
+.ntour-p{position:absolute;display:block;background:rgba(15,23,42,.58);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);transition:top .3s ease,left .3s ease,width .3s ease,height .3s ease}
+.ntour-ring{position:absolute;border-radius:16px;pointer-events:auto;box-shadow:0 0 0 2px #fff,0 0 0 6px rgba(129,140,248,.6);transition:top .3s ease,left .3s ease,width .3s ease,height .3s ease,opacity .2s;animation:ntourPulse 1.6s ease-in-out infinite}
+@keyframes ntourPulse{0%,100%{box-shadow:0 0 0 2px #fff,0 0 0 6px rgba(129,140,248,.6)}50%{box-shadow:0 0 0 2px #fff,0 0 0 10px rgba(129,140,248,.25)}}
+.ntour-card{position:absolute;background:var(--c-bg,#fff);border-radius:20px;padding:18px 18px 14px;box-shadow:0 20px 56px rgba(15,23,42,.4);transition:top .3s ease,left .3s ease}
+.ntour-arrow{position:absolute;width:16px;height:16px;background:var(--c-bg,#fff);border-radius:4px;transform:rotate(45deg)}
+.ntour-arrow.up{top:-7px}.ntour-arrow.down{bottom:-7px}.ntour-arrow.none{display:none}
+.ntour-t{font-size:17px;font-weight:800;color:var(--txt,#0f172a);margin:0 0 6px;letter-spacing:-.2px}
+.ntour-x{font-size:14.5px;line-height:1.48;color:var(--sub,#475569);margin:0}
+.ntour-foot{display:flex;align-items:center;justify-content:space-between;margin-top:16px;gap:10px}
+.ntour-dots{display:flex;gap:5px}
+.ntour-dots i{width:6px;height:6px;border-radius:99px;background:var(--c-line2,#d6dbe6);transition:all .2s}
+.ntour-dots i.on{width:18px;background:var(--p,#4f46e5)}
+.ntour-btns{display:flex;align-items:center;gap:6px}
+.ntour-skip{padding:9px 12px;font:inherit;font-size:14px;font-weight:700;color:var(--mute,#94a3b8);background:none;border:0;cursor:pointer}
+.ntour-next{padding:10px 20px;font:inherit;font-size:14.5px;font-weight:800;color:#fff;background:var(--g,linear-gradient(90deg,#4f46e5,#06b6d4));border:0;border-radius:99px;cursor:pointer;box-shadow:0 4px 14px rgba(79,70,229,.3)}
+@media (prefers-reduced-motion:reduce){.ntour-p,.ntour-ring,.ntour-card{transition:none}.ntour-ring{animation:none}}
 
 @media (min-width:720px){
   .notif-sheet{left:auto;width:440px;box-shadow:-12px 0 40px rgba(15,23,42,.14)}
@@ -174,7 +192,7 @@ function injectPanelOnce() {
     <button class="notif-mark-all-btn" id="notifMarkAllBtn" onclick="markAllRead()" style="display:none">Mark all read</button>
   </div>
   <div class="notif-filter-bar" id="notifFilterBar" style="display:none">
-    <button type="button" class="notif-filter-btn" id="notifFilterBtn" onclick="openNotifFilter()" aria-haspopup="dialog" aria-expanded="false"><span class="notif-filter-btn-label" id="notifFilterLabel">All</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+    <button type="button" class="notif-filter-btn" id="notifFilterBtn" onclick="openNotifFilter()" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg><span class="notif-filter-btn-label" id="notifFilterLabel">All</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
   </div>
   <div class="notif-list" id="notifList">
     <div class="notif-empty"><div class="notif-empty-ico"><svg width="38" height="38" fill="none" viewBox="0 0 24 24" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg></div><div class="notif-empty-ttl">You&#39;re all caught up</div><div class="notif-empty-sub">Likes, follows, comments and reposts on your work will show up here.</div></div>
@@ -490,6 +508,7 @@ export function initNotificationUI({ db, getCurrentUser, getMyProfile, fs }) {
       updateFilterUI();
       const shown = filteredDocs(docs);
       listEl.innerHTML = shown.length ? buildNotifList(shown) : filteredEmptyHtml();
+      ntourSoon();
   }
 
   // ----- filtering (client-side over the notifications already loaded) -----
@@ -555,6 +574,100 @@ export function initNotificationUI({ db, getCurrentUser, getMyProfile, fs }) {
     const listEl = document.getElementById('notifList'); if (listEl) listEl.scrollTop = 0;
   };
 
+  // ----- first-time tour -----
+  // Same idea as the Messages tour: shown once per person per device, the page behind goes blurred and dim, one
+  // spot stays sharp with a ring, and "Continue" moves the spotlight on. Steps whose target isn't on screen are
+  // skipped. It only starts once the list has rendered with at least one notification in it.
+  const NTOUR_STEPS = [
+    { title: 'Notifications just got an upgrade 👋', text: 'You can now filter what you see. Here’s a quick look around — about 10 seconds.' },
+    { sel: '#notifFilterBtn', title: 'Filter your notifications', text: 'Tap here to choose what you want to see — mentions, comments, reposts, likes and more. Tick as many as you like.' },
+    { sel: '.notif-item', title: 'Tap to open', text: 'Tap any notification to jump straight to it. Likes, follows and reposts are grouped so a busy post stays tidy.' },
+    { sel: '#notifMarkAllBtn', title: 'Mark all read', text: 'Clear the new-notification dots in one tap.' }
+  ];
+  let NTOUR = null;
+  const ntourKey = uid => 'msb_ntour_v1_' + uid;
+  function ntourSeen(uid) { try { return !!localStorage.getItem(ntourKey(uid)); } catch (e) { return true; } } // storage blocked → never nag
+  function ntourTarget(st) {
+    if (!st.sel) return null;
+    const el = document.querySelector(st.sel); if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 ? el : null;
+  }
+  function ntourSoon() {
+    const u = getCurrentUser();
+    if (!u || NTOUR || ntourSeen(u.uid)) return;
+    clearTimeout(ntourSoon.t);
+    ntourSoon.t = setTimeout(() => {
+      const sh = document.getElementById('notifSheet');
+      if (NTOUR || !sh || !sh.classList.contains('on')) return; // panel was closed in the meantime
+      startNotifTour();
+    }, 800); // let the panel finish sliding in so the spotlight lands in the right place
+  }
+  function startNotifTour() {
+    const u = getCurrentUser();
+    if (NTOUR || !u) return;
+    const steps = NTOUR_STEPS.filter(st => !st.sel || ntourTarget(st));
+    if (steps.length < 2) return;
+    try { localStorage.setItem(ntourKey(u.uid), '1'); } catch (e) {}
+    const root = document.createElement('div');
+    root.className = 'ntour'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Quick tour');
+    root.innerHTML = '<i class="ntour-p"></i><i class="ntour-p"></i><i class="ntour-p"></i><i class="ntour-p"></i><div class="ntour-ring"></div>'
+      + '<div class="ntour-card"><div class="ntour-arrow none"></div><h3 class="ntour-t"></h3><p class="ntour-x"></p>'
+      + '<div class="ntour-foot"><div class="ntour-dots"></div><div class="ntour-btns"><button class="ntour-skip" type="button">Skip</button><button class="ntour-next" type="button">Continue</button></div></div></div>';
+    document.body.appendChild(root);
+    const T = NTOUR = { i: 0, end: null };
+    const q = sel => root.querySelector(sel), P = root.querySelectorAll('.ntour-p'), ring = q('.ntour-ring'), card = q('.ntour-card'), arrow = q('.ntour-arrow');
+    const end = () => {
+      if (NTOUR !== T) return;
+      NTOUR = null; root.remove();
+      window.removeEventListener('resize', place); window.removeEventListener('popstate', end); document.removeEventListener('keydown', onKey, true);
+    };
+    T.end = end;
+    const next = () => { if (T.i >= steps.length - 1) end(); else { T.i++; paint(); } };
+    const onKey = e => {
+      if (e.key === 'Escape') { e.preventDefault(); end(); }
+      else if (e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); next(); }
+    };
+    function place() {
+      if (NTOUR !== T) return;
+      const st = steps[T.i], el = ntourTarget(st), vw = innerWidth, vh = innerHeight, pad = 6;
+      let x, y, w, h;
+      if (el) { const r = el.getBoundingClientRect(); x = Math.max(0, r.left - pad); y = Math.max(0, r.top - pad); w = Math.min(vw - x, r.width + pad * 2); h = Math.min(vh - y, r.height + pad * 2); }
+      else { x = vw / 2; y = vh / 2; w = 0; h = 0; } // no target (welcome step): everything is dimmed, the card sits in the middle
+      const box = (n, l, t, ww, hh) => { n.style.left = l + 'px'; n.style.top = t + 'px'; n.style.width = Math.max(0, ww) + 'px'; n.style.height = Math.max(0, hh) + 'px'; };
+      box(P[0], 0, 0, vw, y); box(P[1], 0, y + h, vw, vh - (y + h)); box(P[2], 0, y, x, h); box(P[3], x + w, y, vw - (x + w), h);
+      box(ring, x, y, w, h); ring.style.opacity = el ? 1 : 0; ring.style.pointerEvents = el ? 'auto' : 'none';
+      const cw = Math.min(340, vw - 32); card.style.width = cw + 'px';
+      const ch = card.offsetHeight;
+      let left, top;
+      if (el) {
+        const cx = x + w / 2, below = (vh - (y + h)) >= ch + 28; // below the spot if it fits, otherwise above it
+        left = Math.min(Math.max(16, cx - cw / 2), vw - cw - 16);
+        top = below ? y + h + 14 : y - ch - 14;
+        arrow.className = 'ntour-arrow ' + (below ? 'up' : 'down');
+        arrow.style.left = Math.min(Math.max(18, cx - left - 8), cw - 34) + 'px';
+      } else {
+        left = (vw - cw) / 2; top = (vh - ch) / 2; arrow.className = 'ntour-arrow none';
+      }
+      card.style.left = left + 'px'; card.style.top = Math.min(Math.max(12, top), Math.max(12, vh - ch - 12)) + 'px';
+    }
+    function paint() {
+      const st = steps[T.i], last = T.i === steps.length - 1, el = ntourTarget(st);
+      if (el) { try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (_) {} }
+      q('.ntour-t').textContent = st.title; q('.ntour-x').textContent = st.text;
+      q('.ntour-dots').innerHTML = steps.map((_, k) => '<i class="' + (k === T.i ? 'on' : '') + '"></i>').join('');
+      q('.ntour-next').textContent = last ? 'Got it' : 'Continue';
+      q('.ntour-skip').hidden = last;
+      place();
+      requestAnimationFrame(place); // once more after the scroll above has settled
+      try { q('.ntour-next').focus({ preventScroll: true }); } catch (_) {}
+    }
+    q('.ntour-next').onclick = next;
+    q('.ntour-skip').onclick = end;
+    window.addEventListener('resize', place); window.addEventListener('popstate', end); document.addEventListener('keydown', onKey, true);
+    paint();
+  }
+
   async function loadNotifications() {
     const currentUser = getCurrentUser();
     if (!currentUser) return;
@@ -591,6 +704,7 @@ export function initNotificationUI({ db, getCurrentUser, getMyProfile, fs }) {
   window.closeNotifPanel = function () {
     document.getElementById('notifSheet').classList.remove('on');
     window.closeNotifFilter();
+    if (NTOUR) NTOUR.end();
     document.body.style.overflow = '';
     if (badgeCount === 0 && listUnread === 0) return; // nothing unread — skip the query
     window.markAllRead();
