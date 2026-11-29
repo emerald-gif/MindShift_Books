@@ -87,7 +87,7 @@
     document.body.appendChild(sheet);
 
     // The floating "+" is only for the main feed (For You / Following /
-    // Explore all live on this one page, articles.html, served at "/").
+    // Explore all live on this one page, articles.html, served at "/home").
     // Everywhere else that loads this script (article-read, post-read,
     // profile, books, settings, insights, suggestions) still gets the
     // sheet + overlay wired up — just no floating button cluttering a
@@ -105,7 +105,8 @@
 
   function isFeedPage(){
     var path = location.pathname.replace(/\/+$/, '') || '/';
-    return path === '/' || path === '/articles' || path === '/articles.html' || path === '/index' || path === '/index.html';
+    // The feed is served at /home (the root "/" is now the marketing landing page, which must not get the button).
+    return path === '/home' || path === '/home.html' || path === '/articles' || path === '/articles.html';
   }
 
   window.openCreatePicker = function(){
