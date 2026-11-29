@@ -119,12 +119,41 @@ function injectStylesOnce() {
 .notif-skel-l2{height:9px;border-radius:6px;width:34%}
 @keyframes nshimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 
+.notif-filter-bar{padding:10px 16px 4px;flex-shrink:0;display:flex;align-items:center}
+.notif-filter-btn{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:8px 11px 8px 15px;border-radius:99px;border:1px solid rgba(15,23,42,.1);background:var(--c-bg,#fff);color:var(--txt,#0f172a);font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;transition:background .15s,transform .15s,border-color .15s;-webkit-tap-highlight-color:transparent}
+.notif-filter-btn:active{transform:scale(.96)}
+.notif-filter-btn.active{background:var(--c-tonal,#eef2ff);border-color:rgba(79,70,229,.28);color:var(--p,#4f46e5)}
+.notif-filter-btn-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.notif-filter-btn svg{flex-shrink:0;transition:transform .2s}
+.notif-filter-btn.open svg{transform:rotate(180deg)}
+
+.notif-fback{position:absolute;inset:0;z-index:10;background:rgba(15,23,42,.45);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+.notif-fback.on{opacity:1;visibility:visible}
+.notif-fsheet{position:absolute;left:0;right:0;bottom:0;z-index:11;background:var(--c-bg,#fff);border-radius:22px 22px 0 0;padding:8px 16px calc(16px + env(safe-area-inset-bottom,0px));transform:translateY(100%);visibility:hidden;transition:transform .3s cubic-bezier(.32,0,.15,1),visibility .3s;box-shadow:0 -10px 40px rgba(15,23,42,.18)}
+.notif-fsheet.on{transform:none;visibility:visible}
+.notif-fgrab{width:38px;height:4px;border-radius:99px;background:rgba(15,23,42,.15);margin:4px auto 12px}
+.notif-ftitle{display:block;font-size:16px;font-weight:900;color:var(--txt,#0f172a);padding:0 8px 6px;letter-spacing:-.2px}
+.notif-frow{display:flex;align-items:center;gap:12px;width:100%;padding:11px 8px;border:none;background:none;font-family:inherit;cursor:pointer;border-radius:14px;text-align:left;color:var(--txt,#0f172a);-webkit-tap-highlight-color:transparent;transition:background .15s}
+.notif-frow:active{background:var(--c-surface,#f1f5f9)}
+.notif-fico{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0;background:#64748b}
+.notif-fico svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.notif-fico.like{background:#ef4444}.notif-fico.mention{background:#7c3aed}.notif-fico.comment{background:#0ea5e9}.notif-fico.repost{background:#10b981}.notif-fico.follow{background:#4f46e5}.notif-fico.info{background:#64748b}
+.notif-fico.all{background:var(--p,#4f46e5)}
+.notif-flabel{flex:1;font-size:14.5px;font-weight:700}
+.notif-fcount{font-size:11px;font-weight:800;background:var(--p,#4f46e5);color:#fff;border-radius:99px;padding:2px 8px;line-height:1.4}
+.notif-fcheck{width:22px;height:22px;border-radius:7px;border:2px solid var(--border2,#cbd5e1);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .15s,border-color .15s}
+.notif-fcheck svg{width:13px;height:13px;stroke:#fff;fill:none;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .15s}
+.notif-frow.on .notif-fcheck{background:var(--p,#4f46e5);border-color:var(--p,#4f46e5)}
+.notif-frow.on .notif-fcheck svg{opacity:1}
+.notif-fdone{width:100%;margin-top:10px;padding:13px;border:none;border-radius:14px;background:linear-gradient(135deg,#4f46e5,#6366f1);color:#fff;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(79,70,229,.28)}
+.notif-fdone:active{transform:scale(.98)}
+
 @media (min-width:720px){
   .notif-sheet{left:auto;width:440px;box-shadow:-12px 0 40px rgba(15,23,42,.14)}
 }
 @media (prefers-reduced-motion:reduce){
   .notif-item,.notif-badge{animation:none}
-  .notif-sheet{transition:none}
+  .notif-sheet,.notif-fsheet,.notif-fback{transition:none}
 }
 `;
   document.head.appendChild(style);
@@ -144,8 +173,18 @@ function injectPanelOnce() {
     </div>
     <button class="notif-mark-all-btn" id="notifMarkAllBtn" onclick="markAllRead()" style="display:none">Mark all read</button>
   </div>
+  <div class="notif-filter-bar" id="notifFilterBar" style="display:none">
+    <button type="button" class="notif-filter-btn" id="notifFilterBtn" onclick="openNotifFilter()" aria-haspopup="dialog" aria-expanded="false"><span class="notif-filter-btn-label" id="notifFilterLabel">All</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+  </div>
   <div class="notif-list" id="notifList">
     <div class="notif-empty"><div class="notif-empty-ico"><svg width="38" height="38" fill="none" viewBox="0 0 24 24" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg></div><div class="notif-empty-ttl">You&#39;re all caught up</div><div class="notif-empty-sub">Likes, follows, comments and reposts on your work will show up here.</div></div>
+  </div>
+  <div class="notif-fback" id="notifFBack" onclick="closeNotifFilter()"></div>
+  <div class="notif-fsheet" id="notifFSheet" role="dialog" aria-label="Filter notifications">
+    <div class="notif-fgrab"></div>
+    <span class="notif-ftitle">Show notifications</span>
+    <div id="notifFRows"></div>
+    <button type="button" class="notif-fdone" onclick="closeNotifFilter()">Done</button>
   </div>
 </div>`;
   document.body.appendChild(wrap.firstElementChild);
@@ -251,6 +290,17 @@ function nGroupLabel(ts) {
   if (diffDays <= 7) return 'This week';
   return 'Earlier';
 }
+// Notification filters. Several raw types can live under one filter (a reply and a
+// new comment are both "Comments", a post like and a comment like are both "Likes"; a plain repost and a quote repost are both
+// "Reposts"). Empty selection = All.
+const N_FILTERS = [
+  { key: 'mention', label: 'Mentions', kind: 'mention', icon: 'at',      types: ['mention'] },
+  { key: 'comment', label: 'Comments', kind: 'comment', icon: 'comment', types: ['new_comment', 'comment_reply'] },
+  { key: 'repost',  label: 'Reposts',  kind: 'repost',  icon: 'repost',  types: ['repost', 'repost_quote'] },
+  { key: 'like',    label: 'Likes',    kind: 'like',    icon: 'heart',   types: ['article_like', 'comment_like'] },
+  { key: 'follow',  label: 'Follows',  kind: 'follow',  icon: 'user',    types: ['follow'] },
+  { key: 'update',  label: 'Updates',  kind: 'info',    icon: 'bell',    types: ['admin_message', 'feature_announcement', 'founding_creator_earned', 'ebook_voucher_earned', 'article_approved', 'article_rejected', 'article_removed', 'post_removed'] }
+];
 function buildNotifItem(id, n, idx) {
   const unread = !n.read, msg = notifMessage(n), time = nTimeAgo(n.lastAt || n.createdAt);
   const photos = Array.isArray(n.actorPhotos) ? n.actorPhotos.filter(Boolean) : [];
@@ -331,6 +381,7 @@ export function initNotificationUI({ db, getCurrentUser, getMyProfile, fs }) {
 
   const { collection, query, where, onSnapshot, getDocs, getCountFromServer, orderBy, limit, addDoc, writeBatch, serverTimestamp, doc, getDoc, setDoc, runTransaction } = fs;
   const notifCache = new Map();
+  const activeFilters = new Set(); // keys from N_FILTERS; empty = All
 
   // Short-lived list cache: reopening the panel within a minute re-uses the list
   // already fetched (0 reads) instead of querying Firestore again. Expires on its
@@ -426,6 +477,7 @@ export function initNotificationUI({ db, getCurrentUser, getMyProfile, fs }) {
         listEl.innerHTML = '<div class="notif-empty"><div class="notif-empty-ico"><svg width="38" height="38" fill="none" viewBox="0 0 24 24" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg></div><div class="notif-empty-ttl">You&#39;re all caught up</div><div class="notif-empty-sub">Likes, follows, comments and reposts on your work will show up here.</div></div>';
         const subE = document.getElementById('notifSheetSub'); if (subE) subE.style.display = 'none';
         document.getElementById('notifMarkAllBtn').style.display = 'none';
+        const barE = document.getElementById('notifFilterBar'); if (barE) barE.style.display = 'none';
         listUnread = 0;
         return;
       }
@@ -434,8 +486,74 @@ export function initNotificationUI({ db, getCurrentUser, getMyProfile, fs }) {
       const subEl = document.getElementById('notifSheetSub');
       if (subEl) { subEl.textContent = unreadCount + ' new'; subEl.style.display = unreadCount ? 'block' : 'none'; }
       listUnread = unreadCount;
-      listEl.innerHTML = buildNotifList(docs);
+      const bar = document.getElementById('notifFilterBar'); if (bar) bar.style.display = 'flex';
+      updateFilterUI();
+      const shown = filteredDocs(docs);
+      listEl.innerHTML = shown.length ? buildNotifList(shown) : filteredEmptyHtml();
   }
+
+  // ----- filtering (client-side over the notifications already loaded) -----
+  function filteredDocs(docs) {
+    if (!activeFilters.size) return docs;
+    const allowed = new Set();
+    N_FILTERS.forEach(f => { if (activeFilters.has(f.key)) f.types.forEach(t => allowed.add(t)); });
+    return docs.filter(d => allowed.has(d.data().type));
+  }
+  function filterLabel() {
+    if (!activeFilters.size) return 'All';
+    const labels = N_FILTERS.filter(f => activeFilters.has(f.key)).map(f => f.label);
+    return labels.length <= 2 ? labels.join(' · ') : labels.length + ' selected';
+  }
+  function filteredEmptyHtml() {
+    const names = N_FILTERS.filter(f => activeFilters.has(f.key)).map(f => f.label.toLowerCase());
+    const what = names.length === 1 ? names[0] : 'notifications of these kinds';
+    const bell = N_ICONS.bell.replace('<svg viewBox="0 0 24 24">', '<svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">');
+    return '<div class="notif-empty"><div class="notif-empty-ico">' + bell + '</div><div class="notif-empty-ttl">Nothing here yet</div><div class="notif-empty-sub">No ' + what + ' to show right now.</div><button type="button" onclick="setNotifFilter(\'all\')" style="margin-top:14px;background:var(--c-tonal,#eef2ff);color:var(--p,#4f46e5);border:none;padding:10px 22px;border-radius:99px;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit">Show all</button></div>';
+  }
+  const N_CHECK = '<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>';
+  function renderFilterRows() {
+    const rowsEl = document.getElementById('notifFRows'); if (!rowsEl) return;
+    const unreadBy = {};
+    (listDocs || []).forEach(d => {
+      const n = d.data(); if (n.read) return;
+      const f = N_FILTERS.find(x => x.types.indexOf(n.type) !== -1);
+      if (f) unreadBy[f.key] = (unreadBy[f.key] || 0) + 1;
+    });
+    const row = (key, label, kind, icon, on, count) =>
+      '<button type="button" class="notif-frow' + (on ? ' on' : '') + '" role="checkbox" aria-checked="' + on + '" onclick="setNotifFilter(\'' + key + '\')">' +
+      '<span class="notif-fico ' + kind + '">' + icon + '</span><span class="notif-flabel">' + label + '</span>' +
+      (count ? '<span class="notif-fcount">' + (count > 9 ? '9+' : count) + '</span>' : '') +
+      '<span class="notif-fcheck">' + N_CHECK + '</span></button>';
+    rowsEl.innerHTML = row('all', 'All', 'all', N_ICONS.bell, !activeFilters.size, 0) +
+      N_FILTERS.map(f => row(f.key, f.label, f.kind, N_ICONS[f.icon], activeFilters.has(f.key), unreadBy[f.key] || 0)).join('');
+  }
+  function updateFilterUI() {
+    const lbl = document.getElementById('notifFilterLabel'); if (lbl) lbl.textContent = filterLabel();
+    const btn = document.getElementById('notifFilterBtn'); if (btn) btn.classList.toggle('active', activeFilters.size > 0);
+    renderFilterRows();
+  }
+  window.openNotifFilter = function () {
+    renderFilterRows();
+    document.getElementById('notifFBack').classList.add('on');
+    document.getElementById('notifFSheet').classList.add('on');
+    const btn = document.getElementById('notifFilterBtn');
+    if (btn) { btn.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); }
+  };
+  window.closeNotifFilter = function () {
+    const back = document.getElementById('notifFBack'), sheet = document.getElementById('notifFSheet');
+    if (back) back.classList.remove('on');
+    if (sheet) sheet.classList.remove('on');
+    const btn = document.getElementById('notifFilterBtn');
+    if (btn) { btn.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
+  };
+  // 'all' clears every tick; any other key toggles. The list updates live behind the drawer.
+  window.setNotifFilter = function (key) {
+    if (key === 'all') activeFilters.clear();
+    else if (activeFilters.has(key)) activeFilters.delete(key);
+    else activeFilters.add(key);
+    if (listDocs) renderList(listDocs);
+    const listEl = document.getElementById('notifList'); if (listEl) listEl.scrollTop = 0;
+  };
 
   async function loadNotifications() {
     const currentUser = getCurrentUser();
@@ -447,6 +565,7 @@ export function initNotificationUI({ db, getCurrentUser, getMyProfile, fs }) {
     }
     const listEl = document.getElementById('notifList');
     listEl.innerHTML = notifSkeleton();
+    const barL = document.getElementById('notifFilterBar'); if (barL) barL.style.display = 'none';
     try {
       const q = query(collection(db, 'notifications'), where('recipientUid', '==', currentUser.uid), orderBy('lastAt', 'desc'), limit(40));
       // Timeout + retry: a dead connection used to leave this spinner forever.
@@ -471,6 +590,7 @@ export function initNotificationUI({ db, getCurrentUser, getMyProfile, fs }) {
   };
   window.closeNotifPanel = function () {
     document.getElementById('notifSheet').classList.remove('on');
+    window.closeNotifFilter();
     document.body.style.overflow = '';
     if (badgeCount === 0 && listUnread === 0) return; // nothing unread — skip the query
     window.markAllRead();
