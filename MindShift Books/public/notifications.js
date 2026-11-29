@@ -407,6 +407,7 @@ export function initNotificationUI({ db, getCurrentUser, getMyProfile, fs }) {
   // null = not known yet. Lets closing the panel skip the "mark all read" query
   // when we already know nothing is unread.
   let badgeCount = null, listUnread = null;
+  let lastCountAt = 0; // when the badge count was last fetched, so returning to the page can refresh it (max once a minute)
 
   // Likes, follows, and reposts land in a shared 3-hour bucket per
   // (type, target-or-recipient) instead of one doc per event — see the
@@ -475,6 +476,7 @@ export function initNotificationUI({ db, getCurrentUser, getMyProfile, fs }) {
   // one aggregation read per page load instead of one read per unread
   // notification, and no lingering listener to unsubscribe.
   function initNotifications(uid) {
+    lastCountAt = Date.now();
     const q = query(collection(db, 'notifications'), where('recipientUid', '==', uid), where('read', '==', false));
     getCountFromServer(q).then(snap => updateBadge(snap.data().count)).catch(() => {});
   }
@@ -487,6 +489,13 @@ export function initNotificationUI({ db, getCurrentUser, getMyProfile, fs }) {
       if (!e.persisted) return;
       const u = getCurrentUser(); if (!u) return;
       listAt = 0;
+      initNotifications(u.uid);
+    });
+    // Coming back to the tab/app: the badge was only counted when the page loaded, so recount — but at most once
+    // a minute, so flicking between apps can't pile up reads (each recount is one aggregation read).
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') return;
+      const u = getCurrentUser(); if (!u || Date.now() - lastCountAt < 60 * 1000) return;
       initNotifications(u.uid);
     });
   }
@@ -699,6 +708,10 @@ export function initNotificationUI({ db, getCurrentUser, getMyProfile, fs }) {
       listDocs = snap.docs.map(d => { const data = d.data(); return { id: d.id, data: () => data }; });
       listUid = currentUser.uid; listAt = Date.now();
       renderList(listDocs);
+      // Free badge correction: the list was just fetched anyway. If it holds every notification (under the 40
+      // limit) its unread count is exact; otherwise it can only raise a stale badge, never lower it.
+      const loadedUnread = listDocs.filter(d => !d.data().read).length;
+      updateBadge(snap.size < 40 ? loadedUnread : Math.max(badgeCount || 0, loadedUnread));
     } catch (e) {
       listEl.innerHTML = '<div class="notif-empty"><div class="notif-empty-ico"><svg width="44" height="44" fill="none" viewBox="0 0 24 24" stroke="#9ca3af" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3.75h.008M10.29 3.86l-8.18 14.18A1.5 1.5 0 003.42 20.5h17.16a1.5 1.5 0 001.31-2.46L13.71 3.86a1.5 1.5 0 00-2.42 0z"/></svg></div><div class="notif-empty-ttl">Couldn&#39;t load</div><div class="notif-empty-sub">Check your connection and try again.</div><button onclick="retryNotifs()" style="margin-top:14px;background:linear-gradient(135deg,#4f46e5,#6366f1);color:#fff;border:none;padding:10px 24px;border-radius:99px;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(79,70,229,.3)">Try again</button></div>';
     }
