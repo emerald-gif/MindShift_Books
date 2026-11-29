@@ -313,7 +313,7 @@ function productCardInner(p) {
   if (isFeatured) {
     // Recommended read — compact grid card with container
     return `
-      <div class="card-cover-wrap">
+      <div class="card-cover-wrap" data-product-id="${escapeHtml(p.id || '')}" data-action="review" style="cursor:pointer;">
         <img src="${escapeHtml(p.coverMd || p.cover || '')}"${p.coverSm ? ` srcset="${escapeHtml(p.coverSm)} 360w, ${escapeHtml(p.coverMd || p.coverSm)} 720w" sizes="(min-width:700px) 220px, 46vw"` : ''} class="ebook-cover" alt="${escapeHtml(p.title || 'ebook')}" decoding="async" loading="lazy"/>
         ${wishlistToggleButton(p.id, { cardOverlay: true })}
       </div>
@@ -342,7 +342,7 @@ function productCardInner(p) {
     <div class="our-spotlight-head">
       <h3>What Readers Are Loving</h3>
     </div>
-    <div class="card-cover-wrap">
+    <div class="card-cover-wrap" data-product-id="${escapeHtml(p.id || '')}" data-action="review" style="cursor:pointer;">
       <img src="${escapeHtml(p.coverMd || p.cover || '')}"${p.coverSm ? ` srcset="${escapeHtml(p.coverSm)} 360w, ${escapeHtml(p.coverMd || p.coverSm)} 720w" sizes="(min-width:700px) 240px, 60vw"` : ''} class="our-cover" alt="${escapeHtml(p.title || 'ebook')}" decoding="async" loading="lazy"/>
       ${wishlistToggleButton(p.id, { cardOverlay: true })}
     </div>
@@ -823,6 +823,7 @@ document.addEventListener('click', function (ev) {
   const productId = btn.getAttribute('data-product-id');
   if (action === 'review') openReview(productId);
   if (action === 'add-to-cart') addToCart(productId);
+  if (action === 'buy-now') buyNow(productId);
   if (action === 'remove-from-cart') removeFromCart(productId);
   if (action === 'toggle-cart') toggleCart(productId);
   if (action === 'toggle-wishlist') toggleWishlist(productId);
@@ -877,6 +878,14 @@ function addToCart(productId) {
   cart.push(productId);
   saveCart(cart);
   showToast('Added to cart.', 'success');
+}
+
+// "Buy now": make sure the book is in the cart, then open the cart straight away (no toast, no extra tap).
+function buyNow(productId) {
+  if (!productId) return;
+  const cart = getCart();
+  if (!cart.includes(productId)) { cart.push(productId); saveCart(cart); }
+  openCartOverlay();
 }
 
 function removeFromCart(productId) {

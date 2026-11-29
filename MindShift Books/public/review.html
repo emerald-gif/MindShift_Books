@@ -706,7 +706,7 @@ adjustMainPadding();
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="/currency.js?v=5"></script>
-<script src="/main.js?v=11"></script>
+<script src="/main.js?v=12"></script>
 <script src="/auth.js"></script>
 
 <script>
@@ -1031,7 +1031,11 @@ function renderBookDetail(prod) {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
             Find on Amazon
           </a>` : `
-          <button class="btn buy-btn bk2-primary" data-product-id="${escapeHtml(prod.id || '')}" data-action="add-to-cart">
+          <button class="btn buy-btn bk2-primary" data-product-id="${escapeHtml(prod.id || '')}" data-action="buy-now">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+            Buy now
+          </button>
+          <button class="btn preview-btn bk2-secondary" data-product-id="${escapeHtml(prod.id || '')}" data-action="add-to-cart">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
             Add to Cart
           </button>`}
@@ -1050,7 +1054,7 @@ function renderBookDetail(prod) {
         <span class="book-hero-price" ${prod.priceNGN ? `data-ngn="${Number(prod.priceNGN)}"` : ''}>${priceDisplay}</span>
         ${originalPriceDisplay ? `<span class="book-hero-price-old" data-ngn="${Number(prod.originalPriceNGN)}">${originalPriceDisplay}</span>` : ''}
       </div>
-      <button class="btn buy-btn bk2-buybar-btn" data-product-id="${escapeHtml(prod.id || '')}" data-action="add-to-cart" tabindex="-1">Add to Cart</button>
+      <button class="btn buy-btn bk2-buybar-btn" data-product-id="${escapeHtml(prod.id || '')}" data-action="buy-now" tabindex="-1">Buy now</button>
     </div>` : ''}
 
     <!-- ── About this ebook ── -->
