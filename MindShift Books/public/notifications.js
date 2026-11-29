@@ -52,9 +52,9 @@ function injectStylesOnce() {
 .notif-back-btn{width:38px;height:38px;border-radius:50%;background:var(--c-surface,#f1f5f9);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--txt,#0f172a);flex-shrink:0;transition:background .15s,transform .15s}
 .notif-back-btn:active{transform:scale(.92);background:var(--c-surface,#e2e8f0)}
 .notif-sheet-titles{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.notif-sheet-title{font-size:19px;font-weight:900;color:var(--txt,#0f172a);letter-spacing:-.3px;line-height:1.15}
+.notif-sheet-title{font-size:19px;font-weight:900;color:var(--txt,#0f172a);letter-spacing:-.3px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .notif-sheet-sub{font-size:12px;font-weight:700;color:var(--p,#4f46e5);display:none}
-.notif-mark-all-btn{font-size:12px;font-weight:800;color:var(--p,#4f46e5);background:var(--c-tonal,#eef2ff);border:none;cursor:pointer;padding:8px 13px;border-radius:99px;white-space:nowrap;transition:background .15s,transform .15s}
+.notif-mark-all-btn{width:38px;height:38px;color:var(--p,#4f46e5);background:var(--c-tonal,#eef2ff);border:none;cursor:pointer;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .15s,transform .15s}
 .notif-mark-all-btn:hover{background:var(--c-tonal2,#e0e7ff)}
 .notif-mark-all-btn:active{transform:scale(.95)}
 
@@ -119,10 +119,10 @@ function injectStylesOnce() {
 .notif-skel-l2{height:9px;border-radius:6px;width:34%}
 @keyframes nshimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 
-.notif-filter-bar{padding:8px 16px 10px;flex-shrink:0;display:flex;align-items:center}
-.notif-filter-btn{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:8px 14px 8px 16px;border-radius:99px;border:0;background:var(--g,linear-gradient(90deg,#4f46e5,#06b6d4));color:#fff;box-shadow:0 4px 12px -4px rgba(79,70,229,.55);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s,transform .15s,border-color .15s;-webkit-tap-highlight-color:transparent}
+.notif-filter-bar{flex-shrink:0;display:flex;align-items:center;min-width:0}
+.notif-filter-btn{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:8px 12px 8px 14px;border-radius:99px;border:0;background:var(--g,linear-gradient(90deg,#4f46e5,#06b6d4));color:#fff;box-shadow:0 4px 12px -4px rgba(79,70,229,.55);font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer;transition:background .15s,transform .15s,border-color .15s;-webkit-tap-highlight-color:transparent}
 .notif-filter-btn:active{transform:scale(.96)}
-.notif-filter-btn-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.notif-filter-btn-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:112px}
 .notif-filter-btn svg{flex-shrink:0;transition:transform .2s}
 .notif-filter-btn.open svg{transform:rotate(180deg)}
 
@@ -189,10 +189,10 @@ function injectPanelOnce() {
       <span class="notif-sheet-title">Notifications</span>
       <span class="notif-sheet-sub" id="notifSheetSub"></span>
     </div>
-    <button class="notif-mark-all-btn" id="notifMarkAllBtn" onclick="markAllRead()" style="display:none">Mark all read</button>
-  </div>
-  <div class="notif-filter-bar" id="notifFilterBar" style="display:none">
-    <button type="button" class="notif-filter-btn" id="notifFilterBtn" onclick="openNotifFilter()" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg><span class="notif-filter-btn-label" id="notifFilterLabel">All</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+    <div class="notif-filter-bar" id="notifFilterBar" style="display:none">
+      <button type="button" class="notif-filter-btn" id="notifFilterBtn" onclick="openNotifFilter()" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg><span class="notif-filter-btn-label" id="notifFilterLabel">All</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+    </div>
+    <button class="notif-mark-all-btn" id="notifMarkAllBtn" onclick="markAllRead()" style="display:none" aria-label="Mark all read" title="Mark all read"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></svg></button>
   </div>
   <div class="notif-list" id="notifList">
     <div class="notif-empty"><div class="notif-empty-ico"><svg width="38" height="38" fill="none" viewBox="0 0 24 24" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg></div><div class="notif-empty-ttl">You&#39;re all caught up</div><div class="notif-empty-sub">Likes, follows, comments and reposts on your work will show up here.</div></div>
@@ -500,7 +500,7 @@ export function initNotificationUI({ db, getCurrentUser, getMyProfile, fs }) {
         return;
       }
       const unreadCount = docs.filter(d => !d.data().read).length;
-      document.getElementById('notifMarkAllBtn').style.display = unreadCount ? 'block' : 'none';
+      document.getElementById('notifMarkAllBtn').style.display = unreadCount ? 'flex' : 'none';
       const subEl = document.getElementById('notifSheetSub');
       if (subEl) { subEl.textContent = unreadCount + ' new'; subEl.style.display = unreadCount ? 'block' : 'none'; }
       listUnread = unreadCount;
@@ -521,7 +521,7 @@ export function initNotificationUI({ db, getCurrentUser, getMyProfile, fs }) {
   function filterLabel() {
     if (!activeFilters.size) return 'All';
     const labels = N_FILTERS.filter(f => activeFilters.has(f.key)).map(f => f.label);
-    return labels.length <= 2 ? labels.join(' · ') : labels.length + ' selected';
+    return labels.length === 1 ? labels[0] : labels.length + ' selected';
   }
   function filteredEmptyHtml() {
     const names = N_FILTERS.filter(f => activeFilters.has(f.key)).map(f => f.label.toLowerCase());
@@ -582,7 +582,7 @@ export function initNotificationUI({ db, getCurrentUser, getMyProfile, fs }) {
     { title: 'Notifications just got an upgrade 👋', text: 'You can now filter what you see. Here’s a quick look around — about 10 seconds.' },
     { sel: '#notifFilterBtn', title: 'Filter your notifications', text: 'Tap here to choose what you want to see — mentions, comments, reposts, likes and more. Tick as many as you like.' },
     { sel: '.notif-item', title: 'Tap to open', text: 'Tap any notification to jump straight to it. Likes, follows and reposts are grouped so a busy post stays tidy.' },
-    { sel: '#notifMarkAllBtn', title: 'Mark all read', text: 'Clear the new-notification dots in one tap.' }
+    { sel: '#notifMarkAllBtn', title: 'Mark all read', text: 'Tap the check mark to clear all the new-notification dots in one go.' }
   ];
   let NTOUR = null;
   const ntourKey = uid => 'msb_ntour_v1_' + uid;
