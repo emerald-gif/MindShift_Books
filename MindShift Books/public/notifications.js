@@ -69,11 +69,10 @@ function injectStylesOnce() {
 
 .notif-item{display:flex;align-items:flex-start;gap:13px;margin:4px 12px;padding:13px 14px;cursor:pointer;transition:background .15s,transform .15s,box-shadow .15s;position:relative;background:var(--c-bg,#fff);border-radius:16px;border:1px solid rgba(15,23,42,.05);animation:nitemin .35s ease both;-webkit-tap-highlight-color:transparent}
 .notif-item:active{transform:scale(.985);background:var(--c-bg2,#f8fafc)}
-.notif-item.unread{background:linear-gradient(90deg,var(--c-surface,#eef2ff) 0%,var(--c-bg,#f5f8ff) 100%);border-color:rgba(79,70,229,.14);box-shadow:0 2px 10px rgba(79,70,229,.07)}
-.notif-item.unread::before{content:'';position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--p,#4f46e5)}
+.notif-item.unread{background:linear-gradient(rgba(79,70,229,.05),rgba(79,70,229,.05)),var(--c-bg,#fff)}
 @keyframes nitemin{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
 
-.notif-unread-dot{position:absolute;top:16px;right:14px;width:9px;height:9px;border-radius:50%;background:var(--p,#4f46e5);box-shadow:0 0 0 3px rgba(79,70,229,.16)}
+.notif-unread-dot{position:absolute;top:17px;right:15px;width:8px;height:8px;border-radius:50%;background:var(--p,#4f46e5)}
 .notif-unread-dot.invisible{display:none}
 
 .notif-lead{position:relative;flex-shrink:0}
@@ -103,7 +102,6 @@ function injectStylesOnce() {
 .notif-msg strong{font-weight:800;color:var(--txt,#0f172a)}
 .notif-item.unread .notif-msg{color:var(--txt,#0f172a)}
 .notif-time{font-size:11.5px;color:var(--mute,#94a3b8);margin-top:4px;font-weight:700}
-.notif-item.unread .notif-time{color:var(--p,#4f46e5)}
 .notif-cta{display:inline-block;margin-top:9px;background:linear-gradient(135deg,#4f46e5,#6366f1);color:#fff;border:none;padding:8px 16px;border-radius:99px;font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(79,70,229,.28);font-family:inherit}
 .notif-cta:active{transform:scale(.97)}
 
@@ -481,6 +479,18 @@ export function initNotificationUI({ db, getCurrentUser, getMyProfile, fs }) {
     getCountFromServer(q).then(snap => updateBadge(snap.data().count)).catch(() => {});
   }
 
+  // Coming back with the browser's back button can restore the page exactly as it was left (including a stale
+  // badge) without re-running any code — recount in that case only.
+  if (!window.__msbNotifPageshow) {
+    window.__msbNotifPageshow = true;
+    window.addEventListener('pageshow', e => {
+      if (!e.persisted) return;
+      const u = getCurrentUser(); if (!u) return;
+      listAt = 0;
+      initNotifications(u.uid);
+    });
+  }
+
   function clearNotifications() {
     listDocs = null; listUid = null; listAt = 0; badgeCount = null; listUnread = null;
     const badge = document.getElementById('notifBadge');
@@ -706,12 +716,14 @@ export function initNotificationUI({ db, getCurrentUser, getMyProfile, fs }) {
     window.closeNotifFilter();
     if (NTOUR) NTOUR.end();
     document.body.style.overflow = '';
-    if (badgeCount === 0 && listUnread === 0) return; // nothing unread — skip the query
-    window.markAllRead();
+    if (badgeCount === 0 && listUnread === 0) return Promise.resolve(); // nothing unread — skip the query
+    return window.markAllRead();
   };
-  window.handleNotifTap = function (id) {
+  window.handleNotifTap = async function (id) {
     const n = notifCache.get(id); if (!n) return;
-    window.closeNotifPanel();
+    // Let "mark all read" reach the server BEFORE the page navigates away: leaving mid-request cancels it, and the
+    // old unread count then comes back on the next page. Capped so a slow connection can't stall the tap.
+    await Promise.race([window.closeNotifPanel(), new Promise(r => setTimeout(r, 1500))]);
     switch (n.type) {
       case 'follow':
         // actorUid is stable forever; actorUsername is a snapshot taken when
@@ -748,22 +760,30 @@ export function initNotificationUI({ db, getCurrentUser, getMyProfile, fs }) {
   window.markAllRead = async function () {
     const currentUser = getCurrentUser();
     if (!currentUser) return;
+    // Instant: clear the highlights, the button and the badge right now, then confirm with the server.
+    if (listDocs) listDocs.forEach(d => { d.data().read = true; });
+    notifCache.forEach(n => { n.read = true; });
+    listUnread = 0;
+    document.querySelectorAll('#notifList .notif-item.unread').forEach(el => {
+      el.classList.remove('unread');
+      const dot = el.querySelector('.notif-unread-dot'); if (dot) dot.classList.add('invisible');
+    });
+    const btn = document.getElementById('notifMarkAllBtn'); if (btn) btn.style.display = 'none';
+    const subM = document.getElementById('notifSheetSub'); if (subM) subM.style.display = 'none';
+    updateBadge(0);
+    renderFilterRows();
     try {
       const q = query(collection(db, 'notifications'), where('recipientUid', '==', currentUser.uid), where('read', '==', false));
       const snap = await getDocs(q);
-      if (snap.empty) { listUnread = 0; return; }
+      if (snap.empty) return;
       const batch = writeBatch(db);
       snap.docs.forEach(d => batch.update(d.ref, { read: true }));
       await batch.commit();
-      if (listDocs) listDocs.forEach(d => { d.data().read = true; });
-      listUnread = 0;
-      const btn = document.getElementById('notifMarkAllBtn');
-      if (btn) btn.style.display = 'none';
-      const subM = document.getElementById('notifSheetSub'); if (subM) subM.style.display = 'none';
-      // Free client-side update — we already know everything just got
-      // marked read, no need to pay for another getCountFromServer read.
-      updateBadge(0);
-    } catch (e) {}
+    } catch (e) {
+      // The write didn't go through — put the real count back so the badge isn't lying, and reload the list next time.
+      listAt = 0;
+      initNotifications(currentUser.uid);
+    }
   };
 
   // `kind` tells us whether the liked item is a 'post' or an 'article', since
