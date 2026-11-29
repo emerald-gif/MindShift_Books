@@ -45,7 +45,7 @@
 #msbImgV .iv-act.liked svg{fill:#ef4444;stroke:#ef4444;animation:ivpop .3s ease}
 #msbImgV .iv-act.reposted svg{stroke:#34d399}
 #msbImgV .iv-act.reposted{color:#6ee7b7}
-#msbImgV .iv-act.saved svg{fill:#fbbf24;stroke:#fbbf24}
+#msbImgV .iv-act.saved svg{fill:var(--save,var(--p,#4f46e5));stroke:var(--save,var(--p,#4f46e5))}
 @keyframes ivpop{0%{transform:scale(.7)}60%{transform:scale(1.3)}100%{transform:scale(1)}}
 #msbImgV .iv-burst{position:fixed;width:96px;height:96px;margin:-48px 0 0 -48px;z-index:4;pointer-events:none;animation:ivburst .8s ease-out forwards}
 #msbImgV .iv-burst svg{width:100%;height:100%;fill:#ef4444;filter:drop-shadow(0 4px 14px rgba(0,0,0,.45))}
