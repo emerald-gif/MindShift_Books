@@ -215,7 +215,11 @@ const GENRE_TO_MSB_CAT = {
   'Self-Help & Productivity': 'PRODUCTIVITY'
 };
 function genreToMsbCat(genre) {
-  return GENRE_TO_MSB_CAT[genre] || null;
+  if (GENRE_TO_MSB_CAT[genre]) return GENRE_TO_MSB_CAT[genre];
+  // A book whose genre IS a platform category (exact label or code from
+  // article-categories.js) maps straight to it, no line above needed.
+  const hit = (window.MSB_CATEGORIES || []).find(c => c.label === genre || c.code === genre);
+  return hit ? hit.code : null;
 }
 window.genreToMsbCat = genreToMsbCat;
 // Small accent colors per category, used for the genre tag chip on cards.
@@ -224,11 +228,19 @@ const MSB_CAT_TAG_COLOR = {
   RELATIONSHIPS: '#e11d48', HEALTH: '#0d9488', CAREER: '#0284c7',
   EDUCATION: '#7c3aed', PURPOSE: '#7c2d92', REFLECTIVE: '#475569', FICTION: '#be123c'
 };
+const MSB_CAT_CHIP_TEXT = {
+  MINDSET: 'Mindset', MONEY: 'Money', PRODUCTIVITY: 'Productivity',
+  RELATIONSHIPS: 'Relationships', HEALTH: 'Health', CAREER: 'Career',
+  EDUCATION: 'Education', PURPOSE: 'Purpose', REFLECTIVE: 'Reflective', FICTION: 'Fiction'
+};
 function genreTagHtml(genre) {
   if (!genre) return '';
   const cat = genreToMsbCat(genre);
   const color = MSB_CAT_TAG_COLOR[cat] || '#475569';
-  return `<span class="card-genre-tag" style="--tag-color:${color}">${escapeHtml(genre)}</span>`;
+  // Genres that are full platform category names are long; the chip shows the short form.
+  const isPlatformLabel = (window.MSB_CATEGORIES || []).some(c => c.label === genre);
+  const text = (isPlatformLabel && MSB_CAT_CHIP_TEXT[cat]) || genre;
+  return `<span class="card-genre-tag" style="--tag-color:${color}">${escapeHtml(text)}</span>`;
 }
 
 // ── Category pill filtering (books.html only — bar is injected there) ──
