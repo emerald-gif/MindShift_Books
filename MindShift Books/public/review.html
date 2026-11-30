@@ -299,6 +299,15 @@
     .bk-h { font-size: 1.1rem; font-weight: 800; color: var(--primary); margin: 0 0 12px; letter-spacing: -0.01em; }
     .bk-muted { color: var(--c-mute,#94a3b8); font-size: 0.9rem; }
 
+    /* Tabs: About | Ratings & reviews */
+    .bk-tabs { display:flex; gap:6px; padding:5px; margin:26px 0 4px; background:var(--c-soft,#f1f5f9); border-radius:16px; }
+    .bk-tab { flex:1; border:0; background:transparent; font:inherit; font-weight:700; font-size:.92rem; color:var(--c-mute,#64748b);
+      padding:11px 10px; border-radius:12px; cursor:pointer; transition:background .2s,color .2s,box-shadow .2s; -webkit-tap-highlight-color:transparent; }
+    .bk-tab.on { background:var(--c-bg,#fff); color:var(--primary); box-shadow:0 1px 3px rgba(15,23,42,.12),0 6px 16px -8px rgba(15,23,42,.2); }
+    .bk-pane[hidden] { display:none; }
+    .bk-pane > .bk-section:first-child { border-top:0; padding-top:18px; }
+    #bkAboutSection > .bk-h, #bkReviewsSection > .bk-h { display:none; }   /* the tab already names these */
+
     /* About */
     .bk-about { max-width: 720px; color: var(--c-sub,#334155); font-size: 0.95rem; line-height: 1.7; position: relative; }
     .bk-about p { margin: 0 0 12px; white-space: pre-line; }
@@ -1073,6 +1082,12 @@ function renderBookDetail(prod) {
       <button class="btn buy-btn bk2-buybar-btn" data-product-id="${escapeHtml(prod.id || '')}" data-action="buy-now" tabindex="-1">Buy now</button>
     </div>` : ''}
 
+    <div class="bk-tabs" role="tablist" aria-label="Book information">
+      <button type="button" class="bk-tab on" role="tab" id="bkTabAbout" data-pane="About" aria-selected="true" aria-controls="bkPaneAbout">About</button>
+      <button type="button" class="bk-tab" role="tab" id="bkTabReviews" data-pane="Reviews" aria-selected="false" aria-controls="bkPaneReviews">Ratings &amp; reviews</button>
+    </div>
+
+    <div class="bk-pane" id="bkPaneAbout" role="tabpanel" aria-labelledby="bkTabAbout">
     <!-- ── About this ebook ── -->
     <section class="bk-section" id="bkAboutSection">
       <h2 class="bk-h">About this ebook</h2>
@@ -1104,6 +1119,9 @@ function renderBookDetail(prod) {
       </dl>
     </section>
 
+    </div>
+
+    <div class="bk-pane" id="bkPaneReviews" role="tabpanel" aria-labelledby="bkTabReviews" hidden>
     <!-- ── Ratings & reviews ── -->
     <section class="bk-section" id="bkReviewsSection">
       <h2 class="bk-h">Ratings &amp; reviews</h2>
@@ -1141,6 +1159,7 @@ function renderBookDetail(prod) {
       <div class="bk-review-list" id="reviewList"></div>
       <button type="button" class="bk-more bk-more--center" id="bkAllReviews" style="display:none;"></button>
     </section>
+    </div>
   `;
 
   // ── Sticky buy bar (phones): appears once the main Add to Cart has scrolled away ──
@@ -1155,6 +1174,17 @@ function renderBookDetail(prod) {
       const btn = bar.querySelector('button');
       if (btn) btn.tabIndex = show ? 0 : -1;
     }).observe(anchor);
+  })();
+
+  // ── Tabs: About | Ratings & reviews ──
+  (function(){
+    const tabs = Array.from(document.querySelectorAll('.bk-tab'));
+    function show(name){
+      tabs.forEach(t => { const on = t.getAttribute('data-pane') === name; t.classList.toggle('on', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); });
+      ['About', 'Reviews'].forEach(n => { const p = document.getElementById('bkPane' + n); if (p) p.hidden = (n !== name); });
+    }
+    tabs.forEach(t => t.addEventListener('click', () => show(t.getAttribute('data-pane'))));
+    if (location.hash === '#reviews') show('Reviews');
   })();
 
   // ── About: collapse long descriptions with a Read more toggle ──
