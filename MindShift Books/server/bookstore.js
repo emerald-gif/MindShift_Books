@@ -492,7 +492,7 @@ YOU ARE NOT ALONE IN THE QUIET.`
     reviewImages: [], // no reviews yet, add later
     category: 'ours',
     author: 'MindShift Books',
-    genre: 'Business & Marketing',
+    genre: 'Career, Leadership & Entrepreneurship', // exact platform category (article-categories.js CAREER)
     language: 'English',
     pages: 48,
     description: `BECOMING A SOCIAL MEDIA MANAGER
