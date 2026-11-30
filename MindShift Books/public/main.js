@@ -701,8 +701,8 @@ document.addEventListener('DOMContentLoaded', loadFreeEbooksSwiper);
 // curated 3 books rather than every "ours" title — to rotate the lineup,
 // just edit this list (any id from the 'ours' PRODUCTS entries works).
 const OUR_BOOKS_SWIPER_ORDER = [
+  'becoming-a-social-media-manager',
   'broke-confused-and-trying',
-  'escape-your-environment-or-become-it',
   'when-god-feels-silent'
 ];
 
@@ -710,6 +710,7 @@ const OUR_BOOKS_SWIPER_ORDER = [
 // holds whichever 'ours' titles aren't in the curated row above, so
 // nothing drops out of the storefront just because it's not in the top 3.
 const OUR_BOOKS_SWIPER_ORDER_2 = [
+  'escape-your-environment-or-become-it',
   'the-discipline-advantage',
   'getting-clients-without-ads',
   'the-money-mindset-gap'
