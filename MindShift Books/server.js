@@ -247,6 +247,57 @@ app.get('/books/all', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'all-books.html'));
 });
 
+// Book page — registered HERE, before express.static (whose `extensions:['html']` fallback would otherwise
+// serve review.html as-is and this handler would never run). The share preview (WhatsApp, X, Facebook, Google) is read from the HTML the server sends,
+// not from the page's JavaScript, so for /review?id=<book> we write that book's own title, summary and
+// COVER into the tags. Unknown ids keep the generic tags.
+const _reviewFile = path.join(__dirname, 'public', 'review.html');
+function _escAttr(v){ return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function _setMeta(html, attr, name, value){
+  const re = new RegExp('(<meta\\s+' + attr + '="' + name + '"\\s+content=")[^"]*(")');
+  return re.test(html) ? html.replace(re, (m0, a, b) => a + _escAttr(value) + b) : html;
+}
+function _bookSummary(p){
+  let t = String(p.description || '').replace(/\r/g,'').trim();
+  const lines = t.split('\n').map(x => x.trim()).filter(Boolean);
+  if (lines.length && lines[0].toUpperCase() === lines[0] && lines[0].length < 90) lines.shift();   // drop the all-caps title line
+  t = lines.slice(0, 3).map(l => /[.!?\u2026]$/.test(l) ? l : l + '.').join(' ').replace(/\s+/g,' ');
+  if (t.length > 170) t = t.slice(0, 167).replace(/\s+\S*$/, '') + '…';
+  return t;
+}
+app.get('/review', (req, res) => {
+  const id = String(req.query.id || '');
+  const p = bookstoreRouter.PRODUCTS && bookstoreRouter.PRODUCTS[id];
+  if (!p) return res.sendFile(_reviewFile);
+  fs.readFile(_reviewFile, 'utf8', (err, html) => {
+    if (err) return res.sendFile(_reviewFile);
+    const base = (process.env.PUBLIC_URL || 'https://mindshiftbooks.shop').replace(/\/$/, '');
+    const url = `${base}/review?id=${encodeURIComponent(p.id)}`;
+    const title = `${p.title} | MindShift Books`;
+    const summary = _bookSummary(p);
+    const desc = [summary, p.priceNGN ? `₦${Number(p.priceNGN).toLocaleString('en-NG')}` : '', 'Instant PDF delivery.'].filter(Boolean).join(' ');
+    // A designed 1200x630 card when the book has one; otherwise the cover itself (resized small so WhatsApp shows it).
+    const wide = p.preview && p.preview.ogImage;
+    const image = wide ? `${base}/${encodeURI(p.preview.ogImage)}`
+                : p.coverPath ? `${base}/_img?src=/${encodeURI(String(p.coverPath).replace(/^\/+/, ''))}&w=640`
+                : `${base}/og-image.jpg`;
+    html = html.replace(/<title>[^<]*<\/title>/, `<title>${_escAttr(title)}</title>`);
+    html = _setMeta(html, 'name', 'description', desc);
+    html = _setMeta(html, 'property', 'og:title', title);
+    html = _setMeta(html, 'property', 'og:description', desc);
+    html = _setMeta(html, 'property', 'og:url', url);
+    html = _setMeta(html, 'property', 'og:image', image);
+    html = _setMeta(html, 'name', 'twitter:title', title);
+    html = _setMeta(html, 'name', 'twitter:description', desc);
+    html = _setMeta(html, 'name', 'twitter:image', image);
+    html = _setMeta(html, 'name', 'twitter:card', wide ? 'summary_large_image' : 'summary');
+    html = html.replace(/(<link rel="canonical" href=")[^"]*(")/, (m0, a, b) => a + _escAttr(url) + b);
+    if (!wide) html = html.replace(/\s*<meta property="og:image:(?:width|height)" content="\d+" \/>/g, '');   // the 1200x630 sizes only fit the designed cards
+    res.set('Content-Type', 'text/html; charset=utf-8');
+    res.send(html);
+  });
+});
+
 // /profile/@username is a client-side-parsed clean URL — profile.html reads
 // the username straight out of location.pathname (see the _pathUsername
 // regex in profile.html). But express.static's `extensions:['html']` fallback
@@ -4345,56 +4396,6 @@ app.get('/whoami', (req, res) => {
 });
 
 // Other pages — explicit clean routes (no .html in the URL)
-// Book page. The share preview (WhatsApp, X, Facebook, Google) is read from the HTML the server sends,
-// not from the page's JavaScript, so for /review?id=<book> we write that book's own title, summary and
-// COVER into the tags. Unknown ids keep the generic tags.
-const _reviewFile = path.join(__dirname, 'public', 'review.html');
-function _escAttr(v){ return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-function _setMeta(html, attr, name, value){
-  const re = new RegExp('(<meta\\s+' + attr + '="' + name + '"\\s+content=")[^"]*(")');
-  return re.test(html) ? html.replace(re, (m0, a, b) => a + _escAttr(value) + b) : html;
-}
-function _bookSummary(p){
-  let t = String(p.description || '').replace(/\r/g,'').trim();
-  const lines = t.split('\n').map(x => x.trim()).filter(Boolean);
-  if (lines.length && lines[0].toUpperCase() === lines[0] && lines[0].length < 90) lines.shift();   // drop the all-caps title line
-  t = lines.join(' ').replace(/\s+/g,' ');
-  if (t.length > 170) t = t.slice(0, 167).replace(/\s+\S*$/, '') + '…';
-  return t;
-}
-app.get('/review', (req, res) => {
-  const id = String(req.query.id || '');
-  const p = bookstoreRouter.PRODUCTS && bookstoreRouter.PRODUCTS[id];
-  if (!p) return res.sendFile(_reviewFile);
-  fs.readFile(_reviewFile, 'utf8', (err, html) => {
-    if (err) return res.sendFile(_reviewFile);
-    const base = (process.env.PUBLIC_URL || 'https://mindshiftbooks.shop').replace(/\/$/, '');
-    const url = `${base}/review?id=${encodeURIComponent(p.id)}`;
-    const title = `${p.title} | MindShift Books`;
-    const summary = _bookSummary(p);
-    const desc = [summary, p.priceNGN ? `₦${Number(p.priceNGN).toLocaleString('en-NG')}` : '', 'Instant PDF delivery.'].filter(Boolean).join(' ');
-    // A designed 1200x630 card when the book has one; otherwise the cover itself (resized small so WhatsApp shows it).
-    const wide = p.preview && p.preview.ogImage;
-    const image = wide ? `${base}/${encodeURI(p.preview.ogImage)}`
-                : p.coverPath ? `${base}/_img?src=/${encodeURI(String(p.coverPath).replace(/^\/+/, ''))}&w=640`
-                : `${base}/og-image.jpg`;
-    html = html.replace(/<title>[^<]*<\/title>/, `<title>${_escAttr(title)}</title>`);
-    html = _setMeta(html, 'name', 'description', desc);
-    html = _setMeta(html, 'property', 'og:title', title);
-    html = _setMeta(html, 'property', 'og:description', desc);
-    html = _setMeta(html, 'property', 'og:url', url);
-    html = _setMeta(html, 'property', 'og:image', image);
-    html = _setMeta(html, 'name', 'twitter:title', title);
-    html = _setMeta(html, 'name', 'twitter:description', desc);
-    html = _setMeta(html, 'name', 'twitter:image', image);
-    html = _setMeta(html, 'name', 'twitter:card', wide ? 'summary_large_image' : 'summary');
-    html = html.replace(/(<link rel="canonical" href=")[^"]*(")/, (m0, a, b) => a + _escAttr(url) + b);
-    if (!wide) html = html.replace(/\s*<meta property="og:image:(?:width|height)" content="\d+" \/>/g, '');   // the 1200x630 sizes only fit the designed cards
-    res.set('Content-Type', 'text/html; charset=utf-8');
-    res.send(html);
-  });
-});
-
 // Wishlist + Saved are now tabs on one combined My Library page.
 app.get('/wishlist', (req, res) => {
   res.redirect(301, '/library?tab=wishlist');
