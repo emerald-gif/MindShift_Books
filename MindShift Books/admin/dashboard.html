@@ -328,6 +328,26 @@
   .msb-tb-sep{width:1px;height:18px;background:var(--border);margin:0 4px;align-self:center}
   .msb-editor-body{padding:14px 16px;min-height:220px;outline:none;font-size:0.88rem;line-height:1.7;color:var(--primary)}
   .msb-editor-body:empty::before{content:attr(data-placeholder);color:#c3c9d3;pointer-events:none}
+  /* attached-book card inside the editor (admin preview only — readers see the live card) */
+  .msb-book-embed{display:flex;align-items:center;gap:12px;border:1.5px solid var(--border);border-radius:14px;padding:10px;margin:12px 0;background:#f8fafc;user-select:none;-webkit-user-select:none}
+  .msb-book-embed .msb-be-cover{width:48px;height:68px;object-fit:cover;border-radius:6px;flex-shrink:0;margin:0}
+  .msb-book-embed .msb-be-info{flex:1;min-width:0;display:block}
+  .msb-be-label{display:block;font-size:.62rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--indigo)}
+  .msb-be-title{display:block;font-weight:800;font-size:.88rem;color:var(--primary);line-height:1.3}
+  .msb-be-price{display:block;font-size:.76rem;color:var(--muted);margin-top:2px}
+  .msb-be-ctl{display:flex;gap:4px;flex-shrink:0}
+  .msb-be-ctl button{width:28px;height:28px;border-radius:8px;border:1.5px solid var(--border);background:#fff;cursor:pointer;font-size:.8rem;line-height:1;color:var(--primary)}
+  .msb-be-ctl button:hover{border-color:var(--indigo);color:var(--indigo)}
+  #maBookPicker{display:none;position:fixed;inset:0;z-index:700;background:rgba(15,23,42,.55);align-items:center;justify-content:center;padding:16px}
+  #maBookPicker .bp-box{background:#fff;border-radius:16px;max-width:480px;width:100%;max-height:80vh;display:flex;flex-direction:column;overflow:hidden}
+  #maBookPicker .bp-head{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid var(--border);font-weight:800;color:var(--primary);font-size:.95rem}
+  #maBookPicker .bp-list{overflow-y:auto;padding:8px}
+  #maBookPicker .bp-sec{font-size:.68rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:10px 10px 4px}
+  #maBookPicker .bp-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:none;background:none;padding:8px 10px;border-radius:12px;cursor:pointer;font-family:inherit}
+  #maBookPicker .bp-item:hover{background:var(--indigo-soft)}
+  #maBookPicker .bp-item img{width:40px;height:56px;object-fit:cover;border-radius:5px;flex-shrink:0}
+  #maBookPicker .bp-t{font-weight:700;font-size:.85rem;color:var(--primary)}
+  #maBookPicker .bp-p{font-size:.75rem;color:var(--muted)}
   .msb-editor-body h2{font-size:1.05rem;font-weight:800;margin:12px 0 6px}
   .msb-editor-body h3{font-size:0.95rem;font-weight:700;margin:10px 0 5px}
   .msb-editor-body p{margin-bottom:10px}
@@ -1104,6 +1124,7 @@
           <button type="button" class="msb-tb-btn" title="Quote" onclick="maFmt('formatBlock','blockquote')"><svg viewBox="0 0 24 24"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/></svg></button>
           <button type="button" class="msb-tb-btn" title="Divider" onclick="maFmt('insertHorizontalRule')"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
           <button type="button" class="msb-tb-btn" title="Insert image" onclick="maOpenBodyImagePicker()"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></button>
+          <button type="button" class="msb-tb-btn" title="Attach a book" onclick="maOpenBookPicker()"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg></button>
           <div class="msb-tb-sep"></div>
           <button type="button" class="msb-tb-btn" title="Link" onclick="maInsertLink()"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg></button>
           <button type="button" class="msb-tb-btn" title="Clear formatting" onclick="maFmt('removeFormat')" style="margin-left:auto;"><svg viewBox="0 0 24 24"><path d="M17 3H7L3 21h4l3-9 3 9h4L13 9l4-6z"/><line x1="18" y1="12" x2="22" y2="16"/><line x1="22" y1="12" x2="18" y2="16"/></svg></button>
@@ -1124,6 +1145,13 @@
 
 </div>
 </div>
+</div>
+
+<div id="maBookPicker">
+  <div class="bp-box">
+    <div class="bp-head"><span>Attach a book to this article</span><button type="button" id="maBookPickerClose" style="width:30px;height:30px;border-radius:50%;border:1.5px solid var(--border);background:#fff;cursor:pointer;font-size:1.1rem;line-height:1;">&times;</button></div>
+    <div class="bp-list" id="maBookPickerList"></div>
+  </div>
 </div>
 
 <script>
@@ -2197,6 +2225,98 @@
     maUpdateWordCount();
   };
 
+  // ── Attach a book to the article ──
+  // The book is stored in the article body as an EMPTY placeholder:
+  //   <div class="msb-book-embed" data-book-id="..."></div>
+  // article-read.html turns it into a live card (cover, title, current price)
+  // that opens the book's review screen, so price changes never go stale.
+  let maBooksCache = null, maBookPickRange = null;
+  const maEsc = (v) => String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  async function maLoadBooks(){
+    if(maBooksCache) return maBooksCache;
+    const res = await fetch('/api/products');
+    const data = await res.json();
+    maBooksCache = data.products || [];
+    return maBooksCache;
+  }
+  function maBookPreview(el, b){
+    el.setAttribute('contenteditable', 'false');
+    const cover = b ? (b.coverSm || ('/' + String(b.cover || '').replace(/^\/+/, ''))) : '';
+    const price = b && b.priceNGN ? fmtNgn(b.priceNGN) : '';
+    const was = b && b.originalPriceNGN && b.priceNGN && b.originalPriceNGN > b.priceNGN ? ' <s>' + fmtNgn(b.originalPriceNGN) + '</s>' : '';
+    el.innerHTML = '<img class="msb-be-cover" src="' + maEsc(cover) + '" alt="">' +
+      '<span class="msb-be-info"><span class="msb-be-label">Recommended book</span>' +
+      '<span class="msb-be-title">' + maEsc(b ? b.title : 'Book not found: ' + (el.dataset.bookId || '')) + '</span>' +
+      '<span class="msb-be-price">' + price + was + '</span></span>' +
+      '<span class="msb-be-ctl"><button type="button" data-be="up" title="Move up">&uarr;</button><button type="button" data-be="down" title="Move down">&darr;</button><button type="button" data-be="x" title="Remove">&times;</button></span>';
+  }
+  async function maHydrateBooks(){
+    const embeds = maEditorBody.querySelectorAll('.msb-book-embed');
+    if(!embeds.length) return;
+    let books = [];
+    try { books = await maLoadBooks(); } catch(e) {}
+    embeds.forEach(el => maBookPreview(el, books.find(p => p.id === el.dataset.bookId)));
+  }
+  function maCleanBody(){
+    const c = maEditorBody.cloneNode(true);
+    c.querySelectorAll('.msb-book-embed').forEach(el => { el.removeAttribute('contenteditable'); el.removeAttribute('style'); el.innerHTML = ''; });
+    return c.innerHTML.trim();
+  }
+  window.maOpenBookPicker = async function(){
+    const sel = window.getSelection();
+    maBookPickRange = (sel.rangeCount && maEditorBody.contains(sel.getRangeAt(0).commonAncestorContainer)) ? sel.getRangeAt(0).cloneRange() : null;
+    const picker = document.getElementById('maBookPicker');
+    const list = document.getElementById('maBookPickerList');
+    list.innerHTML = '<div style="padding:18px;color:var(--muted);font-size:.85rem;">Loading books…</div>';
+    picker.style.display = 'flex';
+    try {
+      const books = await maLoadBooks();
+      const ours = books.filter(b => b.category === 'ours');
+      const others = books.filter(b => b.category !== 'ours');
+      const row = b => '<button type="button" class="bp-item" data-id="' + maEsc(b.id) + '"><img src="' + maEsc(b.coverSm || ('/' + String(b.cover || '').replace(/^\/+/, ''))) + '" alt=""><span><span class="bp-t">' + maEsc(b.title) + '</span><br><span class="bp-p">' + (b.priceNGN ? fmtNgn(b.priceNGN) : '') + '</span></span></button>';
+      list.innerHTML = (ours.length ? '<div class="bp-sec">Our books</div>' + ours.map(row).join('') : '') +
+                       (others.length ? '<div class="bp-sec">Featured books</div>' + others.map(row).join('') : '');
+    } catch(e) {
+      list.innerHTML = '<div style="padding:18px;color:#991b1b;font-size:.85rem;">Could not load books — try again.</div>';
+    }
+  };
+  function maCloseBookPicker(){ document.getElementById('maBookPicker').style.display = 'none'; }
+  document.getElementById('maBookPickerClose').addEventListener('click', maCloseBookPicker);
+  document.getElementById('maBookPicker').addEventListener('click', (e) => { if(e.target.id === 'maBookPicker') maCloseBookPicker(); });
+  document.getElementById('maBookPickerList').addEventListener('click', (e) => {
+    const item = e.target.closest('.bp-item');
+    if(!item || !maBooksCache) return;
+    const b = maBooksCache.find(p => p.id === item.dataset.id);
+    if(!b) return;
+    const el = document.createElement('div');
+    el.className = 'msb-book-embed';
+    el.dataset.bookId = b.id;
+    maBookPreview(el, b);
+    // Place it right after the paragraph the cursor was in (or at the end).
+    let block = null;
+    const r = maBookPickRange;
+    if(r){
+      let n = r.startContainer;
+      if(n === maEditorBody){ block = maEditorBody.childNodes[Math.max(0, r.startOffset - 1)] || null; }
+      else { while(n && n.parentNode !== maEditorBody) n = n.parentNode; block = n || null; }
+    }
+    if(block) block.after(el); else maEditorBody.appendChild(el);
+    if(!el.nextElementSibling){ const p = document.createElement('p'); p.innerHTML = '<br>'; el.after(p); }
+    maCloseBookPicker();
+    maUpdateWordCount();
+    el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+  // ↑ ↓ ✕ on an attached book card
+  maEditorBody.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-be]');
+    const el = btn && btn.closest('.msb-book-embed');
+    if(!el) return;
+    if(btn.dataset.be === 'x') el.remove();
+    else if(btn.dataset.be === 'up'){ const prev = el.previousElementSibling; if(prev) prev.before(el); }
+    else if(btn.dataset.be === 'down'){ const next = el.nextElementSibling; if(next) next.after(el); }
+    maUpdateWordCount();
+  });
+
   // Cover image
   function maPreviewCover(url){
     if(url && url.trim()){
@@ -2297,6 +2417,7 @@
     maBrief.value = s.brief || '';
     maBrief.style.height = 'auto'; maBrief.style.height = maBrief.scrollHeight + 'px';
     maEditorBody.innerHTML = s.body || '';
+    maHydrateBooks();
     maPreviewCover(s.cover || '');
     maSelectedCat = s.cat || ''; maSelectedSubCat = s.subCat || '';
     maRenderCatPills(maSelectedCat);
@@ -2314,7 +2435,7 @@
   maPublishBtn.addEventListener('click', async () => {
     const title = maTitle.value.trim();
     const brief = maBrief.value.trim();
-    const body = maEditorBody.innerHTML.trim();
+    const body = maCleanBody();
     const cover = maCoverUrl.value.trim();
     maError.style.display = 'none';
 
