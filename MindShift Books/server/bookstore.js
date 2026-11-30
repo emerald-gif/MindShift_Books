@@ -469,6 +469,64 @@ This isn't a book about making the silence make sense today. You are not asked t
 YOU ARE NOT ALONE IN THE QUIET.`
   },
 
+  'becoming-a-social-media-manager': {
+    id: 'becoming-a-social-media-manager',
+    title: 'Becoming a Social Media Manager',
+    priceUSD: null,
+    priceNGN: 5000,          // launch price for now
+    originalPriceNGN: 15000, // regular price
+    coverPath: 'bsm.jpg',
+    pdfPath: 'public/files/Becoming_a_Social_Media_Manager.pdf',
+    // Free preview — rendered by the ONE general page (server/preview-template.html).
+    preview: {
+      slug: "bsm", // /bsm-preview
+      pdf: "/bsm-preview.pdf",
+      intro: "Read the Preface and start of the Introduction. See how this roadmap takes you from zero experience to your first paying client before you buy.",
+      locked: "All 13 chapters, the worksheets, the outreach scripts, the pricing and contract guidance, and the full Ninety-Day plan are waiting for you inside the complete book.",
+      bullets: [
+        "Part One: what a social media manager actually does, and the platforms and algorithms behind the work",
+        "Part Two: content strategy, hooks and captions, your toolkit, community management, and analytics reporting",
+        "Part Three: build a portfolio with zero experience, find your first clients, price your packages, and run the work",
+      ],
+    },
+    reviewImages: [], // no reviews yet, add later
+    category: 'ours',
+    author: 'MindShift Books',
+    genre: 'Business & Marketing',
+    language: 'English',
+    pages: 48,
+    description: `BECOMING A SOCIAL MEDIA MANAGER
+
+Your Beginner Roadmap From Zero Experience To Your First Paying Client — The Skills, The Systems, And The Steps For Building A Career Managing Social Media
+
+Somewhere right now, a business owner is posting on Instagram at eleven at night because nobody else on the team knows how. Somewhere else, a student or job-seeker is scrolling the same platforms for hours, quietly wondering how to turn that familiarity into income. This book connects those two people.
+
+You do not need a degree, a big following, or a budget. You need a learnable set of skills, a reliable set of systems, and visible proof that you can do the work. Becoming a Social Media Manager puts those in the right order: the foundation first, then the craft, then the career.
+
+Inside, you will work through three parts:
+
+PART ONE: THE FOUNDATION — what a social media manager actually does beyond posting, the mindset and skills that matter, how the main platforms differ, and how attention and algorithms really work.
+
+PART TWO: THE CRAFT — content strategy and pillars, hooks, captions and formats that get noticed, a toolkit of free and affordable tools, community management, and analytics reporting you can explain to a client.
+
+PART THREE: THE CAREER — building a portfolio with zero experience, finding your first clients and knowing what to say, pricing, packages and contracts, and running the work so clients stay.
+
+Plus a Ninety-Day action plan and an appendix of worksheets, scripts and reference tools, so every template is in one place.
+
+Every chapter ends with a short written exercise. By the end of Part Three you will have a content strategy, sample work for your portfolio, a pricing sheet, and outreach messages ready to send.
+
+This Book Is For You If...
+
+You want a remote-friendly digital skill you can start part-time.
+You are a student, graduate or job-seeker with no client experience yet.
+You have been told to just start posting and want an actual roadmap.
+You want to get paid for outcomes, not for posting.
+
+This is a working manual, not a guarantee of income or a shortcut to going viral. It teaches the principles that outlast platform features.
+
+LEARN THE SKILL. BUILD THE PROOF. GET PAID.`
+  },
+
   // ---------------- FEATURED BOOKS BY OTHER AUTHORS ----------------
   'mindshift-101': {
     id: 'mindshift-101',
