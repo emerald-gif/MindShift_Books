@@ -987,9 +987,22 @@ function bookIconSvg(name) {
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="20" height="20">${icons[name] || ''}</svg>`;
 }
 
+// Author details shown under "Book details". Every book is currently published by MindShift Books itself;
+// add an entry here when other authors join (img = profile picture, link = their profile page).
+const AUTHOR_BIOS = {
+  'MindShift Books': {
+    img: '/MINDSHIFT.jpg',
+    role: 'Official publisher',
+    link: '/mindshift-profile',
+    bio: 'MindShift Books publishes practical eBooks on mindset, money and personal growth, written to be read in one sitting and put to use the same day. Shift your thinking, change your life.'
+  }
+};
 function renderBookDetail(prod) {
   const root = document.getElementById('bookDetailRoot');
   document.title = `${prod.title} | MindShift Books`;
+  // Author shown under "Book details" — defined here (not in loadBookDetail) because this function renders it.
+  const authorName = prod.author || 'MindShift Books';
+  const authorInfo = AUTHOR_BIOS[authorName] || null;
 
   // Store preview images globally
   _previewImages = (prod.reviewImages || []);
@@ -1291,18 +1304,6 @@ async function loadBookDetail() {
 
     // Inject Book schema for Google rich results / image indexing
     const prod = data.product;
-    // Author details shown under "Book details". Every book is currently published by MindShift Books itself;
-    // add an entry here when other authors join (img = profile picture, link = their profile page).
-    const AUTHOR_BIOS = {
-      'MindShift Books': {
-        img: '/MINDSHIFT.jpg',
-        role: 'Official publisher',
-        link: '/mindshift-profile',
-        bio: 'MindShift Books publishes practical eBooks on mindset, money and personal growth, written to be read in one sitting and put to use the same day. Shift your thinking, change your life.'
-      }
-    };
-    const authorName = prod.author || 'MindShift Books';
-    const authorInfo = AUTHOR_BIOS[authorName] || null;
     const schemaEl = document.getElementById('bookSchema') || document.createElement('script');
     schemaEl.id = 'bookSchema';
     schemaEl.type = 'application/ld+json';
