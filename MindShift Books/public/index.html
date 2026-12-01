@@ -78,32 +78,6 @@ h1 em{font-style:italic;background:linear-gradient(transparent 62%,var(--hl) 62%
 .acts span{display:inline-flex;align-items:center;gap:5px}
 .rl b{display:block;line-height:1}.rl .ic{width:1.35rem;height:1.35rem}
 .sbar .ic{width:1.2em;height:1.2em;margin-right:2px}
-/* live community feed (Substack-style) */
-#live{--lcbg:#f4f4f5;--pon:#2f3032;--pontx:#fff;--mut:#9a9aa3}
-@media(prefers-color-scheme:dark){#live{--lcbg:#151926;--pon:#f1f5f9;--pontx:#0b0d14;--mut:#7d869c}}
-.lpills{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;max-width:640px;margin:0 auto 18px;padding:2px}
-.lpills::-webkit-scrollbar{display:none}
-.lpill{flex:none;border:1.5px solid var(--line);background:var(--card);color:var(--sub);font:700 .95rem/1 inherit;padding:12px 20px;border-radius:999px;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.lpill.on{background:var(--pon);border-color:var(--pon);color:var(--pontx)}
-.lfeed{display:grid;gap:14px;max-width:640px;margin:0 auto}
-.lc{display:block;background:var(--lcbg);border-radius:28px;padding:20px 22px;color:var(--ink);text-decoration:none;overflow:hidden;animation:lcin .4s ease both}
-@keyframes lcin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.lc .lh{display:flex;align-items:center;gap:12px;min-width:0}
-.lc .lh b,.lc .lh span{font-weight:700;font-size:1rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.82}
-.lc .av{width:38px;height:38px;flex:none;border-radius:50%;object-fit:cover;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:.9rem;background:var(--g)}
-.lc .lt{font-size:1.06rem;line-height:1.5;margin:14px 0 4px;white-space:pre-line;word-break:break-word;display:-webkit-box;-webkit-line-clamp:8;-webkit-box-orient:vertical;overflow:hidden}
-.lc .lm{display:block;width:100%;max-height:360px;object-fit:cover;border-radius:18px;margin-top:12px;border:1px solid var(--line);background:var(--line)}
-.lc .lf{display:flex;justify-content:flex-end;gap:18px;margin-top:12px;color:var(--mut);font-size:.95rem;min-height:1.2em}
-.lc .lf span{display:inline-flex;align-items:center;gap:6px}.lc .lf .ic{width:1.2em;height:1.2em}.lc .lf em{font-style:normal}
-.lc.la{padding:0}
-.lc .lcv{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:var(--line)}
-.lc .lb{padding:16px 22px 22px}
-.lc.la .av{width:28px;height:28px;font-size:.72rem}.lc.la .lh span{font-weight:600;font-size:.95rem;color:var(--sub);opacity:1}
-.lc h4{font-size:1.45rem;line-height:1.2;font-weight:800;margin:12px 0 8px;letter-spacing:-.01em}
-.lc .ld{color:var(--sub);font-size:1rem;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.lbtns{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:22px auto 0}
-@media(max-width:600px){.lc{border-radius:26px;padding:18px 18px}.lc .lb{padding:14px 18px 20px}.lc h4{font-size:1.3rem}}
-@media(prefers-reduced-motion:reduce){.lc{animation:none}}
 /* live free eBooks */
 #freeRows{transition:opacity .35s ease}#freeRows.out{opacity:0}
 .list .li{cursor:pointer}
@@ -384,14 +358,6 @@ footer.site-footer{background:#0f172a;color:#cbd5e1;text-align:left;font-size:.9
     </div></div></div>
 </div></section>
 
-<div id="liveSentinel"></div>
-<section id="live" hidden><div class="wrap">
-  <div class="sh rv"><h2>Fresh from the community</h2><p>Real posts and articles from MindShift writers, live right now.</p></div>
-  <div class="lpills" id="livePills" role="group" aria-label="Filter the feed"></div>
-  <div class="lfeed" id="liveFeed"></div>
-  <div class="lbtns"><button type="button" class="btn o" id="liveMore" hidden>Show more</button><a href="/signup" class="btn pr">Join free to see more</a></div>
-</div></section>
-
 <section><div class="wrap">
   <a href="/student-resources" class="sbar rv"><i class="ic ic-read"></i> Student Resources: learn, grow &amp; stay ahead <span>→</span></a>
   <div class="stu rv"><div><i class="ic ic-art"></i><b>Study guides</b></div><div><i class="ic ic-book"></i><b>Books &amp; eBooks</b></div><div><i class="ic ic-bm"></i><b>Academic tips</b></div><div><i class="ic ic-pen"></i><b>Learning tools</b></div></div>
@@ -554,91 +520,6 @@ footer.site-footer{background:#0f172a;color:#cbd5e1;text-align:left;font-size:.9
         show(pages[0]);if(pages.length>1)rotate(pages)})
       .catch(staticCovers)}
   if('IntersectionObserver' in window){var io=new IntersectionObserver(function(en){if(en[0].isIntersecting){io.disconnect();load()}},{rootMargin:'300px'});io.observe(list)}else load();
-})();
-</script>
-<script>
-/* Live community feed: real posts and articles from different MindShift users (same public queries the logged-out feed uses).
-   Loads only when the section is about to be seen. Any failure keeps the section hidden. */
-(function(){
-  var sec=document.getElementById('live'); if(!sec) return;
-  var KEY='AIzaSyDTn70s1_uIiSOR6lPLY_nKh8Ff1FViFCs',ROOT='https://firestore.googleapis.com/v1/projects/mindshiftbooks-c4451/databases/default/documents';
-  var feed=document.getElementById('liveFeed'),pills=document.getElementById('livePills'),more=document.getElementById('liveMore');
-  var CACHE='msb_live_feed_v2',STEP=6,posts=[],arts=[],filter='all',shown=0,list=[],counts={lk:{},rp:{}};
-  function dv(v){if(!v)return null;
-    if('stringValue' in v)return v.stringValue;if('integerValue' in v)return Number(v.integerValue);
-    if('doubleValue' in v)return v.doubleValue;if('booleanValue' in v)return v.booleanValue;
-    if('timestampValue' in v)return Date.parse(v.timestampValue);
-    if('arrayValue' in v)return (v.arrayValue.values||[]).map(dv);
-    if('mapValue' in v){var o={},f=v.mapValue.fields||{};for(var k in f)o[k]=dv(f[k]);return o}
-    return null}
-  function post(url,body){var ctl=window.AbortController?new AbortController():null,t=setTimeout(function(){ctl&&ctl.abort()},7000);
-    return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ctl?ctl.signal:undefined}).then(function(r){clearTimeout(t);if(!r.ok)throw 0;return r.json()})}
-  function run(coll,limit){
-    return post(ROOT+':runQuery?key='+KEY,{structuredQuery:{from:[{collectionId:coll}],orderBy:[{field:{fieldPath:'publishedAt'},direction:'DESCENDING'}],limit:limit,
-      where:{fieldFilter:{field:{fieldPath:'status'},op:'EQUAL',value:{stringValue:'published'}}}}})
-      .then(function(rows){var out=[];(rows||[]).forEach(function(r){if(!r.document)return;var f=r.document.fields||{},o={};for(var k in f)o[k]=dv(f[k]);o.id=r.document.name.split('/').pop();out.push(o)});return out})}
-  function getCounts(coll,ids){
-    if(!ids.length)return Promise.resolve({});
-    var base='projects/mindshiftbooks-c4451/databases/default/documents/';
-    return post(ROOT+':batchGet?key='+KEY,{documents:ids.map(function(id){return base+coll+'/'+id})}).then(function(rows){
-      var m={};(rows||[]).forEach(function(r){if(r.found){var f=r.found.fields||{};m[r.found.name.split('/').pop()]=Number((f.count||{}).integerValue||0)}});return m}).catch(function(){return {}})}
-  function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
-  function uniq(l){var seen={};return l.filter(function(x){var k=x.authorUid||x.authorName;if(!k||seen[k])return false;seen[k]=1;return true})}
-  function https(u){return typeof u==='string'&&/^https:\/\//.test(u)}
-  function clip(t,n){t=(t||'').replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim();if(t.length<=n)return t;t=t.slice(0,n);var k=t.lastIndexOf(' ');return t.slice(0,k>n*.6?k:n).replace(/[\s,.;:!?-]+$/,'')+'…'}
-  function title(t){return (t||'').toLowerCase().replace(/(^|[\s&-])(\w)/g,function(m,a,b){return a+b.toUpperCase()})}
-  function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
-  function avatar(name,photo){var ini=(name||'M').trim().charAt(0).toUpperCase();
-    if(!https(photo))return el('i','av',ini);
-    var a=el('img','av');a.alt='';a.referrerPolicy='no-referrer';a.src=photo;a.onerror=function(){a.replaceWith(el('i','av',ini))};return a}
-  function head(x){var h=el('div','lh');h.appendChild(avatar(x.authorName,x.authorPhoto));h.appendChild(el(x.cover?'span':'b',null,x.authorName||'MindShift Books'));return h}
-  function stat(icon,key,id){var s=el('span');s.appendChild(el('i','ic ic-'+icon));var e=el('em');e.setAttribute('data-'+key,id);s.appendChild(e);return s}
-  function cardPost(x){
-    var c=el('article','lc');c.appendChild(head(x));
-    var t=(x.text||'').trim(); if(t)c.appendChild(el('p','lt',clip(t,320)));
-    if(Array.isArray(x.images)&&https(x.images[0])){var im=el('img','lm');im.alt='';im.loading='lazy';im.referrerPolicy='no-referrer';im.src=x.images[0];im.onerror=function(){im.remove()};c.appendChild(im)}
-    var f=el('div','lf');if(!x.hideLikeCount)f.appendChild(stat('heart','lk',x.id));f.appendChild(stat('repost','rp',x.id));c.appendChild(f);return c}
-  function cardArt(x){
-    var c=el('a','lc la');c.href='/article-read?id='+encodeURIComponent(x.id);
-    if(https(x.cover)){var im=el('img','lcv');im.alt='';im.loading='lazy';im.referrerPolicy='no-referrer';im.src=x.cover;im.onerror=function(){im.remove()};c.appendChild(im)}
-    var b=el('div','lb');var h=head({authorName:x.authorName,authorPhoto:x.authorPhoto,cover:1});b.appendChild(h);
-    b.appendChild(el('h4',null,clip(x.title,110)));if(x.brief)b.appendChild(el('p','ld',clip(x.brief,200)));c.appendChild(b);return c}
-  function build(){
-    var p=posts.slice(),a=arts.slice(),out=[],i=0;
-    if(filter==='posts')return p; if(filter==='articles')return a;
-    if(filter!=='all')return a.filter(function(x){return (x.cat||'')===filter});
-    while(p.length||a.length){ if(p.length)out.push(p.shift()); if(p.length)out.push(p.shift()); if(a.length)out.push(a.shift()); if(++i>60)break }
-    return out}
-  function paintCounts(items){
-    var ids=items.filter(function(x){return !x.cover}).map(function(x){return x.id}); if(!ids.length)return;
-    function put(key,m){Object.keys(m).forEach(function(id){counts[key][id]=m[id]});ids.forEach(function(id){var n=counts[key][id];document.querySelectorAll('[data-'+key+'="'+id+'"]').forEach(function(e){e.textContent=n>0?n:''})})}
-    getCounts('articleLikes',ids).then(function(m){put('lk',m)});getCounts('repostCounts',ids).then(function(m){put('rp',m)})}
-  function render(reset){
-    if(reset){feed.replaceChildren();shown=0;list=build()}
-    var next=list.slice(shown,shown+STEP);
-    next.forEach(function(x){feed.appendChild(x.cover||x.title?cardArt(x):cardPost(x))});
-    shown+=next.length;paintCounts(next);more.hidden=shown>=list.length}
-  function pillsUI(){
-    var cats={};arts.forEach(function(x){if(x.cat)cats[x.cat]=(cats[x.cat]||0)+1});
-    var cl=Object.keys(cats).sort(function(a,b){return cats[b]-cats[a]}).slice(0,5);
-    var defs=[['all','All']];if(posts.length)defs.push(['posts','Posts']);if(arts.length)defs.push(['articles','Articles']);
-    cl.forEach(function(c){defs.push([c,title(c)])});
-    pills.replaceChildren();
-    defs.forEach(function(d){var b=el('button','lpill'+(d[0]===filter?' on':''),d[1]);b.type='button';b.setAttribute('aria-pressed',d[0]===filter);
-      b.onclick=function(){filter=d[0];pills.querySelectorAll('.lpill').forEach(function(x){var on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});render(true)};pills.appendChild(b)})}
-  function start(p,a){
-    posts=shuffle(uniq(p.filter(function(x){var t=(x.text||'').trim();return !x.videoUrl&&((t.length>=12&&t.length<=1500&&!/^https?:\/\/\S+$/.test(t))||(Array.isArray(x.images)&&https(x.images[0])&&t.length>=3))})));
-    arts=shuffle(uniq(a.filter(function(x){return x.title&&(https(x.cover)||x.brief)})));
-    if(posts.length+arts.length<3)return;
-    sec.hidden=false;pillsUI();render(true)}
-  more.onclick=function(){render(false)};
-  function load(){
-    try{var c=JSON.parse(sessionStorage.getItem(CACHE)||'null');if(c&&Date.now()-c.t<600000){start(c.p,c.a);return}}catch(e){}
-    Promise.all([run('posts',30).catch(function(){return[]}),run('articles',20).catch(function(){return[]})]).then(function(r){
-      try{sessionStorage.setItem(CACHE,JSON.stringify({t:Date.now(),p:r[0],a:r[1]}))}catch(e){}
-      start(r[0],r[1])})}
-  var sn=document.getElementById('liveSentinel');
-  if('IntersectionObserver' in window&&sn){var io=new IntersectionObserver(function(en){if(en[0].isIntersecting){io.disconnect();load()}},{rootMargin:'500px'});io.observe(sn)}else load();
 })();
 </script>
 </body>
