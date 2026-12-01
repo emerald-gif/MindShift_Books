@@ -305,6 +305,17 @@
       padding:11px 10px; border-radius:12px; cursor:pointer; transition:background .2s,color .2s,box-shadow .2s; -webkit-tap-highlight-color:transparent; }
     .bk-tab.on { background:var(--c-bg,#fff); color:var(--primary); box-shadow:0 1px 3px rgba(15,23,42,.12),0 6px 16px -8px rgba(15,23,42,.2); }
     .bk-pane[hidden] { display:none; }
+    /* About the author */
+    .bk-author { display:flex; align-items:center; gap:14px; margin:4px 0 14px; }
+    .bk-author-av { width:60px; height:60px; border-radius:50%; object-fit:cover; flex:none; background:#fff;
+      box-shadow:0 0 0 2px var(--c-bg,#fff), 0 0 0 3.5px rgba(91,75,255,.38); }
+    .bk-author-ini { display:grid; place-items:center; font-weight:800; font-size:1.5rem; color:#fff; background:linear-gradient(135deg,#5b4bff,#14c8e8); }
+    .bk-author-name { font-weight:800; font-size:1.08rem; letter-spacing:-.01em; color:var(--primary); }
+    .bk-author-role { font-size:.82rem; font-weight:600; color:var(--c-mute,#64748b); margin-top:2px; }
+    .bk-author-bio { font-size:.95rem; line-height:1.7; color:var(--c-sub,#475569); margin:0 0 16px; }
+    .bk-author-links { display:flex; flex-wrap:wrap; gap:8px; }
+    .bk-author-link { padding:9px 16px; border-radius:999px; font-size:.85rem; font-weight:700; color:var(--primary); text-decoration:none;
+      border:1.5px solid var(--border,#e2e8f0); background:var(--c-bg,#fff); }
     .bk-pane > .bk-section:first-child { border-top:0; padding-top:18px; }
     #bkAboutSection > .bk-h, #bkReviewsSection > .bk-h { display:none; }   /* the tab already names these */
 
@@ -1114,6 +1125,25 @@ function renderBookDetail(prod) {
       </dl>
     </section>
 
+
+    <!-- ── About the author ── -->
+    <section class="bk-section" id="bkAuthorSection">
+      <h2 class="bk-h">About the author</h2>
+      <div class="bk-author">
+        ${authorInfo && authorInfo.img
+          ? `<img class="bk-author-av" src="/_img?src=${encodeURIComponent(authorInfo.img)}&w=160" alt="${escapeHtml(authorName)}" loading="lazy">`
+          : `<span class="bk-author-av bk-author-ini">${escapeHtml(authorName.trim().charAt(0).toUpperCase())}</span>`}
+        <div class="bk-author-meta">
+          <div class="bk-author-name">${escapeHtml(authorName)}</div>
+          <div class="bk-author-role">${escapeHtml((authorInfo && authorInfo.role) || 'Author')}</div>
+        </div>
+      </div>
+      ${authorInfo && authorInfo.bio ? `<p class="bk-author-bio">${escapeHtml(authorInfo.bio)}</p>` : ''}
+      <div class="bk-author-links">
+        ${authorInfo && authorInfo.link ? `<a class="bk-author-link" href="${escapeHtml(authorInfo.link)}">View profile</a>` : ''}
+        <a class="bk-author-link" href="/books">More books</a>
+      </div>
+    </section>
     </div>
 
     <div class="bk-pane" id="bkPaneReviews" role="tabpanel" aria-labelledby="bkTabReviews" hidden>
@@ -1261,6 +1291,18 @@ async function loadBookDetail() {
 
     // Inject Book schema for Google rich results / image indexing
     const prod = data.product;
+    // Author details shown under "Book details". Every book is currently published by MindShift Books itself;
+    // add an entry here when other authors join (img = profile picture, link = their profile page).
+    const AUTHOR_BIOS = {
+      'MindShift Books': {
+        img: '/MINDSHIFT.jpg',
+        role: 'Official publisher',
+        link: '/mindshift-profile',
+        bio: 'MindShift Books publishes practical eBooks on mindset, money and personal growth, written to be read in one sitting and put to use the same day. Shift your thinking, change your life.'
+      }
+    };
+    const authorName = prod.author || 'MindShift Books';
+    const authorInfo = AUTHOR_BIOS[authorName] || null;
     const schemaEl = document.getElementById('bookSchema') || document.createElement('script');
     schemaEl.id = 'bookSchema';
     schemaEl.type = 'application/ld+json';
