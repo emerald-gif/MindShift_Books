@@ -356,44 +356,123 @@
   .msb-editor-body img{max-width:100%;border-radius:8px;margin:10px 0;display:block}
   .msb-editor-body code{background:var(--indigo-soft);color:#4338ca;padding:2px 5px;border-radius:5px;font-family:Consolas,monospace;font-size:0.82em}
   .msb-word-count{padding:8px 16px;border-top:1px solid var(--border);font-size:0.72rem;color:var(--muted);display:flex;justify-content:space-between}
+
+  /* ═════ v2 shell: light sidebar, topbar, drawer on mobile ═════ */
+  body { padding-bottom: 0; }
+  .sidebar { background: #fff; border-right: 1px solid var(--border); box-shadow: none; }
+  .sidebar-brand { padding: 18px 18px 12px; }
+  .sidebar-brand .name { color: var(--primary); }
+  .sidebar-brand .tag { color: var(--indigo); }
+  .sidebar-nav { padding: 4px 12px 12px; gap: 2px; overflow-y: auto; flex: 1; }
+  .nav-label { font-size: .66rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #94a3b8; padding: 16px 12px 6px; }
+  .nav-item { color: #475569; font-weight: 600; padding: 10px 12px; }
+  .nav-item:not(.active):hover { background: #f1f5f9; color: var(--primary); }
+  .nav-item.active { background: var(--indigo-soft); color: var(--indigo); font-weight: 700; }
+  .nav-badge.amber { background: #f59e0b; }
+  .sidebar-controls { border-top: 1px solid var(--border); margin-top: 0; }
+  .logout-link { color: #64748b; border-color: var(--border); }
+  .logout-link:hover { color: var(--indigo); border-color: var(--indigo); }
+  .hamburger-btn { display: none; margin-left: 0; border: 1.5px solid var(--border); background: #fff; }
+  .hamburger-btn span { background: var(--primary); }
+  .topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 12px; padding: 12px 20px; background: rgba(255,255,255,.92); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+  .topbar-title { font-size: 1.05rem; font-weight: 800; color: var(--primary); letter-spacing: -.01em; flex: 1; }
+  .topbar select { background: #fff; color: var(--primary); border: 1.5px solid var(--border); padding: 8px 12px; font-size: .8rem; }
+  .scrim { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 190; }
+  .page { max-width: 1040px; padding-top: 22px; padding-bottom: 60px; }
+  .stat-card, .panel { border-radius: 16px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+  @media (min-width: 880px) { .sidebar { width: 248px; } }
+  @media (max-width: 879px) {
+    .hamburger-btn { display: block; }
+    .topbar { padding: 10px 14px; }
+    .sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: 84%; max-width: 300px; height: 100%; flex-wrap: nowrap; flex-direction: column; align-items: stretch; transform: translateX(-104%); transition: transform .22s ease; z-index: 200; box-shadow: none; }
+    body.nav-open .sidebar { transform: none; box-shadow: 0 0 40px rgba(15,23,42,.28); }
+    body.nav-open .scrim { display: block; }
+    .sidebar-brand { flex: none; padding: 18px 18px 12px; }
+    .sidebar-nav { display: flex !important; position: static; flex-basis: auto; background: transparent; box-shadow: none; border: none; padding: 4px 12px 12px; }
+    .sidebar-controls { flex-direction: column; align-items: stretch; padding: 12px 16px; border-top: 1px solid var(--border); }
+    .page { padding: 18px 14px 50px; }
+  }
+
+  /* collapsible Overview sections */
+  .group-title.collapsible { cursor: pointer; user-select: none; -webkit-user-select: none; background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 13px 16px; margin: 16px 0 12px; }
+  .group-title.collapsible .gt-chev { margin-left: auto; color: var(--muted); font-size: .9rem; transition: transform .15s; }
+  .group-title.collapsible.closed .gt-chev { transform: rotate(-90deg); }
+  .group-body { margin-bottom: 8px; }
+
+  /* Abandoned transactions */
+  .ab-intro h2 { font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; }
+  .ab-intro p { color: var(--muted); font-size: .88rem; line-height: 1.6; margin: 6px 0 18px; max-width: 640px; }
+  .ab-totals { margin-bottom: 16px; }
+  .ab-tools { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+  .ab-tools input[type=search] { flex: 1 1 240px; min-width: 0; padding: 11px 14px; border-radius: 12px; border: 1.5px solid var(--border); background: #fff; font-size: .88rem; outline: none; }
+  .ab-tools input[type=search]:focus { border-color: var(--indigo); }
+  .ab-tools select { background: #fff; color: var(--primary); border: 1.5px solid var(--border); }
+  .ab-btn { display: inline-flex; align-items: center; justify-content: center; padding: 10px 16px; border-radius: 12px; border: 1.5px solid var(--border); background: #fff; color: var(--primary); font-weight: 700; font-size: .82rem; cursor: pointer; text-decoration: none; }
+  .ab-btn:hover { border-color: var(--indigo); color: var(--indigo); }
+  .ab-btn.dark { background: #0f172a; border-color: #0f172a; color: #fff; }
+  .ab-btn.dark:hover { background: #1e293b; color: #fff; }
+  .ab-btn.primary { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+  .ab-btn.primary:hover { background: #4338ca; color: #fff; }
+  #abList { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+  .ab-card { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+  .ab-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .ab-prod { font-weight: 800; font-size: .95rem; line-height: 1.35; }
+  .ab-pill { flex-shrink: 0; font-size: .66rem; font-weight: 800; padding: 4px 9px; border-radius: 99px; background: #fef3c7; color: #92400e; white-space: nowrap; }
+  .ab-pill.failed { background: #fee2e2; color: #991b1b; }
+  .ab-row { display: flex; justify-content: space-between; gap: 14px; font-size: .84rem; }
+  .ab-row > span { color: var(--muted); flex-shrink: 0; }
+  .ab-val { text-align: right; min-width: 0; word-break: break-word; }
+  .ab-val small { display: block; color: var(--muted); font-size: .76rem; }
+  .ab-ref { font-family: ui-monospace, Menlo, monospace; font-size: .76rem; }
+  .ab-actions { display: flex; gap: 8px; margin-top: 4px; }
+  .ab-actions .ab-btn { flex: 1; padding: 9px 10px; }
+  .ab-meta { color: var(--muted); font-size: .8rem; margin-top: 14px; }
+  .ab-empty { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 48px 16px; background: #fff; border: 1px dashed var(--border); border-radius: 16px; font-size: .9rem; }
 </style>
 </head>
 <body>
 
 <div class="dash-shell">
-<aside class="sidebar">
+<aside class="sidebar" id="sidebar">
   <div class="sidebar-brand">
     <img src="/MINDSHIFT.jpg" alt="MindShift Books logo">
     <div>
       <div class="name">MindShift Books</div>
-      <div class="tag">Admin Dashboard</div>
+      <div class="tag">Admin</div>
     </div>
-    <button class="hamburger-btn" id="navHamburger" aria-label="Menu">
-      <span></span><span></span><span></span>
-    </button>
   </div>
 
   <nav class="sidebar-nav" id="sidebarNav">
-    <button class="nav-item active" id="tabOverview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg>Overview</button>
-    <button class="nav-item" id="tabPayouts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.2"/><circle cx="12" cy="12" r="2.6"/></svg>Payouts</button>
-    <button class="nav-item" id="tabBroadcast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.3v3.4a1.3 1.3 0 001.3 1.3h1.2l4.8 3.9V5.1l-4.8 3.9H4.3A1.3 1.3 0 003 10.3z"/><path d="M14.5 9a3.5 3.5 0 010 6"/></svg>Updates</button>
-    <button class="nav-item" id="tabCreators"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="8" r="3.3"/><path d="M1.8 20a6.7 6.7 0 0113.4 0"/><path d="M18 7v6"/><path d="M15 10h6"/></svg>Creators</button>
-    <button class="nav-item" id="tabArticles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/><line x1="9" y1="7" x2="15" y2="7"/><line x1="9" y1="11" x2="15" y2="11"/></svg>Content</button>
-    <button class="nav-item" id="tabNotifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>Notifications<span class="nav-badge" id="notifBadge" style="display:none;">0</span></button>
+    <div class="nav-label">Store</div>
+    <button class="nav-item active" id="tabOverview" data-title="Overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg>Overview</button>
+    <button class="nav-item" id="tabAbandoned" data-title="Abandoned"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/><path d="M2.5 3.5h2.7l2.1 11h11l2-8H6.2"/><path d="M10.5 8.5l3 3"/><path d="M13.5 8.5l-3 3"/></svg>Abandoned<span class="nav-badge amber" id="abBadge" style="display:none;">0</span></button>
+    <div class="nav-label">Content</div>
+    <button class="nav-item" id="tabArticles" data-title="Content"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/><line x1="9" y1="7" x2="15" y2="7"/><line x1="9" y1="11" x2="15" y2="11"/></svg>Content</button>
+    <button class="nav-item" id="tabBroadcast" data-title="Updates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.3v3.4a1.3 1.3 0 001.3 1.3h1.2l4.8 3.9V5.1l-4.8 3.9H4.3A1.3 1.3 0 003 10.3z"/><path d="M14.5 9a3.5 3.5 0 010 6"/></svg>Updates</button>
+    <button class="nav-item" id="tabNotifications" data-title="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>Notifications<span class="nav-badge" id="notifBadge" style="display:none;">0</span></button>
+    <div class="nav-label">Community</div>
+    <button class="nav-item" id="tabCreators" data-title="Creators"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="8" r="3.3"/><path d="M1.8 20a6.7 6.7 0 0113.4 0"/><path d="M18 7v6"/><path d="M15 10h6"/></svg>Creators</button>
+    <div class="nav-label">Finance</div>
+    <button class="nav-item" id="tabPayouts" data-title="Payouts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.2"/><circle cx="12" cy="12" r="2.6"/></svg>Payouts</button>
   </nav>
 
   <div class="sidebar-controls">
-    <select id="rangeSelect">
-      <option value="7">Last 7 days</option>
-      <option value="30" selected>Last 30 days</option>
-      <option value="90">Last 90 days</option>
-      <option value="365">Last 12 months</option>
-    </select>
     <a href="/admin/logout" class="logout-link">Log out</a>
   </div>
 </aside>
+<div class="scrim" id="navScrim"></div>
 
 <div class="main">
+<header class="topbar">
+  <button class="hamburger-btn" id="navHamburger" aria-label="Menu"><span></span><span></span><span></span></button>
+  <h1 class="topbar-title" id="topTitle">Overview</h1>
+  <select id="rangeSelect" aria-label="Date range">
+    <option value="7">Last 7 days</option>
+    <option value="30" selected>Last 30 days</option>
+    <option value="90">Last 90 days</option>
+    <option value="365">Last 12 months</option>
+  </select>
+</header>
 <div class="page">
   <div id="loadingWrap" class="loading">Loading stats…</div>
 
@@ -495,6 +574,31 @@
       </div>
     </div>
 
+  </div>
+
+  <div id="abandonedPage" style="display:none;">
+    <div class="ab-intro">
+      <h2>Abandoned transactions</h2>
+      <p>People who started checkout for a book but didn't finish paying. Sometimes they were just testing, hit a payment issue, or got cold feet. A friendly reminder can win them back.</p>
+    </div>
+    <div class="totals ab-totals">
+      <div class="stat-card"><div class="label">No. of abandoned sales</div><div class="value" id="abCount">–</div></div>
+      <div class="stat-card"><div class="label">Volume (NGN)</div><div class="value" id="abVolume">–</div></div>
+      <div class="stat-card"><div class="label">Paid later</div><div class="value" id="abRecovered">–</div></div>
+    </div>
+    <div class="ab-tools">
+      <input type="search" id="abSearch" placeholder="Search name, email, book or reference…">
+      <select id="abDays" aria-label="Period">
+        <option value="1">Last 24 hours</option>
+        <option value="7">Last 7 days</option>
+        <option value="30" selected>Last 30 days</option>
+        <option value="90">Last 90 days</option>
+      </select>
+      <button type="button" class="ab-btn" id="abRefresh">Refresh</button>
+      <button type="button" class="ab-btn dark" id="abExport">Export CSV</button>
+    </div>
+    <div id="abList"></div>
+    <div class="ab-meta" id="abMeta"></div>
   </div>
 
   <div id="payoutsPage" style="display:none;">
@@ -1121,7 +1225,7 @@
           <div class="msb-tb-sep"></div>
           <button type="button" class="msb-tb-btn" title="Bullet list" onclick="maFmt('insertUnorderedList')"><svg viewBox="0 0 24 24"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1.3" fill="currentColor"/><circle cx="4" cy="12" r="1.3" fill="currentColor"/><circle cx="4" cy="18" r="1.3" fill="currentColor"/></svg></button>
           <button type="button" class="msb-tb-btn" title="Numbered list" onclick="maFmt('insertOrderedList')"><svg viewBox="0 0 24 24"><line x1="10" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="10" y1="18" x2="21" y2="18"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg></button>
-          <button type="button" class="msb-tb-btn" title="Quote" onclick="maFmt('formatBlock','blockquote')"><svg viewBox="0 0 24 24"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/></svg></button>
+          <button type="button" class="msb-tb-btn" title="Quote" onclick="maToggleQuote()"><svg viewBox="0 0 24 24"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/></svg></button>
           <button type="button" class="msb-tb-btn" title="Divider" onclick="maFmt('insertHorizontalRule')"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
           <button type="button" class="msb-tb-btn" title="Insert image" onclick="maOpenBodyImagePicker()"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></button>
           <button type="button" class="msb-tb-btn" title="Attach a book" onclick="maOpenBookPicker()"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg></button>
@@ -1469,6 +1573,8 @@
   const creatorsPage = document.getElementById('creatorsPage');
   const articlesPage = document.getElementById('articlesPage');
   const notificationsPage = document.getElementById('notificationsPage');
+  const tabAbandoned = document.getElementById('tabAbandoned');
+  const abandonedPage = document.getElementById('abandonedPage');
   let overviewLoadedOnce = true; // loadStats() already ran once above on page load
 
   // Generic accordion toggle, shared by all four discovery/import panels —
@@ -1483,13 +1589,13 @@
 
   const navHamburger = document.getElementById('navHamburger');
   const sidebarNav = document.getElementById('sidebarNav');
-  if (navHamburger) navHamburger.addEventListener('click', () => {
-    sidebarNav.classList.toggle('open');
-    navHamburger.classList.toggle('open');
-  });
+  if (navHamburger) navHamburger.addEventListener('click', () => document.body.classList.toggle('nav-open'));
+  document.getElementById('navScrim').addEventListener('click', () => document.body.classList.remove('nav-open'));
 
   function setActiveTab(active) {
-    [tabOverview, tabPayouts, tabBroadcast, tabCreators, tabArticles, tabNotifications].forEach(b => b.classList.toggle('active', b === active));
+    [tabOverview, tabAbandoned, tabPayouts, tabBroadcast, tabCreators, tabArticles, tabNotifications].forEach(b => b.classList.toggle('active', b === active));
+    const tt = document.getElementById('topTitle'); if (tt) tt.textContent = active.getAttribute('data-title') || '';
+    document.body.classList.remove('nav-open');
     // Auto-close the mobile dropdown menu whenever a tab is picked — no
     // reason to make the admin close it manually every time.
     document.getElementById('sidebarNav').classList.remove('open');
@@ -1501,6 +1607,7 @@
     creatorsPage.style.display = 'none';
     articlesPage.style.display = 'none';
     notificationsPage.style.display = 'none';
+    abandonedPage.style.display = 'none';
     document.getElementById('mindshiftContentPage').style.display = 'none';
   }
 
@@ -1562,6 +1669,117 @@
     notificationsPage.style.display = 'block';
     loadAdminNotifications();
   });
+
+  // ── Abandoned transactions (started checkout, never paid) ──
+  const abList = document.getElementById('abList');
+  const abDays = document.getElementById('abDays');
+  const abSearch = document.getElementById('abSearch');
+  let abRows = [], abMeta = {};
+  const abEsc = (v) => String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  function abAgo(iso){
+    const m = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
+    if (m < 60) return m + 'm ago';
+    const h = Math.floor(m / 60); if (h < 24) return h + 'h ago';
+    return Math.floor(h / 24) + 'd ago';
+  }
+  function abTitles(r){ return r.books.length ? r.books.map(b => b.title).join(' + ') : 'Unknown book'; }
+  function abMailto(r){
+    const first = r.name ? r.name.split(' ')[0] : 'there';
+    const link = r.books.length ? location.origin + '/review?id=' + encodeURIComponent(r.books[0].id) : location.origin;
+    const subject = 'Still interested in "' + (r.books[0] ? r.books[0].title : 'your book') + '"?';
+    const body = 'Hi ' + first + ',\n\nYou started getting "' + abTitles(r) + '" on MindShift Books but the payment did not go through. No pressure, but if you still want it, you can pick up where you left off here:\n' + link + '\n\nIf something went wrong while paying, just reply to this email and we will sort it out.\n\nMindShift Books';
+    return 'mailto:' + encodeURIComponent(r.email) + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+  }
+  function abFiltered(){
+    const q = abSearch.value.trim().toLowerCase();
+    if (!q) return abRows;
+    return abRows.filter(r => (r.name + ' ' + r.email + ' ' + r.reference + ' ' + abTitles(r)).toLowerCase().includes(q));
+  }
+  function renderAbandoned(){
+    const rows = abFiltered();
+    abList.innerHTML = rows.length ? rows.map(r => {
+      const failed = r.status === 'failed';
+      return '<div class="ab-card">' +
+        '<div class="ab-top"><div class="ab-prod">' + abEsc(abTitles(r)) + '</div><span class="ab-pill' + (failed ? ' failed' : '') + '">' + (failed ? 'Payment failed' : 'Not completed') + '</span></div>' +
+        '<div class="ab-row"><span>Customer</span><div class="ab-val"><b>' + abEsc(r.name || 'Guest') + '</b><small>' + abEsc(r.email) + '</small></div></div>' +
+        '<div class="ab-row"><span>Amount</span><div class="ab-val"><b>' + fmtNgn(r.amount) + '</b></div></div>' +
+        '<div class="ab-row"><span>Started</span><div class="ab-val">' + (r.createdAt ? abEsc(fmtDateTime(r.createdAt)) : '–') + '<small>' + (r.createdAt ? abAgo(r.createdAt) : '') + '</small></div></div>' +
+        '<div class="ab-row"><span>Reference</span><div class="ab-val ab-ref">' + abEsc(r.reference) + '</div></div>' +
+        '<div class="ab-actions">' + (r.email ? '<a class="ab-btn primary" href="' + abEsc(abMailto(r)) + '">Email reminder</a><button type="button" class="ab-btn" data-copy="' + abEsc(r.email) + '">Copy email</button>' : '') + '</div>' +
+      '</div>';
+    }).join('') : '<div class="ab-empty">' + (abRows.length ? 'No matches for your search.' : 'No abandoned checkouts in this period. 🎉') + '</div>';
+    document.getElementById('abMeta').textContent = rows.length + ' result' + (rows.length === 1 ? '' : 's') +
+      (abMeta.inProgress ? ' · ' + abMeta.inProgress + ' checkout' + (abMeta.inProgress === 1 ? '' : 's') + ' still in progress (started under 30 min ago, not counted)' : '') +
+      (abMeta.truncated ? ' · showing the most recent 600 checkouts only' : '');
+  }
+  async function loadAbandoned(force){
+    abList.innerHTML = '<div class="ab-empty">Loading…</div>';
+    try {
+      const res = await fetch('/api/admin/abandoned?days=' + encodeURIComponent(abDays.value) + (force ? '&refresh=1' : ''));
+      if (!res.ok) throw new Error('bad status');
+      const data = await res.json();
+      abRows = data.abandoned || []; abMeta = data;
+      document.getElementById('abCount').textContent = abRows.length.toLocaleString();
+      document.getElementById('abVolume').textContent = fmtNgn(data.totalValue || 0);
+      document.getElementById('abRecovered').textContent = (data.recovered || 0).toLocaleString();
+      const day = abRows.filter(r => r.createdAt && Date.now() - new Date(r.createdAt).getTime() < 86400000).length;
+      const badge = document.getElementById('abBadge');
+      badge.textContent = day; badge.style.display = day ? '' : 'none';
+      renderAbandoned();
+    } catch (e) {
+      abList.innerHTML = '<div class="ab-empty">Could not load abandoned transactions. Try Refresh.</div>';
+    }
+  }
+  tabAbandoned.addEventListener('click', () => {
+    setActiveTab(tabAbandoned);
+    rangeSelect.style.display = 'none';
+    loadingWrap.style.display = 'none';
+    content.style.display = 'none';
+    hideAllPages();
+    abandonedPage.style.display = 'block';
+    loadAbandoned(false);
+  });
+  abDays.addEventListener('change', () => loadAbandoned(false));
+  document.getElementById('abRefresh').addEventListener('click', () => loadAbandoned(true));
+  abSearch.addEventListener('input', renderAbandoned);
+  abList.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-copy]');
+    if (!b) return;
+    const done = () => { const t = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = t; }, 1200); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(b.dataset.copy).then(done, done); else done();
+  });
+  document.getElementById('abExport').addEventListener('click', () => {
+    const rows = abFiltered();
+    if (!rows.length) return;
+    const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const csv = ['Date,Customer,Email,Books,Amount (NGN),Reference,Status'].concat(rows.map(r =>
+      [r.createdAt || '', r.name, r.email, abTitles(r), r.amount, r.reference, r.status].map(q).join(','))).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = 'abandoned-transactions.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+
+  // ── Overview: collapse the long stack of sections into tappable groups ──
+  (function condenseOverview(){
+    const titles = [...content.querySelectorAll(':scope > .group-title')];
+    titles.forEach((t, i) => {
+      if (i === 0) return; // first block (headline numbers) stays open and untouched
+      const body = document.createElement('div');
+      body.className = 'group-body';
+      let n = t.nextElementSibling;
+      while (n && !n.classList.contains('group-title')) { const nx = n.nextElementSibling; body.appendChild(n); n = nx; }
+      t.after(body);
+      t.classList.add('collapsible');
+      const chev = document.createElement('span'); chev.className = 'gt-chev'; chev.innerHTML = '&#9662;'; t.appendChild(chev);
+      if (i > 1) { body.style.display = 'none'; t.classList.add('closed'); } // Book Performance open, the rest folded
+      t.addEventListener('click', () => {
+        const open = body.style.display !== 'none';
+        body.style.display = open ? 'none' : '';
+        t.classList.toggle('closed', open);
+      });
+    });
+  })();
 
   // ── Notifications on the official MindShift Books account ──
   const typeLabel = { article_like: 'liked', follow: 'started following you', new_comment: 'commented on', comment_like: 'liked your comment on', comment_reply: 'replied to your comment on', repost: 'reposted', repost_quote: 'reposted with a caption' };
@@ -2189,6 +2407,22 @@
   window.maFmt = function(cmd, val = null){
     maEditorBody.focus();
     document.execCommand(cmd, false, val);
+    maUpdateWordCount();
+  };
+
+  // Quote button now toggles: tap inside a quote to take it OUT of the quote
+  // (the quote style draws the coloured bar down the left of the text).
+  window.maToggleQuote = function(){
+    maEditorBody.focus();
+    const sel = window.getSelection();
+    let n = sel.rangeCount ? sel.anchorNode : null, bq = null;
+    while(n && n !== maEditorBody){ if(n.nodeName === 'BLOCKQUOTE'){ bq = n; break; } n = n.parentNode; }
+    if(bq){
+      while(bq.firstChild) bq.parentNode.insertBefore(bq.firstChild, bq);
+      bq.remove();
+    } else {
+      document.execCommand('formatBlock', false, 'blockquote');
+    }
     maUpdateWordCount();
   };
 
