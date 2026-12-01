@@ -957,11 +957,21 @@ app.post('/api/session/clear', requireUser, async (req, res) => {
 });
 
 // ---------------- Affiliate program ----------------
-// User-facing affiliate routes (apply, dashboard data, bank-details OTP
-// flow, payout history) now live in ./server/affiliate.js as an Express
-// Router, mounted here. Admin-side affiliate logic (payout generation,
-// the Affiliates tab) stays below for now.
-app.use(require('./server/affiliate'));
+// The affiliate pages and /api/affiliate/* (apply, dashboard, bank OTP, payouts) now run as
+// their own service (mindshift-affiliate repo) at affiliate.mindshiftbooks.shop.
+// Only this tiny public lookup stays here because signup.html (main site) uses it to show
+// "Referred by [Name]". Admin-side affiliate logic (payout generation, the Affiliates tab)
+// also stays in this file for now.
+app.get('/api/affiliate/code-info/:code', async (req, res) => {
+  try {
+    if (!db) return res.json({ name: null });
+    const code = String(req.params.code || '').toUpperCase().slice(0, 40);
+    const doc = await db.collection('affiliates').doc(code).get();
+    return res.json({ name: doc.exists ? (doc.data().name || null) : null });
+  } catch (err) {
+    return res.json({ name: null });
+  }
+});
 
 // Link previews for the post composer (server-side fetch of a URL's title / image — see server/link-preview.js)
 app.use(require('./server/link-preview'));
@@ -4761,25 +4771,8 @@ app.get('/welcome', (req, res) => {
 // the file — before the static file server — so it can catch "/" etc. before
 // express.static serves the main site's index.html for it. See top of file.)
 
-app.get('/affiliate', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'affiliate.html'));
-});
-
-app.get('/affiliate/apply', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'affiliate-apply.html'));
-});
-
-app.get('/affiliate/dashboard', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'affiliate-dashboard.html'));
-});
-
-app.get('/affiliate/payout', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'payout.html'));
-});
-
-app.get('/affiliate/readers', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'affiliate-readers.html'));
-});
+// (/affiliate, /affiliate/apply, /affiliate/dashboard, /affiliate/payout, /affiliate/readers are now
+// served by the separate affiliate service; the middleware at the top 301s any old link there.)
 
 app.get('/free-ebooks', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'free-ebooks.html'));
