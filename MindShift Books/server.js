@@ -6145,6 +6145,62 @@ app.post('/api/admin/articles/create', async (req, res) => {
   }
 });
 
+// GET /api/admin/abandoned?days=30[&refresh=1]
+// Checkouts people STARTED (a Paystack init is saved to `transactions` with
+// status 'initialized' by /api/pay) but never paid for. Read-only: one
+// createdAt-range query (no composite index), filtered in JS, cached 2 min.
+app.get('/api/admin/abandoned', async (req, res) => {
+  try {
+    if (!db) return res.status(500).json({ error: 'Database unavailable' });
+    const days = Math.min(Math.max(parseInt(req.query.days, 10) || 30, 1), 365);
+    const key = `abandoned:${days}`;
+    if (req.query.refresh) _adminReadCache.delete(key);
+    const GRACE_MS = 30 * 60 * 1000; // a checkout younger than this may still be paying
+    const data = await cachedAdminRead(key, 2 * 60 * 1000, async () => {
+      const since = admin.firestore.Timestamp.fromMillis(Date.now() - days * 86400000);
+      const snap = await db.collection('transactions')
+        .where('createdAt', '>=', since).orderBy('createdAt', 'desc').limit(600).get();
+      const toMs = v => v ? (v.toMillis ? v.toMillis() : new Date(v).getTime()) : 0;
+      const rows = snap.docs.map(d => {
+        const t = d.data(), m = t.metadata || {};
+        return {
+          ref: String(t.reference || d.id),
+          email: String(t.email || '').trim().toLowerCase(),
+          amount: Number(t.amount) || 0,
+          status: String(t.status || 'initialized'),
+          created: toMs(t.createdAt),
+          name: String(m.buyer_name || '').trim(),
+          ids: Array.isArray(m.items) ? m.items.map(it => it && it.id).filter(Boolean) : []
+        };
+      }).filter(r => !r.ref.startsWith('TEST_REF_'));
+      // latest successful payment per email, so someone who tried, then paid, isn't "lost"
+      const lastPaid = new Map();
+      rows.forEach(r => { if (r.status === 'success' && r.email) lastPaid.set(r.email, Math.max(lastPaid.get(r.email) || 0, r.created)); });
+      const now = Date.now();
+      const abandoned = []; let recovered = 0, inProgress = 0;
+      rows.forEach(r => {
+        if (r.status === 'success' || r.amount <= 0) return;
+        if ((lastPaid.get(r.email) || 0) >= r.created) { recovered++; return; }
+        if (r.status === 'initialized' && now - r.created < GRACE_MS) { inProgress++; return; }
+        abandoned.push({
+          reference: r.ref, name: r.name, email: r.email, amount: r.amount, status: r.status,
+          createdAt: r.created ? new Date(r.created).toISOString() : null,
+          books: r.ids.map(id => ({ id, title: (PRODUCTS[id] && PRODUCTS[id].title) || id }))
+        });
+      });
+      return {
+        days, abandoned, recovered, inProgress,
+        totalValue: abandoned.reduce((s, a) => s + a.amount, 0),
+        truncated: snap.size >= 600
+      };
+    });
+    return res.json(data);
+  } catch (err) {
+    console.error('/api/admin/abandoned error', err);
+    return res.status(500).json({ error: 'Could not load abandoned transactions' });
+  }
+});
+
 app.get('/api/admin/payouts', async (req, res) => {
   try {
     if (!db) return res.status(500).json({ error: 'Database unavailable' });
