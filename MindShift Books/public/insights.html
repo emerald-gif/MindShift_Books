@@ -84,7 +84,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;color:var(--txt);min-height:100
 .pr-name{font-size:15px;font-weight:900;color:var(--txt)}
 .pr-followers{font-size:12.5px;color:var(--mute);font-weight:600;margin-top:1px}
 
-/* ── FOUNDING CREATOR RINGS ── */
+/* ── CREATOR RINGS ── */
 .rings-card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);
   padding:18px 10px;display:flex;justify-content:space-around;cursor:pointer;transition:transform .15s;
   -webkit-tap-highlight-color:transparent}
@@ -278,11 +278,11 @@ body{font-family:'Segoe UI',system-ui,sans-serif;color:var(--txt);min-height:100
   <div class="cm-center-chev"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></div>
 </div>
 
-<!-- FOUNDING CREATOR — weekly progress rings (Facebook-dashboard style) -->
+<!-- CREATOR — weekly progress rings (Facebook-dashboard style) -->
 <div class="section" id="fcSection" style="display:none">
-  <div class="section-title">Founding Creator</div>
+  <div class="section-title">Creator</div>
   <div class="section-sub" id="fcSectionSub">This week's progress</div>
-  <div class="rings-card" id="fcRingsCard" onclick="location.href='/founding-creator'"></div>
+  <div class="rings-card" id="fcRingsCard" onclick="location.href='/creator'"></div>
 </div>
 
 <!-- ANALYTICS: day-range tabs + period boxes + trend chart -->
@@ -561,7 +561,7 @@ async function loadInsights(uid){
       }
     }catch(e){ if(isTransient(e)) throw e; /* permanent error: fall back to the filtered viewDocs.length above */ }
 
-    // ── Founding Creator status now rendered by its own rings widget
+    // ── Creator status now rendered by its own rings widget
     // (loadFoundingCreatorRings, fired alongside this from onAuthStateChanged) —
     // no longer needed here.
 
@@ -619,7 +619,7 @@ async function loadInsights(uid){
     }
 
     // ── Per-item enrichment: views, likes, comments, reposts — matching
-    // exactly what the Founding Creator weekly target counts as
+    // exactly what the Creator weekly target counts as
     // "engagement" (likes+comments+reposts), so the word means the same
     // thing everywhere in the app instead of quietly excluding reposts here. ──
     const enriched = await Promise.all(content.map(async a=>{
@@ -822,7 +822,7 @@ function renderProfileRow(userDocData){
   }
 }
 
-/* ── FOUNDING CREATOR — weekly progress rings ── */
+/* ── CREATOR — weekly progress rings ── */
 async function loadFoundingCreatorRings(){
   try{
     const user = auth.currentUser;

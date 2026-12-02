@@ -263,7 +263,7 @@ function notifMessage(n) {
     case 'repost':       return `${name} reposted your ${n.targetType==='post'?'post':'article'}${title}`;
     case 'repost_quote': return `${name} reposted your ${n.targetType==='post'?'post':'article'} with a caption${title}`;
     case 'admin_message':    return `<strong>${nEsc(nMoney(n.title || 'Message from MindShift Books'))}</strong>${n.message ? ' — ' + nEsc(nMoney(n.message)) : ''}`;
-    case 'founding_creator_earned': return `<strong>${nEsc(nMoney(n.title || 'You earned the Founding Creator badge!'))}</strong>${n.message ? ' — ' + nEsc(nMoney(n.message)) : ''}`;
+    case 'founding_creator_earned': case 'creator_badge_earned': return `<strong>${nEsc('You earned the Creator badge!')}</strong>${n.message ? ' — ' + nEsc(nMoney(n.message)) : ''}`;
     case 'ebook_voucher_earned':    return `<strong>${nEsc(nMoney(n.title || 'Your voucher is ready'))}</strong>${n.message ? ' — ' + nEsc(nMoney(n.message)) : ''}`;
     case 'feature_announcement':    return `<strong>${nEsc(n.title || 'New on MindShift Books')}</strong>${n.message ? ' — ' + nEsc(n.message) : ''}`;
     case 'article_approved': return `<strong>${nEsc(n.title || 'Your article was approved!')}</strong>${n.message ? ' — ' + nEsc(nMoney(n.message)) : ''}`;
@@ -291,7 +291,7 @@ function nTypeBadge(type) {
     case 'new_comment': case 'comment_reply': return ['comment', N_ICONS.comment];
     case 'repost': case 'repost_quote':       return ['repost', N_ICONS.repost];
     case 'article_approved':                  return ['ok', N_ICONS.check];
-    case 'founding_creator_earned': case 'ebook_voucher_earned': return ['ok', N_ICONS.check];
+    case 'founding_creator_earned': case 'creator_badge_earned': case 'ebook_voucher_earned': return ['ok', N_ICONS.check];
     case 'article_rejected': case 'article_removed': case 'post_removed': return ['warn', N_ICONS.alert];
     default:                                  return ['info', N_ICONS.bell];
   }
@@ -315,7 +315,7 @@ const N_FILTERS = [
   { key: 'repost',  label: 'Reposts',  kind: 'repost',  icon: 'repost',  types: ['repost', 'repost_quote'] },
   { key: 'like',    label: 'Likes',    kind: 'like',    icon: 'heart',   types: ['article_like', 'comment_like'] },
   { key: 'follow',  label: 'Follows',  kind: 'follow',  icon: 'user',    types: ['follow'] },
-  { key: 'update',  label: 'Updates',  kind: 'info',    icon: 'bell',    types: ['admin_message', 'feature_announcement', 'founding_creator_earned', 'ebook_voucher_earned', 'article_approved', 'article_rejected', 'article_removed', 'post_removed'] }
+  { key: 'update',  label: 'Updates',  kind: 'info',    icon: 'bell',    types: ['admin_message', 'feature_announcement', 'founding_creator_earned', 'creator_badge_earned', 'ebook_voucher_earned', 'article_approved', 'article_rejected', 'article_removed', 'post_removed'] }
 ];
 function buildNotifItem(id, n, idx) {
   const unread = !n.read, msg = notifMessage(n), time = nTimeAgo(n.lastAt || n.createdAt);
@@ -760,7 +760,8 @@ export function initNotificationUI({ db, getCurrentUser, getMyProfile, fs }) {
       case 'article_rejected': case 'admin_message': case 'article_removed': case 'post_removed':
         location.href = `/profile`; break;
       case 'founding_creator_earned':
-        location.href = `/founding-creator`; break;
+    case 'creator_badge_earned':
+        location.href = `/creator`; break;
       case 'ebook_voucher_earned':
         location.href = `/books`; break;
       case 'feature_announcement': {

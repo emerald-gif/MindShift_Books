@@ -359,7 +359,7 @@ body.editing-profile .sticky-header-stack, body.follow-screen-open .sticky-heade
   box-shadow:0 1px 6px rgba(37,99,235,.35)}
 .vbadge svg{width:9px;height:9px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 
-/* Founding Creator badge chip + drawer */
+/* Creator badge chip + drawer */
 .founder-badge-wrap{margin:14px 0 4px}
 .badges-section{background:var(--card,#fff);border:1.5px solid var(--border,#e5e7eb);border-radius:14px;padding:14px 16px}
 .badges-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
@@ -1678,7 +1678,7 @@ function renderSetupBanner(){
     remaining.length === 1 ? `Just ${remaining[0]} left to get ${_v} free + a badge` : `${4 - doneCount} steps left to get ${_v} free + a badge`;
 }
 
-// Founding Creator badge — a Facebook-style "Badges" card: header row with
+// Creator badge — a Facebook-style "Badges" card: header row with
 // a manage (pencil) shortcut for the owner, and the badge itself below as
 // a tappable row (icon + label) that opens the details drawer. Full color
 // and visible to everyone once active. Once faded (missed a week), it's
@@ -1688,7 +1688,7 @@ function renderSetupBanner(){
 function renderFounderBadge(){
   const wrap = document.getElementById('founderBadgeWrap');
   if(!wrap) return;
-  const fc = profileData.foundingCreator;
+  const fc = (profileData.creatorBadge || profileData.foundingCreator);
   if(!fc || !fc.status || fc.status === 'lost' || (fc.status === 'faded' && !isOwner)){
     wrap.style.display = 'none';
     wrap.innerHTML = '';
@@ -1706,9 +1706,9 @@ function renderFounderBadge(){
         </button>` : ''}
       </div>
       <div class="badge-row" id="badgeRowBtn">
-        <div class="badge-row-icon${faded ? ' faded' : ''}"><img src="/fcbadge.jpg" alt="Founding Creator badge"></div>
+        <div class="badge-row-icon${faded ? ' faded' : ''}"><img src="/fcbadge.jpg" alt="Creator badge"></div>
         <div class="badge-row-text">
-          <span class="badge-row-label">Founding Creator</span>
+          <span class="badge-row-label">Creator</span>
           ${isOwner ? `<span class="badge-row-sub${faded ? '' : ' ok'}">${faded ? 'At risk — tap to see why' : (fc.pendingStart ? 'Live — goal starts Monday' : 'Active this week')}</span>` : ''}
         </div>
       </div>
@@ -1718,7 +1718,7 @@ function renderFounderBadge(){
   // reaching a live function (and makes click failures show up in devtools
   // console instead of just doing nothing).
   document.getElementById('badgeRowBtn')?.addEventListener('click', openFounderDrawer);
-  document.getElementById('badgesManageBtn')?.addEventListener('click', (e) => { e.stopPropagation(); location.href = '/founding-creator'; });
+  document.getElementById('badgesManageBtn')?.addEventListener('click', (e) => { e.stopPropagation(); location.href = '/creator'; });
 }
 // ── Location → map drawer ───────────────────────────────────────────────────
 // Tapping the location line opens a bottom drawer with a small MindShift-styled map.
@@ -2136,22 +2136,22 @@ window.detectMyLocation = async function(){
 
 function openFounderDrawer(){
   try{
-    const fc = profileData.foundingCreator;
+    const fc = (profileData.creatorBadge || profileData.foundingCreator);
     if(!fc) return;
     const overlay = document.getElementById('fbDrawerOverlay');
-    if(!overlay){ location.href = '/founding-creator'; return; } // drawer markup missing (stale cache) — fall back to the full page instead of silently doing nothing
+    if(!overlay){ location.href = '/creator'; return; } // drawer markup missing (stale cache) — fall back to the full page instead of silently doing nothing
     const faded = fc.status === 'faded';
     document.getElementById('fbDrawerIcon')?.classList.toggle('faded', faded);
     const sub = document.getElementById('fbDrawerSub');
     if(sub) sub.textContent = faded
-      ? (isOwner ? "You missed last week's target — hit this week's to keep it." : 'Founding Creator')
+      ? (isOwner ? "You missed last week's target — hit this week's to keep it." : 'Creator')
       : 'Earned for completing profile setup and staying active weekly.';
     const manageBtn = document.getElementById('fbDrawerManageBtn');
     if(manageBtn) manageBtn.style.display = isOwner ? 'block' : 'none';
     overlay.classList.add('show');
   }catch(err){
     console.error('openFounderDrawer failed:', err);
-    location.href = '/founding-creator'; // never leave a tap doing nothing
+    location.href = '/creator'; // never leave a tap doing nothing
   }
 }
 
@@ -2191,7 +2191,7 @@ document.getElementById('celebrateOverlay')?.addEventListener('click', (e) => {
   if(e.target.id === 'celebrateOverlay') hideCelebration();
 });
 document.getElementById('celebrateCta')?.addEventListener('click', () => { location.href = '/books'; });
-document.getElementById('celebrateBadgeCta')?.addEventListener('click', () => { location.href = '/founding-creator'; });
+document.getElementById('celebrateBadgeCta')?.addEventListener('click', () => { location.href = '/creator'; });
 
 /* ── RENDER HEADER ── */
 
@@ -4238,27 +4238,27 @@ window.showToast = function(msg){
     <div class="celebrate-confetti">✨ 🎊 ✨ 🎊 ✨ 🎊 ✨ 🎊 ✨</div>
     <div class="celebrate-emoji">🎁</div>
     <h3>You completed it!</h3>
-    <p>Your profile is all set — you've got <b><span data-ngn="2000" data-voucher>₦2,000</span> free</b> for your next ebook, plus your <b>Founding Creator badge</b> is live on your profile.</p>
+    <p>Your profile is all set — you've got <b><span data-ngn="2000" data-voucher>₦2,000</span> free</b> for your next ebook, plus your <b>Creator badge</b> is live on your profile.</p>
     <button type="button" class="celebrate-cta" id="celebrateCta">Visit Bookstore</button>
     <button type="button" class="celebrate-cta" id="celebrateBadgeCta" style="background:transparent;color:#fff;text-decoration:underline;box-shadow:none;margin-top:4px">View my badge</button>
   </div>
 </div>
 
-<!-- Founding Creator badge drawer — tap the badge chip to open, "Manage"
-     takes the owner to /founding-creator for the full requirements/progress/tips screen. -->
+<!-- Creator badge drawer — tap the badge chip to open, "Manage"
+     takes the owner to /creator for the full requirements/progress/tips screen. -->
 <div class="fb-drawer-overlay" id="fbDrawerOverlay" aria-hidden="true">
   <div class="fb-drawer">
     <div class="fb-drawer-handle"></div>
     <div class="fb-drawer-head">
       <div class="fb-drawer-icon" id="fbDrawerIcon">
-        <img src="/fcbadge.jpg" alt="Founding Creator badge">
+        <img src="/fcbadge.jpg" alt="Creator badge">
       </div>
       <div>
-        <div class="fb-drawer-title" id="fbDrawerTitle">Founding Creator</div>
+        <div class="fb-drawer-title" id="fbDrawerTitle">Creator</div>
         <div class="fb-drawer-sub" id="fbDrawerSub">Earned for completing your profile setup.</div>
       </div>
     </div>
-    <button type="button" class="fb-drawer-manage" id="fbDrawerManageBtn" onclick="location.href='/founding-creator'">Manage</button>
+    <button type="button" class="fb-drawer-manage" id="fbDrawerManageBtn" onclick="location.href='/creator'">Manage</button>
   </div>
 </div>
 <script>
