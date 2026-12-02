@@ -748,7 +748,8 @@ router.get('/api/products', (req, res) => {
       genre: p.genre || null,
       language: p.language || 'English',
       pages: p.pages || null,
-      externalUrl: p.externalUrl || null
+      externalUrl: p.externalUrl || null,
+      shortCode: shortCodeFor(p.id)
     }));
     return res.json({ products: out });
   } catch (e) {
@@ -760,7 +761,7 @@ router.get('/api/products', (req, res) => {
 // Single product (for review page)
 router.get('/api/product/:id', (req, res) => {
   try {
-    const pid = req.params.id;
+    const pid = resolveBookCode(req.params.id) || req.params.id;
     const p = PRODUCTS[pid];
     if (!p) return res.status(404).json({ error: 'Product not found' });
     const out = {
@@ -781,7 +782,8 @@ router.get('/api/product/:id', (req, res) => {
       pages: p.pages || null,
       description: p.description || null,
       preview: publicPreview(p),
-      externalUrl: p.externalUrl || null
+      externalUrl: p.externalUrl || null,
+      shortCode: shortCodeFor(p.id)
     };
     return res.json({ product: out });
   } catch (e) {
@@ -1458,6 +1460,38 @@ router.get('/config', (req, res) => {
 // …) still work, because a product's preview.slug maps them to the same page.
 // The server drops the book's title/OG tags + data into the template so link
 // previews (WhatsApp, X, Google) stay per-book even though it's one HTML file.
+// ── Short share links ─────────────────────────────────────────────────────────────────────────────
+// Every book has a short, random-looking code, so its share link is  https://mindshiftbooks.shop/<code>
+// (like selar.com/6w6y57y1ne). It opens the same book page as /review?id=<full-id>, with the same
+// WhatsApp / Facebook preview. The old forms /review?id=<full-id> and /b/<code-or-full-id> keep working.
+// To give a NEW book a short link: add one line below ('full-id': 'code'). Codes are permanent once shared —
+// don't change a code that's already out there. Rules: 7+ lowercase letters/digits, unique, and not the name
+// of an existing page (so it can never shadow /books, /login, ...).
+const BOOK_SHORT_CODES = {
+  'the-discipline-advantage': 'vkwzyf3',
+  'getting-clients-without-ads': 'nrhjfbr',
+  'escape-your-environment-or-become-it': 'fzcgwrh',
+  'the-money-mindset-gap': 'scjhb5x',
+  'broke-confused-and-trying': 'j3atsqs',
+  'when-god-feels-silent': 'a3nmamb',
+  'becoming-a-social-media-manager': 'q5wjsav',
+  'mindshift-101': 'khvzjv2',
+  'mindshift-advanced': 'bd73cd9'
+};
+const _bookCodeToId = {};
+Object.keys(BOOK_SHORT_CODES).forEach(id => { if (PRODUCTS[id]) _bookCodeToId[BOOK_SHORT_CODES[id]] = id; });
+function shortCodeFor(id) { return BOOK_SHORT_CODES[id] || null; }
+// short code only -> full product id (or null). Used for the root link  /<code>
+function bookIdForShortCode(code) { return _bookCodeToId[String(code || '').toLowerCase()] || null; }
+// short code OR full product id -> full product id (or null). Used by /b/<x> and the product API.
+function resolveBookCode(code) {
+  const raw = String(code || '');
+  if (PRODUCTS[raw]) return raw;
+  const low = raw.toLowerCase();
+  if (PRODUCTS[low]) return low;
+  return _bookCodeToId[low] || null;
+}
+
 const PREVIEW_SLUGS = {};
 Object.values(PRODUCTS).forEach(p => {
   if (p.preview && p.preview.slug) PREVIEW_SLUGS[p.preview.slug] = p.id;
@@ -1554,6 +1588,8 @@ router.get('/schema/:productId', (req, res) => {
 
 module.exports = router;
 module.exports.PRODUCTS = PRODUCTS;
+module.exports.resolveBookCode = resolveBookCode;
+module.exports.bookIdForShortCode = bookIdForShortCode;
 module.exports.mintDownloadToken = mintDownloadToken;
 module.exports.validateDownloadToken = validateDownloadToken;
 module.exports.warmupDownloads = warmupDownloads;
