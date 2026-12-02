@@ -264,8 +264,7 @@ function _bookSummary(p){
   if (t.length > 170) t = t.slice(0, 167).replace(/\s+\S*$/, '') + '…';
   return t;
 }
-app.get('/review', (req, res) => {
-  const id = String(req.query.id || '');
+function serveReviewPage(req, res, id) {
   const p = bookstoreRouter.PRODUCTS && bookstoreRouter.PRODUCTS[id];
   if (!p) return res.sendFile(_reviewFile);
   fs.readFile(_reviewFile, 'utf8', (err, html) => {
@@ -281,6 +280,7 @@ app.get('/review', (req, res) => {
                 : p.coverPath ? `${base}/_img?src=/${encodeURI(String(p.coverPath).replace(/^\/+/, ''))}&w=640`
                 : `${base}/og-image.jpg`;
     html = html.replace(/<title>[^<]*<\/title>/, `<title>${_escAttr(title)}</title>`);
+    html = html.replace('</head>', '<script>window.MSB_BOOK_ID=' + JSON.stringify(p.id) + ';</script></head>');
     html = _setMeta(html, 'name', 'description', desc);
     html = _setMeta(html, 'property', 'og:title', title);
     html = _setMeta(html, 'property', 'og:description', desc);
@@ -295,7 +295,18 @@ app.get('/review', (req, res) => {
     res.set('Content-Type', 'text/html; charset=utf-8');
     res.send(html);
   });
+}
+app.get('/review', (req, res) => serveReviewPage(req, res, String(req.query.id || '')));
+// Short book links, Selar-style:  https://mindshiftbooks.shop/<code>   (e.g. /fzcgwrh). Same page and same share
+// preview as /review?id=...  Codes live in BOOK_SHORT_CODES in server/bookstore.js. Only a real code matches here;
+// every other single-segment path (/books, /login, ...) falls straight through with next().
+app.get('/:code', (req, res, next) => {
+  const id = bookstoreRouter.bookIdForShortCode(req.params.code);
+  if (!id) return next();
+  return serveReviewPage(req, res, id);
 });
+// Older form, kept so links already shared keep working: /b/<code> or /b/<full-id>
+app.get('/b/:code', (req, res) => serveReviewPage(req, res, bookstoreRouter.resolveBookCode(req.params.code) || ''));
 
 // /profile/@username is a client-side-parsed clean URL — profile.html reads
 // the username straight out of location.pathname (see the _pathUsername
