@@ -845,8 +845,15 @@ document.addEventListener('click', function (ev) {
 });
 
 // ── Book page: copy the book's link in one tap, or open the phone's share sheet ──
-function bookLinkFor(productId) {
-  return location.origin + '/review?id=' + encodeURIComponent(productId || '');
+// Short link, Selar-style: https://mindshiftbooks.shop/<code>. A book with no code yet falls back to /b/<full-id>.
+function bookLinkFor(productId, btn) {
+  let code = btn && btn.getAttribute ? btn.getAttribute('data-short') : '';
+  if (!code && window.MSB_PRODUCTS) {
+    const p = window.MSB_PRODUCTS.find(x => x && x.id === productId);
+    code = p && p.shortCode;
+  }
+  return code ? location.origin + '/' + encodeURIComponent(code)
+              : location.origin + '/b/' + encodeURIComponent(productId || '');
 }
 async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* fall back below */ }
@@ -858,14 +865,14 @@ async function copyText(text) {
   } catch (e) { return false; }
 }
 async function copyBookLink(btn, productId) {
-  const ok = await copyText(bookLinkFor(productId));
+  const ok = await copyText(bookLinkFor(productId, btn));
   if (!ok) { showToast('Couldn\u2019t copy. Press and hold the address bar to copy the link.', 'error'); return; }
   const label = btn.querySelector('.bk2-share-label');
   if (label) { const old = label.textContent; label.textContent = 'Link copied'; btn.classList.add('done'); setTimeout(() => { label.textContent = old; btn.classList.remove('done'); }, 1800); }
   showToast('Link copied \u2713', 'success', 2200);
 }
 async function shareBook(btn, productId) {
-  const url = bookLinkFor(productId);
+  const url = bookLinkFor(productId, btn);
   const title = btn.getAttribute('data-title') || document.title;
   if (navigator.share) {
     try { await navigator.share({ title, text: title + ' on MindShift Books', url }); } catch (e) { /* closed the sheet */ }

@@ -1048,11 +1048,11 @@ function renderBookDetail(prod) {
         <h1 class="bk2-title">${escapeHtml(prod.title || '')}</h1>
         <div class="bk2-by">by <strong>${escapeHtml(prod.author || 'MindShift Books')}</strong></div>
         <div class="bk2-share-row">
-          <button type="button" class="bk2-share-btn" data-action="copy-book-link" data-product-id="${escapeHtml(prod.id || '')}">
+          <button type="button" class="bk2-share-btn" data-action="copy-book-link" data-product-id="${escapeHtml(prod.id || '')}" data-short="${escapeHtml(prod.shortCode || '')}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
             <span class="bk2-share-label">Copy link</span>
           </button>
-          <button type="button" class="bk2-share-btn bk2-share-native" data-action="share-book" data-product-id="${escapeHtml(prod.id || '')}" data-title="${escapeHtml(prod.title || '')}">
+          <button type="button" class="bk2-share-btn bk2-share-native" data-action="share-book" data-product-id="${escapeHtml(prod.id || '')}" data-short="${escapeHtml(prod.shortCode || '')}" data-title="${escapeHtml(prod.title || '')}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg>
             <span>Share</span>
           </button>
@@ -1275,7 +1275,8 @@ function setCachedBook(id, data) {
 async function loadBookDetail() {
   const root = document.getElementById('bookDetailRoot');
   const params = new URLSearchParams(location.search);
-  const id = params.get('id');
+  // /review?id=<book>, or a short link (/<code>, /b/<code>) where the server has told the page which book it is
+  const id = params.get('id') || window.MSB_BOOK_ID || ((location.pathname.match(/^\/b\/([^\/?#]+)/) || [])[1] || '');
 
   if (!id) {
     root.innerHTML = `<div class="book-tab-panel active" style="display:block;">No book specified.</div>`;
