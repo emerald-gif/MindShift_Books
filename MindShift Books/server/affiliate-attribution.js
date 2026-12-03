@@ -130,7 +130,8 @@ module.exports = function createAffiliateAttribution({ admin, db, PRODUCTS, getE
           enabled: cfg.enabled,
           commissionRate: cfg.rate,
           commissionPerSale: Math.round(price * cfg.rate),
-          coverUrl: p.coverPath ? `${BASE}/${String(p.coverPath).replace(/^\/+/, '')}` : null,
+          // Small resized WebP from the site's image optimizer (the originals are 1MB+).
+          coverUrl: p.coverPath ? `${BASE}/_img?src=${encodeURIComponent('/' + String(p.coverPath).replace(/^\/+/, ''))}&w=240` : null,
           bookUrl: `${BASE}/review?id=${encodeURIComponent(p.id)}`
         });
       }
