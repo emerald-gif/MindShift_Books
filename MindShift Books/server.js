@@ -66,7 +66,10 @@ app.use((req, res, next) => {
 app.use(helmet({
   contentSecurityPolicy: false, // CSP managed separately if needed
   crossOriginEmbedderPolicy: false,
-  crossOriginOpenerPolicy: false
+  crossOriginOpenerPolicy: false,
+  // helmet's default ('same-origin') stops the affiliate subdomain from showing our book covers.
+  // 'same-site' allows *.mindshiftbooks.shop (our own subdomains) while still blocking other websites.
+  crossOriginResourcePolicy: { policy: 'same-site' }
 }));
 
 // ── CORS — only allows our own domain ──────────────────────────────────────
