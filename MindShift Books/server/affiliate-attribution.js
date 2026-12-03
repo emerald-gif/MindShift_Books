@@ -360,7 +360,15 @@ module.exports = function createAffiliateAttribution({ admin, db, PRODUCTS, getE
         const t = c.availableAt;
         return !c.flagged && t && t.toMillis && t.toMillis() <= nowMs;   // disputed (flagged) ones wait for an admin
       });
+      // A suspended affiliate's pending commissions are held (not auto-confirmed) until an admin
+      // reactivates them or reverses the commissions by hand.
+      const statusByCode = {};
+      for (const code of new Set(due.map(d => d.data().affiliateCode))) {
+        const a = await db.collection('affiliates').doc(code).get();
+        statusByCode[code] = a.exists ? (a.data().status || 'active') : 'missing';
+      }
       for (const doc of due) {
+        if (statusByCode[doc.data().affiliateCode] !== 'active') continue;
         try {
           await db.runTransaction(async t => {
             const cs = await t.get(doc.ref);
