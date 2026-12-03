@@ -113,10 +113,11 @@ module.exports = function createAffiliateAttribution({ admin, db, PRODUCTS, getE
   router.get('/api/affiliate/catalog', async (req, res) => {
     try {
       const settings = await getSettings();
+      const all = req.query.all === '1';   // admin view: include books switched off
       const out = [];
       for (const id of Object.keys(PRODUCTS)) {
         const cfg = await getProductConfig(id);
-        if (!cfg || !cfg.enabled) continue;
+        if (!cfg || (!cfg.enabled && !all)) continue;
         const p = cfg.product;
         const price = await priceNgn(p);
         if (!price) continue;
@@ -126,6 +127,7 @@ module.exports = function createAffiliateAttribution({ admin, db, PRODUCTS, getE
           author: p.author || 'MindShift Books',
           category: p.genre || 'Books',
           priceNGN: price,
+          enabled: cfg.enabled,
           commissionRate: cfg.rate,
           commissionPerSale: Math.round(price * cfg.rate),
           coverUrl: p.coverPath ? `${BASE}/${String(p.coverPath).replace(/^\/+/, '')}` : null,
@@ -133,7 +135,7 @@ module.exports = function createAffiliateAttribution({ admin, db, PRODUCTS, getE
         });
       }
       res.set('Cache-Control', 'public, max-age=60');
-      res.json({ products: out, attributionWindowDays: settings.attributionWindowDays, holdDays: settings.commissionHoldDays });
+      res.json({ products: out, attributionWindowDays: settings.attributionWindowDays, holdDays: settings.commissionHoldDays, defaultCommissionRate: settings.defaultCommissionRate });
     } catch (err) {
       console.error('/api/affiliate/catalog error', err);
       res.status(500).json({ error: 'Could not load the catalog.' });
@@ -354,8 +356,9 @@ module.exports = function createAffiliateAttribution({ admin, db, PRODUCTS, getE
       const snap = await db.collection('affiliateCommissions').where('status', '==', 'pending').limit(500).get();
       const nowMs = Date.now();
       const due = snap.docs.filter(d => {
-        const t = d.data().availableAt;
-        return t && t.toMillis && t.toMillis() <= nowMs;
+        const c = d.data();
+        const t = c.availableAt;
+        return !c.flagged && t && t.toMillis && t.toMillis() <= nowMs;   // disputed (flagged) ones wait for an admin
       });
       for (const doc of due) {
         try {
