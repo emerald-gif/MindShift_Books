@@ -585,6 +585,30 @@
     #articlesBody td:nth-child(4) { grid-column:1; }
     #articlesBody td:nth-child(5) { grid-column:2; grid-row:3; justify-self:end; }
   }
+  /* ── Affiliates page (admin) ── */
+  .aff-badge.bad { background:#fee2e2; color:#991b1b; }
+  .aff-badge.info { background:#e0e7ff; color:#3730a3; }
+  .af-chips { display:flex; flex-wrap:wrap; gap:8px; margin:4px 0 14px; }
+  .af-chip { padding:8px 12px; border-radius:12px; background:#f4f5fa; font-size:.78rem; font-weight:700; color:#475467; }
+  .af-chip b { display:block; font-size:1rem; color:#0f172a; }
+  .af-filters { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:14px; }
+  .af-filters select, .af-filters input[type=text], .af-field input, .af-pct { padding:9px 11px; border:1px solid #e2e8f0; border-radius:10px; font:inherit; font-size:.86rem; background:#fff; }
+  .af-check { font-size:.82rem; font-weight:600; color:#475467; display:inline-flex; gap:6px; align-items:center; }
+  .af-field { margin-bottom:14px; } .af-field label { display:block; font-weight:700; font-size:.82rem; margin-bottom:6px; }
+  .af-field input { width:100%; max-width:220px; } .af-field small { display:block; color:#667085; margin-top:5px; font-size:.76rem; }
+  .af-pct { width:90px; }
+  .af-msg { margin-left:10px; font-size:.82rem; font-weight:700; }
+  .af-mini { padding:5px 10px; border-radius:8px; border:1px solid #e2e8f0; background:#fff; font:inherit; font-size:.74rem; font-weight:700; cursor:pointer; color:#344054; margin:2px 2px 2px 0; }
+  .af-mini:hover { border-color:#c7d2fe; color:#4f46e5; } .af-mini.danger { color:#b42318; } .af-mini:disabled { opacity:.5; cursor:default; }
+  .af-switch { position:relative; display:inline-block; width:40px; height:22px; } .af-switch input { opacity:0; width:0; height:0; }
+  .af-switch span { position:absolute; inset:0; background:#cbd5e1; border-radius:999px; transition:.2s; cursor:pointer; }
+  .af-switch span::before { content:''; position:absolute; width:16px; height:16px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.2s; }
+  .af-switch input:checked + span { background:#16a34a; } .af-switch input:checked + span::before { transform:translateX(18px); }
+  .af-modal { position:fixed; inset:0; background:rgba(15,23,42,.5); z-index:900; display:flex; align-items:center; justify-content:center; padding:16px; }
+  .af-modal-card { position:relative; background:#fff; border-radius:18px; padding:22px; width:100%; max-width:560px; max-height:85vh; overflow:auto; }
+  .af-modal-x { position:absolute; right:12px; top:8px; border:0; background:none; font-size:1.6rem; cursor:pointer; color:#667085; }
+  .af-toast { position:fixed; bottom:22px; left:50%; transform:translateX(-50%); background:#0f172a; color:#fff; padding:10px 18px; border-radius:999px; font-size:.84rem; font-weight:600; z-index:950; }
+  .af-note { font-size:.74rem; color:#b45309; display:block; margin-top:3px; }
 </style>
 </head>
 <body>
@@ -610,6 +634,7 @@
     <div class="nav-label">Community</div>
     <button class="nav-item" id="tabCreators" data-title="Creators" title="Creators"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="8" r="3.3"/><path d="M1.8 20a6.7 6.7 0 0113.4 0"/><path d="M18 7v6"/><path d="M15 10h6"/></svg><span class="nav-text">Creators</span></button>
     <div class="nav-label">Finance</div>
+    <button class="nav-item" id="tabAffiliates" data-title="Affiliates" title="Affiliates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 9.3a3 3 0 010 5.4"/><path d="M18.5 20a5.5 5.5 0 00-3-4.9"/></svg><span class="nav-text">Affiliates</span></button>
     <button class="nav-item" id="tabPayouts" data-title="Payouts" title="Payouts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.2"/><circle cx="12" cy="12" r="2.6"/></svg><span class="nav-text">Payouts</span></button>
   </nav>
 
@@ -708,19 +733,6 @@
       </div>
     </div>
 
-    <div class="group-title"><span class="h2-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 9.3a3 3 0 010 5.4"/><path d="M18.5 20a5.5 5.5 0 00-2.8-4.8"/></svg></span>Affiliate Program</div>
-    <div class="totals">
-      <div class="stat-card"><span class="icon-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15l6-6"/><path d="M11 5l1-1a4 4 0 015.7 5.7l-2 2"/><path d="M13 19l-1 1a4 4 0 01-5.7-5.7l2-2"/></svg></span><div class="label">Affiliate Page Views</div><div class="value" id="affiliateEcosystemViews">0</div></div>
-      <div class="stat-card"><span class="icon-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 9.3a3 3 0 010 5.4"/><path d="M18.5 20a5.5 5.5 0 00-2.8-4.8"/></svg></span><div class="label">Affiliates Joined</div><div class="value" id="totalAffiliatesCount">0</div></div>
-      <div class="stat-card"><span class="icon-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="8" r="3.3"/><path d="M1.8 20a6.7 6.7 0 0113.4 0"/><path d="M18 7v6"/><path d="M15 10h6"/></svg></span><div class="label">New Affiliates</div><div class="value" id="newAffiliatesCount">0</div></div>
-    </div>
-    <div class="grid">
-      <div class="panel full-panel">
-        <h2><span class="h2-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 9.3a3 3 0 010 5.4"/><path d="M18.5 20a5.5 5.5 0 00-2.8-4.8"/></svg></span>Affiliates</h2>
-        <div class="aff-cards-grid" id="affiliatesBody"></div>
-      </div>
-    </div>
-
     <div class="group-title"><span class="h2-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M9.5 13.5L7 22l5-3 5 3-2.5-8.5"/></svg></span>Creator Program</div>
     <div class="totals">
       <div class="stat-card"><span class="icon-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg></span><div class="label">Profile Complete &amp; Qualified</div><div class="value" id="fcProfileQualified">0</div></div>
@@ -766,11 +778,79 @@
     <div class="ab-meta" id="abMeta"></div>
   </div>
 
+  <div id="affiliatesPage" style="display:none;">
+    <div class="broadcast-subtabs" style="flex-wrap:wrap;">
+      <button type="button" class="tab-btn active" data-aftab="people">Affiliates</button>
+      <button type="button" class="tab-btn" data-aftab="books">Books &amp; Rates</button>
+      <button type="button" class="tab-btn" data-aftab="comm">Commissions</button>
+      <button type="button" class="tab-btn" data-aftab="settings">Settings</button>
+    </div>
+
+    <div data-afpane="people">
+    <div class="group-title"><span class="h2-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 9.3a3 3 0 010 5.4"/><path d="M18.5 20a5.5 5.5 0 00-2.8-4.8"/></svg></span>Affiliate Program</div>
+    <div class="totals">
+      <div class="stat-card"><span class="icon-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15l6-6"/><path d="M11 5l1-1a4 4 0 015.7 5.7l-2 2"/><path d="M13 19l-1 1a4 4 0 01-5.7-5.7l2-2"/></svg></span><div class="label">Affiliate Page Views</div><div class="value" id="affiliateEcosystemViews">0</div></div>
+      <div class="stat-card"><span class="icon-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 9.3a3 3 0 010 5.4"/><path d="M18.5 20a5.5 5.5 0 00-2.8-4.8"/></svg></span><div class="label">Affiliates Joined</div><div class="value" id="totalAffiliatesCount">0</div></div>
+      <div class="stat-card"><span class="icon-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="8" r="3.3"/><path d="M1.8 20a6.7 6.7 0 0113.4 0"/><path d="M18 7v6"/><path d="M15 10h6"/></svg></span><div class="label">New Affiliates</div><div class="value" id="newAffiliatesCount">0</div></div>
+    </div>
+    <div class="grid">
+      <div class="panel full-panel">
+        <h2><span class="h2-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 9.3a3 3 0 010 5.4"/><path d="M18.5 20a5.5 5.5 0 00-2.8-4.8"/></svg></span>Affiliates</h2>
+        <div class="aff-cards-grid" id="affiliatesBody"></div>
+      </div>
+    </div>
+    </div>
+
+    <div data-afpane="books" style="display:none;">
+      <div class="panel full-panel" style="padding-bottom:16px;">
+        <h2>Books open for affiliate promotion</h2>
+        <p class="empty" style="padding-top:0;margin-top:-6px;margin-bottom:14px;text-align:left;">Switch a book on or off for affiliates and set its commission. Leave the % empty to use the default (<b id="afDefaultPct">15</b>%). Changes apply within about a minute.</p>
+        <div style="overflow-x:auto;"><table>
+          <thead><tr><th>Book</th><th class="num">Price</th><th>Commission %</th><th class="num">Per sale</th><th>Promotion</th><th class="num"></th></tr></thead>
+          <tbody id="afBooksBody"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <div data-afpane="comm" style="display:none;">
+      <div class="panel full-panel" style="padding-bottom:16px;">
+        <h2>Commissions &amp; product sales</h2>
+        <div id="afCommSummary" class="af-chips"></div>
+        <div class="af-filters">
+          <select id="afCommStatus"><option value="">All statuses</option><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="refunded">Refunded</option><option value="cancelled">Cancelled</option></select>
+          <input id="afCommCode" type="text" placeholder="Affiliate code" style="text-transform:uppercase;">
+          <label class="af-check"><input id="afCommFlagged" type="checkbox"> Disputed only</label>
+          <button type="button" class="pay-btn" id="afCommGo">Filter</button>
+        </div>
+        <div style="overflow-x:auto;"><table>
+          <thead><tr><th>Date</th><th>Affiliate</th><th>Book</th><th class="num">Sale</th><th class="num">Commission</th><th>Status</th><th class="num">Actions</th></tr></thead>
+          <tbody id="afCommBody"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
+        </table></div>
+        <p class="empty" style="text-align:left;padding-bottom:0;">Shows the 200 most recent of the last 500 commissions. Pending commissions confirm on their own after the hold period — except disputed ones, which wait for you.</p>
+      </div>
+    </div>
+
+    <div data-afpane="settings" style="display:none;">
+      <div class="panel full-panel" style="padding-bottom:20px;max-width:520px;">
+        <h2>Program settings</h2>
+        <div class="af-field"><label for="afSetWindow">Attribution window (days)</label><input id="afSetWindow" type="number" min="1" max="365" step="1"><small>How long a click keeps crediting a purchase of the same book.</small></div>
+        <div class="af-field"><label for="afSetHold">Commission hold (days)</label><input id="afSetHold" type="number" min="0" max="90" step="1"><small>How long a sale stays Pending before it becomes available for payout.</small></div>
+        <div class="af-field"><label for="afSetRate">Default commission (%)</label><input id="afSetRate" type="number" min="1" max="90" step="0.5"><small>Used for any book without its own rate.</small></div>
+        <button type="button" class="pay-btn" id="afSetSave">Save settings</button>
+        <span id="afSetMsg" class="af-msg"></span>
+      </div>
+    </div>
+
+    <div id="afModal" class="af-modal" style="display:none;"><div class="af-modal-card"><button type="button" class="af-modal-x" id="afModalX" aria-label="Close">×</button><div id="afModalBody"></div></div></div>
+    <div id="afToast" class="af-toast" style="display:none;"></div>
+  </div>
+
   <div id="payoutsPage" style="display:none;">
     <div class="payouts-header">
       <div class="status-filter">
         <button class="active" data-status="pending" id="filterPending">Pending</button>
         <button data-status="paid" id="filterPaid">Paid</button>
+        <button data-status="failed" id="filterFailed">Failed</button>
         <button data-status="all" id="filterAll">All</button>
       </div>
       <button class="gen-btn" id="genBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4v6h-6"/><path d="M18.4 15a8 8 0 11-2-8.4L21 10"/></svg>Generate this week's payouts</button>
@@ -1637,6 +1717,7 @@
           <span class="aff-card-name">${esc(a.name) || 'Unnamed'}</span>
           <span class="aff-card-code">${esc(a.code)}</span>
         </div>
+        ${a.status === 'suspended' ? '<div style="margin-bottom:10px;"><span class="aff-badge bad">Suspended</span></div>' : ''}
         <div class="aff-stat-row">
           <div class="aff-stat-icon">${AFF_ICON.link}</div>
           <div class="aff-stat-info">
@@ -1647,8 +1728,8 @@
         <div class="aff-stat-row">
           <div class="aff-stat-icon">${AFF_ICON.users}</div>
           <div class="aff-stat-info">
-            <div class="aff-stat-val">${Number(a.signups || 0).toLocaleString()}</div>
-            <div class="aff-stat-lbl">Sign-ups</div>
+            <div class="aff-stat-val">${fmtNgn(a.pendingCommission || 0)}</div>
+            <div class="aff-stat-lbl">Pending commission</div>
           </div>
         </div>
         <div class="aff-stat-row">
@@ -1677,6 +1758,10 @@
             <span class="aff-stat-lbl">Still owed</span>
             <span class="aff-badge ${a.outstanding > 0 ? 'owed' : 'settled'}">${fmtNgn(a.outstanding)}</span>
           </div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="af-mini" data-affact="perf" data-code="${esc(a.code)}">Performance</button>
+          <button type="button" class="af-mini ${a.status === 'suspended' ? '' : 'danger'}" data-affact="status" data-code="${esc(a.code)}" data-to="${a.status === 'suspended' ? 'active' : 'suspended'}">${a.status === 'suspended' ? 'Reactivate' : 'Suspend'}</button>
         </div>
       </div>
     `).join('');
@@ -1779,7 +1864,7 @@
   document.getElementById('navScrim').addEventListener('click', () => document.body.classList.remove('nav-open'));
 
   function setActiveTab(active) {
-    [tabOverview, tabAbandoned, tabPayouts, tabBroadcast, tabCreators, tabArticles, tabNotifications].forEach(b => b.classList.toggle('active', b === active));
+    [tabOverview, tabAbandoned, tabAffiliates, tabPayouts, tabBroadcast, tabCreators, tabArticles, tabNotifications].forEach(b => b.classList.toggle('active', b === active));
     const tt = document.getElementById('topTitle'); if (tt) tt.textContent = active.getAttribute('data-title') || '';
     document.body.classList.remove('nav-open');
     // Auto-close the mobile dropdown menu whenever a tab is picked — no
@@ -1788,6 +1873,7 @@
     document.getElementById('navHamburger').classList.remove('open');
   }
   function hideAllPages() {
+    affiliatesPage.style.display = 'none';
     payoutsPage.style.display = 'none';
     broadcastPage.style.display = 'none';
     creatorsPage.style.display = 'none';
@@ -3253,9 +3339,175 @@
     }
   });
 
+  // ── Affiliates page (standalone tab) ──
+  const tabAffiliates = document.getElementById('tabAffiliates');
+  const affiliatesPage = document.getElementById('affiliatesPage');
+  const escA = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  async function affJson(path, opts) {
+    const res = await affFetch(path, opts);
+    if (res.status === 401) { window.location.href = '/admin/login'; throw new Error('Not signed in'); }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Request failed');
+    return data;
+  }
+  const affPost = (path, body) => affJson(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+  let afToastTimer;
+  function afToast(msg) {
+    const t = document.getElementById('afToast'); t.textContent = msg; t.style.display = 'block';
+    clearTimeout(afToastTimer); afToastTimer = setTimeout(() => { t.style.display = 'none'; }, 2600);
+  }
+
+  tabAffiliates.addEventListener('click', () => {
+    setActiveTab(tabAffiliates);
+    rangeSelect.style.display = 'none';
+    loadingWrap.style.display = 'none';
+    content.style.display = 'none';
+    hideAllPages();
+    affiliatesPage.style.display = 'block';
+    loadAffiliates();
+  });
+
+  const afLoaded = {};
+  document.querySelectorAll('[data-aftab]').forEach(btn => btn.addEventListener('click', () => {
+    const key = btn.getAttribute('data-aftab');
+    document.querySelectorAll('[data-aftab]').forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('[data-afpane]').forEach(p => { p.style.display = p.getAttribute('data-afpane') === key ? '' : 'none'; });
+    if (key === 'people') loadAffiliates();
+    if (key === 'books') loadAfBooks();
+    if (key === 'comm') loadAfCommissions();
+    if (key === 'settings') loadAfSettings();
+  }));
+
+  // Books & rates
+  async function loadAfBooks() {
+    const body = document.getElementById('afBooksBody');
+    try {
+      const d = await affJson('/api/admin/affiliate/products');
+      document.getElementById('afDefaultPct').textContent = d.defaultPercent;
+      body.innerHTML = d.products.length ? d.products.map(p => `
+        <tr data-id="${escA(p.id)}">
+          <td>${escA(p.title)}</td>
+          <td class="num">${fmtNgn(p.priceNGN)}</td>
+          <td><input class="af-pct" type="number" min="1" max="90" step="0.5" value="${p.customPercent == null ? '' : p.customPercent}" placeholder="${d.defaultPercent}"> %</td>
+          <td class="num">${fmtNgn(p.perSale)}</td>
+          <td><label class="af-switch"><input class="af-en" type="checkbox" ${p.enabled ? 'checked' : ''}><span></span></label></td>
+          <td class="num"><button type="button" class="af-mini af-save">Save rate</button></td>
+        </tr>`).join('') : '<tr><td colspan="6" class="empty">No eligible books found.</td></tr>';
+    } catch (e) { body.innerHTML = `<tr><td colspan="6" class="empty">${escA(e.message || 'Could not load books.')}</td></tr>`; }
+  }
+  document.getElementById('afBooksBody').addEventListener('click', async (e) => {
+    const btn = e.target.closest('.af-save'); if (!btn) return;
+    const row = btn.closest('tr'), raw = row.querySelector('.af-pct').value.trim();
+    btn.disabled = true;
+    try { await affPost('/api/admin/affiliate/products/' + encodeURIComponent(row.dataset.id), { commissionPercent: raw === '' ? null : Number(raw) }); afToast('Rate saved'); loadAfBooks(); }
+    catch (err) { afToast(err.message); btn.disabled = false; }
+  });
+  document.getElementById('afBooksBody').addEventListener('change', async (e) => {
+    const cb = e.target.closest('.af-en'); if (!cb) return;
+    const row = cb.closest('tr');
+    try { await affPost('/api/admin/affiliate/products/' + encodeURIComponent(row.dataset.id), { enabled: cb.checked }); afToast(cb.checked ? 'Book is open for promotion' : 'Book removed from promotion'); }
+    catch (err) { cb.checked = !cb.checked; afToast(err.message); }
+  });
+
+  // Commissions
+  async function loadAfCommissions() {
+    const body = document.getElementById('afCommBody');
+    const qs = new URLSearchParams();
+    const st = document.getElementById('afCommStatus').value, code = document.getElementById('afCommCode').value.trim();
+    if (st) qs.set('status', st); if (code) qs.set('code', code);
+    if (document.getElementById('afCommFlagged').checked) qs.set('flagged', '1');
+    body.innerHTML = '<tr><td colspan="7" class="empty">Loading…</td></tr>';
+    try {
+      const d = await affJson('/api/admin/affiliate/commissions?' + qs.toString());
+      const s = d.summary, chip = (l, o) => `<div class="af-chip"><b>${fmtNgn(o.amount)}</b>${l} · ${o.n}</div>`;
+      document.getElementById('afCommSummary').innerHTML = chip('Pending', s.pending) + chip('Confirmed', s.confirmed) + chip('Refunded', s.refunded) + chip('Cancelled', s.cancelled) + `<div class="af-chip"><b>${s.flagged}</b>Disputed</div>`;
+      const badge = { pending: 'owed', confirmed: 'settled', refunded: 'bad', cancelled: 'bad' };
+      body.innerHTML = d.commissions.length ? d.commissions.map(c => `
+        <tr data-id="${escA(c.id)}">
+          <td>${fmtDateTime(c.createdAt)}</td>
+          <td>${escA(c.affiliateName)}<br><span class="aff-code" style="font-size:.72rem;">${escA(c.affiliateCode)}</span></td>
+          <td>${escA(c.book)}<br><span class="aff-code" style="font-size:.7rem;">${escA(c.orderReference)}</span></td>
+          <td class="num">${fmtNgn(c.saleAmount)}<br><span style="font-size:.7rem;color:#667085;">${Math.round(c.rate * 1000) / 10}%</span></td>
+          <td class="num">${fmtNgn(c.amount)}</td>
+          <td><span class="aff-badge ${badge[c.status] || 'owed'}">${escA(c.status)}</span>${c.flagged ? `<span class="af-note">⚑ Disputed${c.adminNote ? ': ' + escA(c.adminNote) : ''}</span>` : ''}${c.status === 'pending' ? `<span class="af-note" style="color:#667085;">Confirms ${fmtDateTime(c.availableAt)}</span>` : ''}</td>
+          <td class="num">
+            ${c.status === 'pending' ? '<button type="button" class="af-mini" data-act="confirm">Confirm now</button>' : ''}
+            ${c.status === 'pending' || c.status === 'confirmed' ? `<button type="button" class="af-mini" data-act="flag" data-flagged="${c.flagged ? '0' : '1'}">${c.flagged ? 'Clear dispute' : 'Flag dispute'}</button><button type="button" class="af-mini danger" data-act="refunded">Refund</button><button type="button" class="af-mini danger" data-act="cancelled">Cancel</button>` : ''}
+          </td>
+        </tr>`).join('') : '<tr><td colspan="7" class="empty">No commissions match.</td></tr>';
+    } catch (e) { body.innerHTML = `<tr><td colspan="7" class="empty">${escA(e.message || 'Could not load commissions.')}</td></tr>`; }
+  }
+  document.getElementById('afCommGo').addEventListener('click', loadAfCommissions);
+  document.getElementById('afCommBody').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-act]'); if (!btn) return;
+    const id = btn.closest('tr').dataset.id, act = btn.dataset.act, base = '/api/admin/affiliate/commissions/' + encodeURIComponent(id);
+    try {
+      if (act === 'confirm') {
+        if (!confirm('Confirm this commission now? It moves straight into the affiliate\'s available balance.')) return;
+        await affPost(base + '/confirm');
+      } else if (act === 'flag') {
+        if (btn.dataset.flagged === '1') {
+          const note = prompt('Why is this disputed? (optional note — only admins see it). A disputed commission will not auto-confirm.');
+          if (note === null) return;
+          await affPost(base + '/flag', { flagged: true, note });
+        } else await affPost(base + '/flag', { flagged: false });
+      } else {
+        if (!confirm(`${act === 'refunded' ? 'Refund' : 'Cancel'} this commission? It is taken out of the affiliate's balance. This can't be undone.`)) return;
+        await affPost(base + '/reverse', { status: act });
+      }
+      afToast('Updated'); loadAfCommissions();
+    } catch (err) { afToast(err.message); }
+  });
+
+  // Settings
+  async function loadAfSettings() {
+    try {
+      const s = await affJson('/api/admin/affiliate/settings');
+      document.getElementById('afSetWindow').value = s.attributionWindowDays;
+      document.getElementById('afSetHold').value = s.commissionHoldDays;
+      document.getElementById('afSetRate').value = s.defaultPercent;
+    } catch (e) { afToast(e.message); }
+  }
+  document.getElementById('afSetSave').addEventListener('click', async () => {
+    const btn = document.getElementById('afSetSave'), msg = document.getElementById('afSetMsg');
+    btn.disabled = true; msg.textContent = '';
+    try {
+      await affPost('/api/admin/affiliate/settings', {
+        attributionWindowDays: Number(document.getElementById('afSetWindow').value),
+        commissionHoldDays: Number(document.getElementById('afSetHold').value),
+        defaultPercent: Number(document.getElementById('afSetRate').value)
+      });
+      msg.style.color = '#16a34a'; msg.textContent = 'Saved. Applies within a minute.';
+    } catch (e) { msg.style.color = '#b42318'; msg.textContent = e.message; }
+    btn.disabled = false;
+  });
+
+  // Affiliate cards: suspend / reactivate / performance
+  document.getElementById('affiliatesBody').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-affact]'); if (!btn) return;
+    const code = btn.dataset.code;
+    if (btn.dataset.affact === 'status') {
+      const to = btn.dataset.to;
+      if (!confirm(to === 'suspended' ? 'Suspend this affiliate? They stop earning new commission and can\'t create links or withdraw. Their balance is kept.' : 'Reactivate this affiliate?')) return;
+      try { await affPost('/api/admin/affiliates/' + encodeURIComponent(code) + '/status', { status: to }); afToast(to === 'suspended' ? 'Affiliate suspended' : 'Affiliate reactivated'); loadAffiliates(); }
+      catch (err) { afToast(err.message); }
+    } else {
+      const modal = document.getElementById('afModal'), mb = document.getElementById('afModalBody');
+      mb.innerHTML = '<p class="empty">Loading…</p>'; modal.style.display = 'flex';
+      try {
+        const d = await affJson('/api/admin/affiliates/' + encodeURIComponent(code) + '/performance');
+        mb.innerHTML = `<h2 style="margin:0 0 4px;">${escA(d.name)}</h2><p class="empty" style="text-align:left;padding:0 0 12px;">Performance by book, all time</p>
+          <div class="af-chips"><div class="af-chip"><b>${Number(d.totals.clicks).toLocaleString()}</b>Clicks</div><div class="af-chip"><b>${Number(d.totals.sales).toLocaleString()}</b>Sales</div><div class="af-chip"><b>${fmtNgn(d.totals.commission)}</b>Commission</div></div>
+          ${d.products.length ? `<div style="overflow-x:auto;"><table><thead><tr><th>Book</th><th class="num">Clicks</th><th class="num">Sales</th><th class="num">Commission</th></tr></thead><tbody>${d.products.map(p => `<tr><td>${escA(p.title)}</td><td class="num">${Number(p.clicks).toLocaleString()}</td><td class="num">${Number(p.sales).toLocaleString()}</td><td class="num">${fmtNgn(p.commission)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">No book activity yet.</p>'}`;
+      } catch (err) { mb.innerHTML = `<p class="empty">${escA(err.message)}</p>`; }
+    }
+  });
+  document.getElementById('afModalX').addEventListener('click', () => { document.getElementById('afModal').style.display = 'none'; });
+  document.getElementById('afModal').addEventListener('click', (e) => { if (e.target.id === 'afModal') e.target.style.display = 'none'; });
+
   // ── Payouts queue ──
   let currentStatus = 'pending';
-  const filterBtns = { pending: document.getElementById('filterPending'), paid: document.getElementById('filterPaid'), all: document.getElementById('filterAll') };
+  const filterBtns = { pending: document.getElementById('filterPending'), paid: document.getElementById('filterPaid'), failed: document.getElementById('filterFailed'), all: document.getElementById('filterAll') };
   Object.entries(filterBtns).forEach(([status, btn]) => {
     btn.addEventListener('click', () => {
       currentStatus = status;
@@ -3291,41 +3543,46 @@
       tbody.innerHTML = `<tr><td colspan="5" class="empty">No ${currentStatus === 'all' ? '' : currentStatus + ' '}payouts right now.</td></tr>`;
       return;
     }
+    const label = { pending: 'Pending', processing: 'Processing', paid: 'Paid', failed: 'Failed', reversed: 'Reversed' };
+    const cls = { pending: 'owed', processing: 'info', paid: 'settled', failed: 'bad', reversed: 'bad' };
+    const actions = {
+      pending: [['processing', 'Mark processing'], ['paid', 'Mark paid'], ['failed', 'Mark failed']],
+      processing: [['paid', 'Mark paid'], ['failed', 'Mark failed']],
+      paid: [['reversed', 'Reverse']]
+    };
     tbody.innerHTML = payouts.map(p => {
       const bank = p.bank || {};
+      const st = p.status || 'pending';
       return `
       <tr>
         <td>${esc(p.affiliateName)}<br><span class="aff-code" style="font-size:0.72rem;">${esc(p.affiliateCode)}</span></td>
         <td class="num">${fmtNgn(p.amount)}</td>
         <td class="bank-cell">${esc(bank.bankName || '—')}<br>${esc(bank.accountNumber || '')}<div class="acc-name">${esc(bank.accountName || '')}</div></td>
         <td>
-          <span class="aff-badge ${p.status === 'paid' ? 'settled' : 'owed'}">${p.status === 'paid' ? 'Paid' : 'Pending'}</span>
-          ${p.status === 'paid' ? `<div class="paid-meta">${fmtDateTime(p.paidAt)}${p.processedBy ? ' · by ' + esc(p.processedBy) : ''}</div>` : ''}
+          <span class="aff-badge ${cls[st] || 'owed'}">${label[st] || esc(st)}</span>
+          ${st === 'paid' ? `<div class="paid-meta">${fmtDateTime(p.paidAt)}${p.processedBy ? ' · by ' + esc(p.processedBy) : ''}</div>` : ''}
         </td>
-        <td class="num">
-          <button class="pay-btn" data-id="${esc(p.id)}" ${p.status === 'paid' ? 'disabled' : ''}>
-            ${p.status === 'paid' ? 'Paid' : 'Mark as Paid'}
-          </button>
-        </td>
-      </tr>
-    `;
+        <td class="num">${(actions[st] || []).map(([to, txt]) => `<button type="button" class="af-mini ${to === 'failed' || to === 'reversed' ? 'danger' : ''}" data-id="${esc(p.id)}" data-to="${to}">${txt}</button>`).join('') || '—'}</td>
+      </tr>`;
     }).join('');
 
-    tbody.querySelectorAll('.pay-btn:not([disabled])').forEach(btn => {
+    tbody.querySelectorAll('button[data-to]').forEach(btn => {
       btn.addEventListener('click', async () => {
-        const id = btn.getAttribute('data-id');
-        if (!confirm('Mark this payout as paid? Only do this after you\'ve actually sent the bank transfer.')) return;
+        const id = btn.getAttribute('data-id'), to = btn.getAttribute('data-to');
+        const warn = {
+          paid: 'Mark this payout as paid? Only do this after you\'ve actually sent the bank transfer.',
+          failed: 'Mark this payout as failed? The money goes back to the affiliate\'s available balance.',
+          reversed: 'Reverse this paid payout? The amount is added back to the affiliate\'s available balance.'
+        }[to];
+        if (warn && !confirm(warn)) return;
         btn.disabled = true;
-        btn.textContent = 'Saving…';
         try {
-          const res = await affFetch(`/api/admin/payouts/${encodeURIComponent(id)}/mark-paid`, { method: 'POST' });
-          if (!res.ok) throw new Error('Request failed');
+          await affPost(`/api/admin/payouts/${encodeURIComponent(id)}/status`, { status: to });
           loadPayouts();
           loadAffiliates();
         } catch (e) {
           btn.disabled = false;
-          btn.textContent = 'Mark as Paid';
-          alert('Could not update payout status. Please try again.');
+          alert(e.message || 'Could not update payout status. Please try again.');
         }
       });
     });
