@@ -904,12 +904,20 @@ const bookstoreRouter = require('./server/bookstore');
 const { PRODUCTS, mintDownloadToken } = bookstoreRouter;
 app.use(bookstoreRouter);
 
+// Product-specific affiliate attribution (click tracking, commissions, settlement, refunds).
+// See server/affiliate-attribution.js. The affiliate dashboard itself is the separate affiliate service.
+const affiliateAttr = require('./server/affiliate-attribution')({
+  admin, db, PRODUCTS, getExchangeRate, requireAdminApi,
+  publicBaseUrl: process.env.PUBLIC_URL
+});
+app.use(affiliateAttr.router);
+if (db) affiliateAttr.startSettlementJob();
+
 // ---------- /api/track - first-party page-view beacon (no third-party pixels) ----------
 // Fires from a tiny snippet on each page. No cookies, no IP storage, no
 // cross-site identifiers — just a type + path + optional productId, so the
 // admin dashboard can show views/downloads/purchases per book.
 const TRACK_TYPES = new Set(['home', 'review', 'preview', 'page', 'affiliate_click', 'whoami_result', 'whoami_download', 'whoami_share']);
-const AFFILIATE_COMMISSION_RATE = 0.15; // 15% of the actual NGN price paid, "ours" books only
 
 // ---------------- Affiliate payouts ----------------
 // The weekly Monday payout batch and the admin payout/broadcast/promo-kit routes now live in the
@@ -2399,20 +2407,10 @@ app.post('/api/account/init', requireUser, async (req, res) => {
     const { name, affCode, username } = req.body || {};
     const userRef = db.collection('users').doc(req.uid);
 
-    // Referral attribution — looked up *before* the create() call so it can
-    // be written atomically as part of the same doc, rather than a
-    // follow-up update. Only ever applied on a genuinely new account: an
-    // existing user calling this again (e.g. a later sign-in) never has
-    // their referral changed, and self-referral (affiliate visiting their
-    // own link) is explicitly rejected.
+    // Product-specific affiliate model: a sign-up is no longer attributed to an affiliate, and no
+    // customer is permanently "owned" by one. (Old users keep their historical referredByCode
+    // untouched; it simply no longer earns anything.) The `affCode` the client may still send is ignored.
     let referralFields = {};
-    if (affCode && typeof affCode === 'string' && affCode.trim()) {
-      const code = affCode.trim().toUpperCase().slice(0, 40);
-      const affDoc = await db.collection('affiliates').doc(code).get();
-      if (affDoc.exists && affDoc.data().uid !== req.uid) {
-        referralFields = { referredByCode: code, referredByName: affDoc.data().name || null };
-      }
-    }
 
     // Atomic "create if absent" — .create() fails with ALREADY_EXISTS if the
     // doc is already there, instead of the old get()-then-set() pattern
@@ -3767,12 +3765,17 @@ app.post('/api/pay', optionalUser, payLimiter, async (req, res) => {
     }
     const finalAmount = Math.max(0, ngnAmount - voucherAmount);
 
+    // Affiliate attribution is product-specific and re-validated here, server-side: each claim must
+    // match a real click on a link for THAT book, inside the attribution window, from an active
+    // affiliate who isn't the buyer. Anything that fails is simply dropped (the order still goes through).
+    const affAttribution = await affiliateAttr.validateAttribution(req.body.attribution, ids, { uid: orderUid, email });
+
     console.log(`[PAY] products=${ids.join(',')} usdTotal=${usdTotal} fxRate=${fxRate} => ngnAmount=${ngnAmount} voucherAmount=${voucherAmount} finalAmount=${finalAmount}`);
 
     // buyer_name travels inside Paystack's own metadata (set at initialize time)
     // rather than the inline-popup metadata, since that's the copy that's
     // actually still attached to the transaction when we verify it later.
-    const metadata = { productIds: ids, items, usd_total: usdTotal, fx_rate: fxRate, ngn_charged: finalAmount, buyer_name: buyerName, uid: orderUid, guest: !orderUid, voucherApplied: voucherAmount > 0, voucherAmount };
+    const metadata = { productIds: ids, items, usd_total: usdTotal, fx_rate: fxRate, ngn_charged: finalAmount, buyer_name: buyerName, uid: orderUid, guest: !orderUid, voucherApplied: voucherAmount > 0, voucherAmount, aff: affAttribution };
 
     // The voucher fully covers this order — nothing for Paystack to charge,
     // and Paystack can't process a ₦0 transaction anyway. Skip it entirely
@@ -3795,7 +3798,8 @@ app.post('/api/pay', optionalUser, payLimiter, async (req, res) => {
         paymentMethodDisplay: 'Free (Profile Voucher)',
         paidAtDate: Date.now(),
         voucherApplied: true,
-        voucherAmount
+        voucherAmount,
+        affAttribution
       });
       return res.json({ free: true, status: 'success', reference: freeRef, amount: 0, voucherAmount, data: { reference: record.reference, buyerName: record.buyerName, items: record.items } });
     }
@@ -3809,6 +3813,7 @@ app.post('/api/pay', optionalUser, payLimiter, async (req, res) => {
           createdAt: admin.firestore.Timestamp.now()
         }).catch(()=>null);
       }
+      affiliateAttr.recordCheckoutStarts({ reference: fakeRef, attributions: affAttribution, items });
       return res.json({ authorization_url: null, reference: fakeRef, amount: finalAmount, voucherAmount });
     }
 
@@ -3830,6 +3835,7 @@ app.post('/api/pay', optionalUser, payLimiter, async (req, res) => {
         reference: initJson.data.reference, email, amount: finalAmount, status: 'initialized', metadata: initJson.data.metadata||metadata, createdAt: admin.firestore.Timestamp.now()
       }).catch(()=>null);
     }
+    affiliateAttr.recordCheckoutStarts({ reference: initJson.data.reference, attributions: affAttribution, items });
     return res.json({ authorization_url: initJson.data.authorization_url, reference: initJson.data.reference, amount: finalAmount, voucherAmount });
   } catch (err) {
     console.error('/api/pay error', err);
@@ -3845,7 +3851,7 @@ app.post('/api/pay', optionalUser, payLimiter, async (req, res) => {
 // need the exact same outcome — download tokens minted, the order recorded,
 // affiliate commission credited, and the delivery email sent — so this is
 // one function instead of two copies that could quietly drift apart.
-async function fulfillOrder({ reference, email, buyerName, uid, productIds, ngnAmountPaid, usdTotal, fxRate, metadataItems, publicBase, paymentMethodDisplay, paidAtDate, voucherApplied, voucherAmount }) {
+async function fulfillOrder({ reference, email, buyerName, uid, productIds, ngnAmountPaid, usdTotal, fxRate, metadataItems, publicBase, paymentMethodDisplay, paidAtDate, voucherApplied, voucherAmount, affAttribution }) {
   const items = productIds.map(id => {
     const product = PRODUCTS[id];
     if (!product) return null;
@@ -3908,43 +3914,13 @@ async function fulfillOrder({ reference, email, buyerName, uid, productIds, ngnA
     }
   }
 
-  // Affiliate commission — 15% of the actual NGN price paid, and only on
-  // "ours" books (Amazon-linked "featured" books never reach this flow at
-  // all, since that sale happens off-site). Uses metadataItems, which
-  // carries the exact per-item ngn amount charged at checkout — so a
-  // 50%-off book credits 15% of the discounted price, never the original
-  // sticker price. Looked up from the buyer's own account (set once,
-  // first-touch, back when they signed up) — not from anything the buyer
-  // could tamper with at checkout time.
-  let affiliateCode = null;
-  let commissionAmount = 0;
-  let affiliateBooks = 0;
-  if (db && uid && !alreadyProcessed) {
-    try {
-      const buyerDoc = await db.collection('users').doc(uid).get();
-      const code = buyerDoc.exists ? buyerDoc.data().referredByCode : null;
-      if (code) {
-        const metaItems = Array.isArray(metadataItems) ? metadataItems : [];
-        let eligibleNgn = metaItems.reduce((sum, it) => {
-          const product = PRODUCTS[it.id];
-          return (product && product.category === 'ours') ? sum + Number(it.ngn || 0) : sum;
-        }, 0);
-        // A voucher lowers what actually landed in the account, so the
-        // affiliate's cut is based on that — never on the pre-discount total.
-        if (voucherApplied) eligibleNgn = Math.max(0, eligibleNgn - (voucherAmount || 0));
-        if (eligibleNgn > 0) {
-          affiliateCode = code;
-          commissionAmount = Math.round(eligibleNgn * AFFILIATE_COMMISSION_RATE);
-          // "Sales" means books, not orders: an order with 3 of our books counts as 3.
-          affiliateBooks = metaItems.filter(it => { const pr = PRODUCTS[it.id]; return pr && pr.category === 'ours'; }).length;
-        }
-      }
-    } catch (e) { /* commission lookup is best-effort — never block the order */ }
-  }
-  if (affiliateCode) {
-    record.affiliateCode = affiliateCode;
-    record.affiliateCommission = commissionAmount;
-    record.affiliateBooks = affiliateBooks;
+  // Affiliate commission is product-specific (see server/affiliate-attribution.js): it is created
+  // below, only for books that were reached through that affiliate's own link for that book, and
+  // only after the order is verified. The old "buyer was referred at sign-up -> commission on every
+  // purchase" logic has been removed on purpose.
+  const attributed = (Array.isArray(affAttribution) ? affAttribution : []).filter(a => a && a.productId && a.affiliateCode);
+  if (attributed.length) {
+    record.affiliateAttribution = attributed.map(a => ({ productId: a.productId, affiliateCode: a.affiliateCode, linkId: a.linkId }));
   }
 
   if (db && !alreadyProcessed) {
@@ -3970,12 +3946,11 @@ async function fulfillOrder({ reference, email, buyerName, uid, productIds, ngnA
         });
       } catch (e) { console.error('[fulfillOrder] guest record upsert failed', { emailNorm, reference }, e); }
     }
-    if (affiliateCode && commissionAmount > 0) {
-      db.collection('affiliates').doc(affiliateCode).update({
-        sales: admin.firestore.FieldValue.increment(Math.max(1, affiliateBooks)),
-        earned: admin.firestore.FieldValue.increment(commissionAmount)
-      }).then(() => _adminReadCache.delete('affiliates:all')) // new sale/earnings — surface it right away, not after the TTL
-        .catch(err => console.error('[fulfillOrder] FAILED to credit affiliate commission', { affiliateCode, commissionAmount, reference }, err));
+    if (attributed.length) {
+      // Pending commission per attributed book (idempotent: this whole block only runs once per reference).
+      await affiliateAttr.createCommissions({ reference, attributions: attributed, metadataItems, voucherApplied, voucherAmount })
+        .then(() => _adminReadCache.delete('affiliates:all'))
+        .catch(err => console.error('[fulfillOrder] FAILED to create affiliate commission', { reference }, err));
     }
     await db.collection('transactions').doc(reference).set({
       reference, email, amount: ngnAmountPaid,
@@ -4130,7 +4105,8 @@ app.post('/api/verify', payLimiter, async (req, res) => {
       paymentMethodDisplay: channelLabels[tx.channel] || 'Online payment',
       paidAtDate: tx.paid_at || tx.paidAt || Date.now(),
       voucherApplied: !!metadata.voucherApplied,
-      voucherAmount: metadata.voucherAmount || 0
+      voucherAmount: metadata.voucherAmount || 0,
+      affAttribution: Array.isArray(metadata.aff) ? metadata.aff : []
     });
 
     return res.json({ status: 'success', data: { reference: record.reference, buyerName: record.buyerName, items: record.items } });
