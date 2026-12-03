@@ -1513,7 +1513,7 @@ async function proceedCartToPayment(guestInfo) {
     const resp = await fetch('/api/pay', {
       method: 'POST',
       headers,
-      body: JSON.stringify({ email, name, productIds: cartIds, applyVoucher: !isGuest && !!(userVoucher && applyVoucherFlag) })
+      body: JSON.stringify({ email, name, productIds: cartIds, applyVoucher: !isGuest && !!(userVoucher && applyVoucherFlag), attribution: (window.MSBAffiliate ? window.MSBAffiliate.getAttribution(cartIds) : []) })
     });
 
     const data = await resp.json();

@@ -285,31 +285,13 @@ body{font-family:'Inter',sans-serif;color:var(--primary);min-height:100vh;overfl
   (function(){ var pe=params.get('email'); var el=document.getElementById('email'); if(pe&&el&&!el.value) el.value=pe; })();
   document.getElementById('toLoginLink').href = '/login?returnTo=' + encodeURIComponent(returnTo);
 
-  // Referral code — either auto-detected from a shared affiliate link
-  // (already captured by auth.js before this script runs) or typed in
-  // manually below. Whichever it is, it travels along with signup via
-  // window.MSBAuth's stored code, consumed by initAccountOnServer().
-  (function setupReferralField() {
-    const banner = document.getElementById('refBanner');
-    const bannerName = document.getElementById('refBannerName');
-    const manualWrap = document.getElementById('refManualWrap');
-    const manualInput = document.getElementById('refManualInput');
-    const existingCode = window.MSBAuth.getPendingAffCode();
-
-    if (existingCode) {
-      manualWrap.style.display = 'none';
-      banner.style.display = 'block';
-      bannerName.textContent = existingCode;
-      fetch('/api/affiliate/code-info/' + encodeURIComponent(existingCode))
-        .then(r => r.json())
-        .then(data => { if (data && data.name) bannerName.textContent = data.name; })
-        .catch(() => {});
-    } else {
-      manualInput.addEventListener('input', () => {
-        const val = manualInput.value.trim();
-        if (val) window.MSBAuth.storePendingAffCode(val.toUpperCase());
-      });
-    }
+  // Affiliate links are product-specific now (they point at a book, not at sign-up), so sign-up no
+  // longer carries a referral code. Hide the old referral UI.
+  (function hideReferralField() {
+    ['refBanner', 'refManualWrap'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    });
   })();
 
   const form = document.getElementById('signupForm');
