@@ -246,6 +246,9 @@ else (function () {
 
   window.msbPush = { state, enable, disable, isOn, register, unregister, notifyMessage, maybePrompt, showEnableOverlay, showHelp, showIosSteps };
 
+  // warm the (cached) server config now, so the prompt doesn't wait on a network round-trip when it's time to show
+  if (supported) config();
+
   // already allowed? register quietly on any page and start listening
   const a = app();
   if (a && supported) onAuthStateChanged(getAuth(a), u => { if (u && Notification.permission === 'granted') register(); });

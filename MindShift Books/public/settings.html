@@ -250,7 +250,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
       </div>
       <div class="row-text">
         <div class="row-label">Notifications</div>
-        <div class="row-value">Email activity digest</div>
+        <div class="row-value">Push &amp; email</div>
       </div>
       <div class="row-chevron"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
     </button>
@@ -379,10 +379,38 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
   </div>
 </div>
 
-<!-- NOTIFICATIONS (inline sub-view — email preferences, PATCH /api/account/email-prefs) -->
+<!-- NOTIFICATIONS hub: pick Push or Email -->
 <div id="settingsNotifications" class="settings-subview" style="display:none">
   <div style="padding:0 16px">
-    <div class="notif-sec">Push notifications</div>
+    <div class="settings-card">
+      <button class="settings-row link" type="button" onclick="showSettingsView('notifPush')">
+        <div class="row-icon privacy">
+          <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+        </div>
+        <div class="row-text">
+          <div class="row-label">Push notifications</div>
+          <div class="row-value">Messages, comments, followers &amp; more</div>
+        </div>
+        <div class="row-chevron"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </button>
+      <button class="settings-row link" type="button" onclick="showSettingsView('notifEmail')">
+        <div class="row-icon email">
+          <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 5L2 7"/></svg>
+        </div>
+        <div class="row-text">
+          <div class="row-label">Email notifications</div>
+          <div class="row-value">Activity digest</div>
+        </div>
+        <div class="row-chevron"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </button>
+    </div>
+    <div class="notif-hint">You'll still see everything in your in-app notifications (the bell), whatever you choose here.</div>
+  </div>
+</div>
+
+<!-- PUSH notifications (GET/PUT /api/push/prefs) -->
+<div id="settingsNotifPush" class="settings-subview" style="display:none">
+  <div style="padding:0 16px">
     <div class="settings-card">
       <div class="settings-row">
         <div class="row-text">
@@ -395,7 +423,12 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
     </div>
     <div id="pushGroups"></div>
     <div class="notif-hint">Notices about removed content are always sent. Push works per browser or device.</div>
-    <div class="notif-sec">Email</div>
+  </div>
+</div>
+
+<!-- EMAIL notifications (PATCH /api/account/email-prefs) -->
+<div id="settingsNotifEmail" class="settings-subview" style="display:none">
+  <div style="padding:0 16px">
     <div class="settings-card">
       <div class="settings-row">
         <div class="row-icon email">
@@ -538,9 +571,10 @@ function initialsFor(name, email){
   return src ? src.charAt(0).toUpperCase() : 'M';
 }
 
+let curSettingsView = 'main';
 window.handleBackBtn = function(){
-  const inSubview = document.getElementById('settingsMain').style.display === 'none';
-  if(inSubview) showSettingsView('main');
+  if(curSettingsView === 'notifPush' || curSettingsView === 'notifEmail') showSettingsView('notifications');   // back to the hub
+  else if(curSettingsView !== 'main') showSettingsView('main');
   else history.back();
 };
 
@@ -550,14 +584,19 @@ window.showSettingsView = function(view){
   document.getElementById('settingsOrders').style.display  = view==='orders' ? '' : 'none';
   document.getElementById('settingsDetails').style.display = view==='details' ? '' : 'none';
   document.getElementById('settingsNotifications').style.display = view==='notifications' ? '' : 'none';
+  document.getElementById('settingsNotifPush').style.display  = view==='notifPush' ? '' : 'none';
+  document.getElementById('settingsNotifEmail').style.display = view==='notifEmail' ? '' : 'none';
+  curSettingsView = view;
   document.getElementById('settingsHdrTitle').textContent =
-    view==='orders' ? 'Order History' : view==='details' ? 'My Details' : view==='notifications' ? 'Notifications' : 'Settings & Activity';
+    view==='orders' ? 'Order History' : view==='details' ? 'My Details' : view==='notifications' ? 'Notifications'
+    : view==='notifPush' ? 'Push notifications' : view==='notifEmail' ? 'Email notifications' : 'Settings & Activity';
   document.getElementById('settingsHdr').style.display = view==='main' ? 'none' : 'flex';
   window.scrollTo({top:0, behavior:'instant' in window ? 'instant' : 'auto'});
   history.replaceState(null, '', view==='main' ? '/settings' : `/settings#${view}`);
   if(view==='orders')  loadOrders();
   if(view==='details') loadDetails();
-  if(view==='notifications'){ loadNotifPrefs(); loadPushPrefs(); }
+  if(view==='notifPush') loadPushPrefs();
+  if(view==='notifEmail') loadNotifPrefs();
 };
 
 
@@ -777,7 +816,7 @@ document.getElementById('detSaveBtn').addEventListener('click', async ()=>{
 // Deep-link support: /settings#orders or /settings#details opens straight
 // to that sub-view (same convention account.html used).
 const initialHash = window.location.hash.replace('#','');
-if(initialHash==='orders' || initialHash==='details' || initialHash==='notifications') showSettingsView(initialHash);
+if(['orders','details','notifications','notifPush','notifEmail'].includes(initialHash)) showSettingsView(initialHash);
 
 /* ── SHARE PROFILE ── */
 let toastTimer;
