@@ -386,3 +386,24 @@ window.MSBRepaint = function () {
     setTimeout(function () { window.dispatchEvent(new Event('scroll')); }, 120);
   });
 };
+
+/* ── Home-screen icon + installable web app (added with browser push) ──
+   Gives EVERY page that loads theme.js the MindShift logo as its app icon and links the web app manifest, so
+   "Add to Home Screen" shows the logo (not a grey letter) and — on iPhone — installs as a real app, which is what
+   lets it receive push notifications. Skips anything a page already declares itself. */
+(function(){
+  try{
+    var h = document.head; if(!h) return;
+    var add = function(rel, href, extra){
+      if(h.querySelector('link[rel="'+rel+'"]')) return;
+      var l = document.createElement('link'); l.rel = rel; l.href = href;
+      if(extra) for(var k in extra) l.setAttribute(k, extra[k]);
+      h.appendChild(l);
+    };
+    add('manifest', '/manifest.webmanifest');
+    add('apple-touch-icon', '/apple-touch-icon.png');
+    if(!h.querySelector('meta[name="apple-mobile-web-app-title"]')){
+      var m = document.createElement('meta'); m.name = 'apple-mobile-web-app-title'; m.content = 'MindShift Books'; h.appendChild(m);
+    }
+  }catch(e){}
+})();
