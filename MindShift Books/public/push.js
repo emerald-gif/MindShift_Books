@@ -16,7 +16,7 @@ import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/
 if (window.msbPush) { /* already loaded on this page */ }
 else (function () {
   const SDK = 'https://www.gstatic.com/firebasejs/10.11.0/firebase-messaging.js';
-  const LATER_KEY = 'msb_push_later_v1', REG_KEY = 'msb_push_reg_v1', LATER_MS = 7 * 86400000, REREG_MS = 7 * 86400000;
+  const OFF_KEY = 'msb_push_off_v1_', LATER_KEY = 'msb_push_later_v1', REG_KEY = 'msb_push_reg_v1', LATER_MS = 7 * 86400000, REREG_MS = 7 * 86400000;
   const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
   let cfgP = null, msgP = null, listening = false, curToken = '', overlayShown = false;
@@ -35,6 +35,10 @@ else (function () {
     return r.json();
   }
 
+  // the person's own switch (Message settings → Browser notifications), kept per account on this browser
+  const myOff = () => { const u = user(); try { return !!u && localStorage.getItem(OFF_KEY + u.uid) === '1'; } catch (e) { return false; } };
+  const setOff = v => { const u = user(); if (!u) return; try { v ? localStorage.setItem(OFF_KEY + u.uid, '1') : localStorage.removeItem(OFF_KEY + u.uid); } catch (e) {} };
+
   /* 'unsupported' | 'off' (server switch not set) | 'default' | 'granted' | 'denied' */
   async function state() {
     if (!supported) return 'unsupported';
@@ -51,6 +55,7 @@ else (function () {
   async function register() {
     if (!supported || Notification.permission !== 'granted') return false;
     const u = user(), a = app(); if (!u || !a) return false;
+    if (myOff()) return false;                                   // they switched it off for this browser
     const cfg = await config(); if (!cfg.enabled) return false;
     try {
       const reg = await navigator.serviceWorker.register('/firebase-messaging-sw.js', { scope: '/' });
@@ -73,11 +78,16 @@ else (function () {
   /* called from the Enable button — the ONLY place the browser's permission box is requested */
   async function enable() {
     if (!supported) return 'unsupported';
+    setOff(false);
     let p = Notification.permission;
     if (p === 'default') { try { p = await Notification.requestPermission(); } catch (e) { p = Notification.permission; } }
     if (p === 'granted') await register();
     return p;
   }
+
+  /* the settings switch turned OFF: stop pushes to this browser (the browser's permission itself stays as it was) */
+  async function disable() { setOff(true); await unregister(); }
+  const isOn = () => supported && Notification.permission === 'granted' && !myOff();
 
   async function unregister() {      // on sign-out, so the next person on a shared browser doesn't get this account's pushes
     try {
@@ -151,6 +161,7 @@ else (function () {
     const d = (payload && payload.data) || {};
     if (d.type !== 'message') return;
     const u = user(); if (u && d.recipientUid && d.recipientUid !== u.uid) return;     // meant for someone else on this browser
+    if (myOff()) return;
     // already looking at that chat → it updates live, no popup
     try { if (window.msbOpenChatWith && window.msbOpenChatWith() === d.senderUid) return; } catch (e) {}
     try { sessionStorage.removeItem('msb_unread_v1'); } catch (e) {}
@@ -209,7 +220,7 @@ else (function () {
     } catch (e) { return false; }
   }
 
-  window.msbPush = { state, enable, register, unregister, notifyMessage, maybePrompt, showEnableOverlay, showHelp };
+  window.msbPush = { state, enable, disable, isOn, register, unregister, notifyMessage, maybePrompt, showEnableOverlay, showHelp };
 
   // already allowed? register quietly on any page and start listening
   const a = app();

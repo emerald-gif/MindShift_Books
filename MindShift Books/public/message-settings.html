@@ -92,13 +92,13 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
     </div>
   </div>
 
-  <div class="card" id="pushCard" style="display:none">
+  <div class="card">
     <div class="item">
       <div class="txt">
         <div class="name">Browser notifications</div>
         <div class="desc" id="pushDesc">Get a notification when someone messages you, even when you’re not on MindShift Books. This works per browser and per device.</div>
       </div>
-      <button class="btn" id="pushBtn" style="margin:0;padding:10px 18px;font-size:13.5px;flex-shrink:0"></button>
+      <button class="sw" id="swPush" role="switch" aria-checked="false" aria-label="Browser notifications"></button>
     </div>
   </div>
 
@@ -200,16 +200,35 @@ onAuthStateChanged(getAuth(app), async user => {
   paintPush();
 });
 
-/* browser notifications row — hidden where the browser can't do push or the server switch is off */
+/* browser notifications switch — always shown; when this browser can't do it, it says why instead of disappearing */
+const PUSH_DESC = 'Get a notification when someone messages you, even when you’re not on MindShift Books. This works per browser and per device.';
 async function paintPush(){
+  const sw = $('swPush'), d = $('pushDesc');
+  const lock = (txt) => { sw.setAttribute('aria-checked','false'); sw.setAttribute('aria-disabled','true'); sw.style.opacity = '.45'; sw.style.pointerEvents = 'none'; d.textContent = txt; };
   try{
-    const m = await import('/push.js'); const push = m.msbPush, st = await push.state(), b = $('pushBtn');
-    if(st === 'unsupported' || st === 'off'){ $('pushCard').style.display = 'none'; return; }
-    $('pushCard').style.display = '';
-    if(st === 'granted'){ b.textContent = 'On'; b.disabled = true; b.style.opacity = '.55'; $('pushDesc').textContent = 'Notifications are on for this browser. You’ll be notified of new messages even when you’re away from MindShift Books.'; push.register(); }
-    else if(st === 'denied'){ b.textContent = 'How to turn on'; b.disabled = false; b.style.opacity = ''; b.onclick = () => push.showHelp(); }
-    else { b.textContent = 'Turn on'; b.disabled = false; b.style.opacity = ''; b.onclick = async () => { const r = await push.enable(); if(r === 'granted') toast('Notifications are on'); paintPush(); }; }
-  }catch(e){}
+    const push = (await import('/push.js')).msbPush, st = await push.state();
+    if(st === 'unsupported'){
+      const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      lock(ios ? 'This browser can’t show notifications from a website. On iPhone, tap Share → Add to Home Screen, then open MindShift Books from your Home Screen and come back here.'
+               : 'This browser doesn’t support notifications from websites. Try Chrome, Edge, Firefox or Safari.');
+      return;
+    }
+    if(st === 'off'){ lock('Browser notifications aren’t available yet. Check back soon.'); return; }
+    sw.removeAttribute('aria-disabled'); sw.style.opacity = ''; sw.style.pointerEvents = '';
+    const on = push.isOn();
+    sw.setAttribute('aria-checked', String(on));
+    d.textContent = st === 'denied' ? 'Notifications are blocked in this browser. Tap the switch to see how to allow them.'
+                  : on ? 'On for this browser. You’ll be notified of new messages even when you’re away from MindShift Books.' : PUSH_DESC;
+    sw.onclick = async () => {
+      if(sw.getAttribute('aria-checked') === 'true'){ sw.setAttribute('aria-checked','false'); await push.disable(); toast('Notifications off for this browser'); }
+      else {
+        const r = await push.enable();
+        if(r === 'granted') toast('Notifications are on');
+        else if(r === 'denied') push.showHelp();
+      }
+      paintPush();
+    };
+  }catch(e){ lock('Couldn’t load notification settings. Refresh and try again.'); }
 }
 </script>
 </body>
