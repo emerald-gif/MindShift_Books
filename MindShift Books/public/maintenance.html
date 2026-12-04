@@ -2,42 +2,150 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="robots" content="noindex">
-<title>We'll be right back | MindShift Books</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<title>We’ll be right back | MindShift Books</title>
 <link rel="shortcut icon" href="/MINDSHIFT.jpg" type="image/jpg">
 <style>
-  * { box-sizing: border-box; }
+  :root {
+    --bg:#ffffff; --ink:#0e1a2b; --mut:#5b6b80; --faint:#8a97a8; --line:#e3e8ef;
+    --blue:#1d5bff; --blue-h:#1546c9; --btn-ink:#fff;
+    --il-line:#2f55d4; --il-soft:#dce7ff; --il-mid:#a9c2ff; --il-paper:#ffffff; --il-warn:#ffb020;
+  }
+  * { box-sizing:border-box; margin:0; }
+  html, body { height:100%; }
   body {
-    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-    background: #faf9f5; color: #1c1c1c; padding: 24px;
+    background:var(--bg); color:var(--ink);
+    font:16px/1.55 "Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    display:flex; flex-direction:column; align-items:center;
+    padding:max(18px,env(safe-area-inset-top)) 24px max(18px,env(safe-area-inset-bottom));
   }
-  .card {
-    max-width: 420px; width: 100%; text-align: center;
-    background: #fff; border-radius: 18px; padding: 40px 28px;
-    box-shadow: 0 10px 40px rgba(0,0,0,0.06);
+  .brand { display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:-.02em; font-size:1rem; align-self:flex-start; }
+  .brand img { width:30px; height:30px; border-radius:8px; }
+  main { flex:1; width:100%; max-width:460px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:16px 0 28px; }
+
+  .art { width:100%; max-width:380px; height:auto; margin-bottom:8px; overflow:visible; }
+  .art .ln { fill:none; stroke:var(--il-line); stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+  .art .soft { fill:var(--il-soft); stroke:var(--il-line); stroke-width:2.4; stroke-linejoin:round; }
+  .art .mid { fill:var(--il-mid); stroke:var(--il-line); stroke-width:2.4; stroke-linejoin:round; }
+  .art .paper { fill:var(--il-paper); stroke:var(--il-line); stroke-width:2.4; stroke-linejoin:round; }
+  .art .solid { fill:var(--il-line); stroke:none; }
+  .art .warn { fill:var(--il-warn); stroke:var(--il-line); stroke-width:2.4; stroke-linejoin:round; }
+  .gear { transform-box:fill-box; transform-origin:center; animation:spin 9s linear infinite; }
+  .gear2 { transform-box:fill-box; transform-origin:center; animation:spin 6s linear infinite reverse; }
+  .load { transform-box:fill-box; transform-origin:50% 0; animation:sway 4.2s ease-in-out infinite; }
+  .tw { animation:tw 2.6s ease-in-out infinite; } .tw.b { animation-delay:1.2s; }
+
+  h1 { font-size:clamp(1.6rem,6.2vw,2rem); font-weight:800; letter-spacing:-.025em; line-height:1.15; margin-top:10px; }
+  p { color:var(--mut); margin-top:12px; max-width:36ch; }
+  .actions { margin-top:26px; display:flex; flex-direction:column; align-items:center; gap:12px; }
+  button {
+    font:inherit; font-weight:700; font-size:.95rem; cursor:pointer; border:0; border-radius:999px;
+    min-height:48px; padding:0 30px; background:var(--blue); color:var(--btn-ink);
+    box-shadow:0 10px 24px rgba(29,91,255,.22); transition:background .15s, transform .1s;
   }
-  .logo { width: 56px; height: 56px; border-radius: 12px; margin-bottom: 18px; }
-  .badge {
-    display: inline-block; padding: 6px 14px; border-radius: 999px;
-    background: linear-gradient(90deg,#4f46e5,#06b6d4); color: #fff;
-    font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
-    margin-bottom: 16px;
-  }
-  h1 { font-size: 1.25rem; font-weight: 800; margin: 0 0 10px; }
-  p { color: #64748b; font-size: 0.92rem; line-height: 1.6; margin: 0 0 6px; }
-  .eta { font-size: 0.8rem; color: #94a3b8; margin-top: 18px; }
+  button:hover { background:var(--blue-h); } button:active { transform:scale(.98); } button:disabled { opacity:.6; cursor:default; }
+  .status { font-size:.84rem; color:var(--faint); min-height:1.2em; }
+  footer { width:100%; max-width:460px; padding-top:14px; border-top:1px solid var(--line); font-size:.8rem; color:var(--faint); display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  footer a { color:var(--mut); text-decoration:none; font-weight:600; }
+
+  @keyframes spin { to { transform:rotate(360deg); } }
+  @keyframes sway { 0%,100% { transform:rotate(-2.2deg); } 50% { transform:rotate(2.2deg); } }
+  @keyframes tw { 0%,100% { opacity:1; } 50% { opacity:.25; } }
+  @media (prefers-reduced-motion:reduce) { .gear,.gear2,.load,.tw { animation:none; } }
 </style>
 </head>
 <body>
-  <div class="card">
-    <img class="logo" src="/MINDSHIFT.jpg" alt="MindShift Books">
-    <div class="badge">Maintenance</div>
-    <h1>We'll be right back</h1>
-    <p>MindShift Books is temporarily down for scheduled maintenance.</p>
-    <p>Please check back shortly — your books, orders, and account are safe.</p>
-    <div class="eta">Thanks for your patience.</div>
-  </div>
+  <div class="brand"><img src="/MINDSHIFT.jpg" alt="">MindShift Books</div>
+
+  <main>
+    <svg class="art" viewBox="0 0 360 250" role="img" aria-label="A website being built with a crane">
+      <!-- ground -->
+      <path class="ln" d="M18 226H342"/>
+      <path class="ln" d="M40 236H120M170 236H250" opacity=".45"/>
+
+      <!-- monitor -->
+      <path class="soft" d="M126 202h38l6 20h-50z"/>
+      <rect class="soft" x="112" y="220" width="66" height="8" rx="3"/>
+      <rect class="soft" x="58" y="92" width="174" height="114" rx="10"/>
+      <rect class="paper" x="68" y="102" width="154" height="92" rx="5"/>
+      <path class="ln" d="M68 116h154"/>
+      <circle class="solid" cx="77" cy="109" r="2"/><circle class="solid" cx="85" cy="109" r="2"/><circle class="solid" cx="93" cy="109" r="2"/>
+      <rect class="mid" x="78" y="152" width="46" height="30" rx="4"/>
+      <path class="ln" d="M134 156h72M134 168h58M134 180h66"/>
+      <path class="ln" d="M78 128h56" stroke-width="3.4"/>
+
+      <!-- crane tower -->
+      <path class="ln" d="M286 226V54M312 226V54"/>
+      <path class="ln" d="M286 226l26-26M312 226l-26-26M286 200l26-26M312 200l-26-26M286 174l26-26M312 174l-26-26M286 148l26-26M312 148l-26-26M286 122l26-26M312 122l-26-26M286 96l26-26M312 96l-26-26" opacity=".7"/>
+      <rect class="soft" x="278" y="224" width="42" height="8" rx="3"/>
+      <!-- jib -->
+      <path class="soft" d="M142 40h196v12H142z"/>
+      <path class="ln" d="M150 52l14-12 14 12 14-12 14 12 14-12 14 12 14-12 14 12 14-12 14 12 14-12 14 12" opacity=".75"/>
+      <path class="ln" d="M299 40L299 22M299 22L150 40M299 22L338 40"/>
+      <rect class="mid" x="322" y="52" width="20" height="18" rx="3"/>
+      <rect class="soft" x="290" y="54" width="18" height="14" rx="3"/>
+      <circle class="paper" cx="299" cy="22" r="4"/>
+
+      <!-- swinging load: cable + picture frame -->
+      <g class="load">
+        <path class="ln" d="M190 52V84"/>
+        <path class="ln" d="M190 84l-18 14M190 84l18 14"/>
+        <rect class="paper" x="162" y="98" width="56" height="42" rx="5"/>
+        <path class="ln" d="M168 132l14-15 10 9 8-6 12 12"/>
+        <circle class="warn" cx="205" cy="110" r="4"/>
+      </g>
+
+      <!-- gears -->
+      <g class="gear"><circle class="ln" cx="40" cy="104" r="14" stroke-dasharray="6 5" stroke-width="7"/><circle class="soft" cx="40" cy="104" r="11"/><circle class="paper" cx="40" cy="104" r="4"/></g>
+      <g class="gear2"><circle class="ln" cx="66" cy="70" r="9" stroke-dasharray="4 4" stroke-width="5"/><circle class="soft" cx="66" cy="70" r="7"/><circle class="paper" cx="66" cy="70" r="2.5"/></g>
+
+      <!-- cone + plant -->
+      <path class="warn" d="M244 226l8-30 8 30z"/>
+      <path class="ln" d="M247 212h10M245 220h14" stroke="var(--il-line)"/>
+      <rect class="soft" x="234" y="224" width="36" height="5" rx="2"/>
+      <path class="ln" d="M28 226c0-12 2-22 8-30M36 226c2-10 8-18 16-22"/>
+      <path class="mid" d="M36 196c-8-2-12-8-12-14 8 0 12 6 12 14zM38 202c8-1 14-7 14-13-8-1-14 5-14 13z"/>
+
+      <!-- sparkles -->
+      <path class="tw ln" d="M20 52v10M15 57h10"/>
+      <path class="tw b ln" d="M338 108v8M334 112h8"/>
+    </svg>
+
+    <h1>We’re under maintenance</h1>
+    <p>We’ll be back soon. Your books, orders and account are safe.</p>
+
+    <div class="actions">
+      <button type="button" id="retry">Try again</button>
+      <span class="status" id="status" aria-live="polite">This page refreshes by itself when we’re back.</span>
+    </div>
+  </main>
+
+  <footer>
+    <span>Scheduled maintenance · Error 503</span>
+    <a href="mailto:contact@mindshiftbooks.shop">contact@mindshiftbooks.shop</a>
+  </footer>
+
+<script>
+(function () {
+  var btn = document.getElementById('retry'), status = document.getElementById('status');
+  // While maintenance is on the server answers 503; any other status means we're back.
+  function check(manual) {
+    if (manual) { btn.disabled = true; status.textContent = 'Checking…'; }
+    return fetch('/?_=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
+      .then(function (r) {
+        if (r.status !== 503) { status.textContent = 'We’re back. Reloading…'; location.reload(); return; }
+        if (manual) status.textContent = 'Still updating. Please try again soon.';
+      })
+      .catch(function () { if (manual) status.textContent = 'No connection. Check your network.'; })
+      .then(function () { if (manual) btn.disabled = false; });
+  }
+  btn.addEventListener('click', function () { check(true); });
+  setInterval(function () { if (!document.hidden) check(false); }, 60000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(false); });
+})();
+</script>
 </body>
 </html>
