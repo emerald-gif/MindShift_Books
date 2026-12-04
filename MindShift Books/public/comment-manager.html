@@ -343,6 +343,14 @@ const IN_LIMIT = 30;            // Firestore 'in' operator ceiling
 const BATCH_COMMENTS = 10;      // comments per write batch for bulk reply (3-4 writes each, well under the 500 cap)
 
 let me = null, myProfile = null, content = null;
+// Tell the server a bell notification was just created so it can push the recipient (server re-checks everything).
+function pingPush(nid){
+  try{
+    if(!me || !nid || typeof me.getIdToken !== 'function') return;
+    me.getIdToken().then(t => fetch('/api/push/notify', { method:'POST', keepalive:true,
+      headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + t }, body: JSON.stringify({ nid:String(nid) }) })).catch(() => {});
+  }catch(e){}
+}
 let pinnedId = null, pinnedSnapshot = null;   // single mode only
 let selectMode = false;
 let selected = new Set();
@@ -970,7 +978,7 @@ function applyLike(c, nowLiked){
             targetId: c.cId, targetTitle: notifTitleOf(c),
             commentId: c.id, targetType: c.cType,
             read: false, createdAt: serverTimestamp(), lastAt: serverTimestamp()
-          }).catch(() => {});
+          }).then(() => pingPush(`clike_${me.uid}_${c.id}`)).catch(() => {});
         }).catch(() => {});
       }
       return true;
@@ -1048,13 +1056,13 @@ function replyDoc(p, c, text){
 // (commentCount + creatorReplyCount together, same as single replies — Insights stays consistent).
 async function commitReplyGroup(p, group, tpl){
   const b = writeBatch(db);
-  const made = [], perContent = {};
+  const made = [], perContent = {}, nids = [];
   group.forEach(c => {
     const text = personalize(tpl, c);
     const ref = doc(collection(db, 'comments'));
     b.set(ref, replyDoc(p, c, text));
     b.update(doc(db, 'comments', c.id), { replyCount: increment(1) });
-    if (c.authorUid && c.authorUid !== me.uid) b.set(doc(collection(db, 'notifications')), replyNotif(p, c));
+    if (c.authorUid && c.authorUid !== me.uid) { const nref = doc(collection(db, 'notifications')); b.set(nref, replyNotif(p, c)); nids.push(nref.id); }
     const k = ckey(c.cType, c.cId); perContent[k] = (perContent[k] || 0) + 1;
     made.push({ c, id: ref.id, text });
   });
@@ -1063,6 +1071,7 @@ async function commitReplyGroup(p, group, tpl){
     b.set(doc(db, metaColOf(type), id), { commentCount: increment(perContent[k]), creatorReplyCount: increment(perContent[k]) }, { merge: true });
   });
   await b.commit();
+  nids.forEach(pingPush);
   return made;
 }
 window.sendBulkReply = async function(){
@@ -1233,7 +1242,7 @@ window.sendReply = async function(pid){
     updateDoc(mref, { commentCount: increment(1), creatorReplyCount: increment(1) })
       .catch(() => setDoc(mref, { commentCount: 1, creatorReplyCount: 1 }, { merge: true }).catch(() => {}));
     parent.replyCount = (parent.replyCount || 0) + 1;
-    if (parent.authorUid && parent.authorUid !== me.uid) addDoc(collection(db,'notifications'), replyNotif(p, parent)).catch(() => {});
+    if (parent.authorUid && parent.authorUid !== me.uid) addDoc(collection(db,'notifications'), replyNotif(p, parent)).then(r => pingPush(r.id)).catch(() => {});
     const nr = { id: ref.id, cType: parent.cType, cId: parent.cId, parentId: pid, authorUid: me.uid, authorName: p.name, authorPhoto: p.photo, authorUsername: p.username,
       text, likeCount: 0, replyCount: 0, hidden: false, liked: false, createdAt: Date.now(), createdAtParts: tsParts(null) };
     if (replies[pid]) { replies[pid].push(nr); openReplies.add(pid); }

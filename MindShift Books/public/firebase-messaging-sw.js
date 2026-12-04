@@ -18,11 +18,11 @@ const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage(payload => {
   const d = (payload && payload.data) || {};
-  if (d.type !== 'message') return;
+  if (!d.type) return;
   return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
     // Belt and braces: a visible MindShift tab already shows the in-app popup.
     if (list.some(c => c.visibilityState === 'visible')) return;
-    return self.registration.showNotification(d.title || 'New message', {
+    return self.registration.showNotification(d.title || 'MindShift Books', {
       body: d.body || '',
       icon: '/icon-192.png',             // always the MindShift Books logo, so people know it's from the platform
       badge: '/badge-96.png',          // small one-colour logo (Android status bar)

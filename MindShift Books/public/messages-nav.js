@@ -132,7 +132,11 @@ function attempt(){
   if(!install()) return;
   done = true;
   if(obs) obs.disconnect();
-  import('/push.js').catch(() => {});      // browser push: registers this browser if already allowed + shows the in-app popup
+  // browser push: registers this browser if already allowed + shows the in-app popup. If they haven't been asked yet, offer it
+  // once, a few seconds in (same prompt and same "Not Now" 7-day pause as the Messages page — see push.js maybePrompt).
+  import('/push.js').then(m => {
+    setTimeout(() => { try { if (document.visibilityState === 'visible' && m && m.msbPush) m.msbPush.maybePrompt(); } catch (e) {} }, 5000);
+  }).catch(() => {});
   // warm the Messages page so tapping it opens from cache
   (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => {
     try{ const l = document.createElement('link'); l.rel = 'prefetch'; l.href = '/messages'; l.as = 'document'; document.head.appendChild(l); }catch(e){}

@@ -126,6 +126,11 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 .switch[aria-checked="true"]::after{transform:translateX(18px)}
 .switch:disabled{opacity:.55;cursor:default}
 .notif-hint{font-size:12.5px;color:var(--mute);line-height:1.55;padding:12px 6px 0}
+.notif-sec{font-size:11.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--mute);padding:18px 6px 8px}
+.notif-sec:first-child{padding-top:4px}
+.push-state{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;font-size:12.5px;color:var(--sub);line-height:1.5}
+.push-state button{border:none;background:var(--p);color:#fff;font-weight:800;font-size:12.5px;padding:8px 14px;border-radius:99px;cursor:pointer;flex-shrink:0}
+.settings-card.dim{opacity:.5;pointer-events:none}
 
 /* ── PORTED FROM account.html: Order History / My Details inline sub-views ── */
 .settings-subview{padding:16px 0 24px}
@@ -377,6 +382,20 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 <!-- NOTIFICATIONS (inline sub-view — email preferences, PATCH /api/account/email-prefs) -->
 <div id="settingsNotifications" class="settings-subview" style="display:none">
   <div style="padding:0 16px">
+    <div class="notif-sec">Push notifications</div>
+    <div class="settings-card">
+      <div class="settings-row">
+        <div class="row-text">
+          <div class="row-label">Push notifications</div>
+          <div class="row-value" style="white-space:normal">Master switch for everything below</div>
+        </div>
+        <button type="button" class="switch" id="pushAllSwitch" role="switch" aria-checked="true" aria-label="Push notifications" disabled></button>
+      </div>
+      <div class="push-state" id="pushState" style="display:none"></div>
+    </div>
+    <div id="pushGroups"></div>
+    <div class="notif-hint">Notices about removed content are always sent. Push works per browser or device.</div>
+    <div class="notif-sec">Email</div>
     <div class="settings-card">
       <div class="settings-row">
         <div class="row-icon email">
@@ -538,8 +557,84 @@ window.showSettingsView = function(view){
   history.replaceState(null, '', view==='main' ? '/settings' : `/settings#${view}`);
   if(view==='orders')  loadOrders();
   if(view==='details') loadDetails();
-  if(view==='notifications') loadNotifPrefs();
+  if(view==='notifications'){ loadNotifPrefs(); loadPushPrefs(); }
 };
+
+
+/* ── PUSH PREFERENCES (GET/PUT /api/push/prefs) ── */
+const PUSH_GROUPS = [
+  { title:'Messages', rows:[
+    ['messages','Direct messages','Messages from people you follow or chat with'],
+    ['requests','Message requests','First messages from people you don’t follow'] ] },
+  { title:'Activity on my content', rows:[
+    ['likes','Likes','Likes on your posts, articles & comments'],
+    ['comments','Comments & replies','Comments on your content and replies to yours'],
+    ['mentions','Mentions','When someone @mentions you'],
+    ['reposts','Reposts','When someone reposts your content'],
+    ['follows','New followers','When someone follows you'] ] },
+  { title:'My content & creator', rows:[
+    ['content','Article reviews','Your article is approved or needs changes'],
+    ['rewards','Badges & vouchers','Creator badge and voucher rewards'] ] }
+];
+let pushPrefs = null, pushPrefsLoaded = false;
+async function pushApi(method, body){
+  await authReady;
+  if(!currentUser) throw new Error('Not signed in');
+  const token = await currentUser.getIdToken();
+  const res = await fetch('/api/push/prefs', { method, headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body: body ? JSON.stringify(body) : undefined });
+  if(!res.ok) throw new Error();
+  return res.json();
+}
+function renderPushGroups(){
+  const box = document.getElementById('pushGroups');
+  box.className = pushPrefs.all ? '' : 'dim';
+  box.innerHTML = PUSH_GROUPS.map(g => `<div class="notif-sec">${g.title}</div><div class="settings-card">` +
+    g.rows.map(([k,label,sub]) => `<div class="settings-row"><div class="row-text"><div class="row-label">${label}</div>` +
+      `<div class="row-value" style="white-space:normal">${sub}</div></div>` +
+      `<button type="button" class="switch" data-pcat="${k}" role="switch" aria-checked="${pushPrefs.cats[k] !== false}" aria-label="${label}"></button></div>`).join('') +
+    `</div>`).join('');
+  const all = document.getElementById('pushAllSwitch');
+  all.setAttribute('aria-checked', String(pushPrefs.all)); all.disabled = false;
+}
+async function renderPushState(){
+  const el = document.getElementById('pushState');
+  try{
+    const push = (await import('/push.js')).msbPush; const st = await push.state();
+    if(st === 'unsupported' || st === 'off'){ el.style.display = 'none'; return; }
+    if(st === 'granted' && push.isOn()){ el.style.display = 'none'; return; }
+    el.style.display = '';
+    el.innerHTML = st === 'denied'
+      ? `<span>Notifications are blocked in this browser.</span><button type="button" id="pushFix">How to allow</button>`
+      : `<span>Push isn’t turned on for this browser yet.</span><button type="button" id="pushFix">Turn on</button>`;
+    document.getElementById('pushFix').onclick = async () => {
+      if(st === 'denied'){ push.showHelp(); return; }
+      const r = await push.enable();
+      if(r === 'denied') push.showHelp(); else renderPushState();
+    };
+  }catch(e){ el.style.display = 'none'; }
+}
+async function loadPushPrefs(){
+  renderPushState();
+  if(pushPrefsLoaded) return;
+  try{ const d = await pushApi('GET'); pushPrefs = { all:d.all !== false, cats:d.cats || {} }; pushPrefsLoaded = true; renderPushGroups(); }
+  catch(e){ showToast('Could not load push settings.'); }
+}
+async function savePush(sw, patch, apply){
+  const was = sw.getAttribute('aria-checked') === 'true';
+  apply(!was); sw.setAttribute('aria-checked', String(!was)); sw.disabled = true;
+  try{ await pushApi('PUT', patch(!was)); }
+  catch(e){ apply(was); sw.setAttribute('aria-checked', String(was)); showToast('Could not save. Please try again.'); }
+  finally{ sw.disabled = false; }
+}
+document.getElementById('pushAllSwitch').addEventListener('click', e => {
+  if(!pushPrefs) return;
+  savePush(e.currentTarget, v => ({ all:v }), v => { pushPrefs.all = v; document.getElementById('pushGroups').className = v ? '' : 'dim'; });
+});
+document.getElementById('pushGroups').addEventListener('click', e => {
+  const sw = e.target.closest('[data-pcat]'); if(!sw || !pushPrefs) return;
+  const k = sw.dataset.pcat;
+  savePush(sw, v => ({ cats:{ [k]:v } }), v => { pushPrefs.cats[k] = v; });
+});
 
 /* ── NOTIFICATION PREFERENCES ── */
 let notifPrefsLoaded = false;

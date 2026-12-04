@@ -367,6 +367,20 @@ import { retryRead } from '/resilient.js';
 // article the comment lives on, commentId the comment, parentType 'post'|'article' tells the tap where to go).
 // skipUids: people already getting a more specific notification for the same action (e.g. the author of the
 // comment being replied to gets "replied to your comment") so nobody is notified twice.
+// Tell the server a bell notification was just created so it can push the recipient (see server/push.js).
+// Fire-and-forget: the server re-reads the notification, checks the recipient's switches, and trusts nothing from here.
+export function msbPingPush(user, nid) {
+  try {
+    if (!user || !nid || typeof user.getIdToken !== 'function') return;
+    user.getIdToken().then(t => fetch('/api/push/notify', {
+      method: 'POST', keepalive: true,
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t },
+      body: JSON.stringify({ nid: String(nid) })
+    })).catch(() => {});
+  } catch (e) {}
+}
+try { window.msbPingPush = msbPingPush; } catch (e) {}
+
 export async function sendMentionNotifications({ db, fs, currentUser, profile, mentions, targetId, targetType, snippet, commentId, parentType, skipUids }) {
   const { doc, getDoc, setDoc, serverTimestamp } = fs;
   if (!currentUser || !targetId || !Array.isArray(mentions) || !mentions.length) return;
@@ -387,6 +401,7 @@ export async function sendMentionNotifications({ db, fs, currentUser, profile, m
         ...(targetType === 'comment' ? { commentId: commentId || null, parentType: parentType === 'article' ? 'article' : 'post' } : {}),
         read: false, createdAt: serverTimestamp(), lastAt: serverTimestamp()
       });
+      msbPingPush(currentUser, id);
     } catch (e) { console.warn('mention notification failed for', m.uid, e && e.code); }
   }));
 }
@@ -428,10 +443,13 @@ export function initNotificationUI({ db, getCurrentUser, getMyProfile, fs }) {
   // a dot they already dismissed.
   async function upsertGrouped(bucketId, info) {
     const ref = doc(db, 'notifications', bucketId);
+    let created = false, changed = false;
     try {
       await runTransaction(db, async (tx) => {
+        created = false; changed = false;
         const snap = await tx.get(ref);
         if (!snap.exists()) {
+          created = true;
           tx.set(ref, {
             recipientUid: info.recipientUid, type: info.type,
             targetId: info.targetId || null, targetTitle: info.targetTitle || '', targetType: info.targetType || 'post',
@@ -445,6 +463,7 @@ export function initNotificationUI({ db, getCurrentUser, getMyProfile, fs }) {
         const data = snap.data();
         const actorUids = Array.isArray(data.actorUids) ? data.actorUids : (data.actorUid ? [data.actorUid] : []);
         if (actorUids.includes(info.actorUid)) return; // already counted this person in this window
+        changed = true;
         tx.update(ref, {
           actorUids: [...actorUids, info.actorUid].slice(-5),
           actorNames: [...(data.actorNames || [data.actorName]).filter(Boolean), info.actorName].slice(-5),
@@ -454,6 +473,9 @@ export function initNotificationUI({ db, getCurrentUser, getMyProfile, fs }) {
           read: false, lastAt: serverTimestamp()
         });
       });
+      // New bucket → always ping. Another person joining an existing bucket → ping only for follows and reposts (each
+      // person gets their own push); extra likes in the same window stay silent: one buzz per window.
+      if (created || (changed && (info.type === 'follow' || info.type === 'repost' || info.type === 'repost_quote'))) msbPingPush(getCurrentUser(), bucketId);
     } catch (e) {}
   }
 
@@ -860,10 +882,11 @@ export function initNotificationUI({ db, getCurrentUser, getMyProfile, fs }) {
         const existing = await getDoc(doc(db, 'notifications', dedupId));
         if (existing.exists()) return;
         await setDoc(doc(db, 'notifications', dedupId), payload);
+        msbPingPush(currentUser, dedupId);
       } catch (e) {}
       return;
     }
-    try { await addDoc(collection(db, 'notifications'), payload); } catch (e) {}
+    try { const r = await addDoc(collection(db, 'notifications'), payload); msbPingPush(currentUser, r.id); } catch (e) {}
   }
 
   // Covers both repost kinds — the recipient is always whoever's content
