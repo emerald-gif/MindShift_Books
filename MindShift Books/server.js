@@ -51,7 +51,7 @@ app.use((req, res, next) => {
   if (p === '/admin' || p.startsWith('/admin/')) return next();      // dashboard, login, logout
   if (p.startsWith('/api/admin')) return next();                     // dashboard's own API calls
   if (/\.(css|js|mjs|jpg|jpeg|png|gif|svg|webp|ico|woff2?|ttf)$/i.test(p)) return next(); // static assets, no Firebase cost
-  res.status(503).set('Retry-After', '3600').sendFile(path.join(__dirname, 'public', 'maintenance.html'));
+  res.status(503).set({ 'Retry-After': '3600', 'Cache-Control': 'no-store' }).sendFile(path.join(__dirname, 'public', 'maintenance.html'));
 });
 
 // ── Security headers (helmet) ──────────────────────────────────────────────
