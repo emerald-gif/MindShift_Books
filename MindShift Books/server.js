@@ -156,7 +156,16 @@ app.use(require('./server/counts'));
 
 // Browser push notifications (messages first). Mounted BEFORE the shared /api/ limiter for the same reason as counts:
 // every sent message pings /api/push/message, so it needs its own allowance (see server/push.js).
-app.use(require('./server/push'));
+const pushRouter = require('./server/push');
+app.use(pushRouter);
+
+// Write a bell notification AND push it (respecting the person's push switches). The push never blocks or fails the write.
+async function addNotif(obj) {
+  const ref = await db.collection('notifications').add(obj);
+  pushRouter.pushNotif(ref.id, obj);
+  return ref;
+}
+
 // The push service worker must always be fetched fresh, or a fix to it would never reach people who already have it.
 app.get('/firebase-messaging-sw.js', (req, res) => {
   res.set('Cache-Control', 'no-cache');
@@ -2853,14 +2862,14 @@ app.post('/api/rewards/claim-profile-voucher', requireUser, async (req, res) => 
     // claim itself, the voucher/badge are already saved above.
     const now = admin.firestore.Timestamp.now();
     await Promise.all([
-      db.collection('notifications').add({
+      addNotif({
         recipientUid: uid, type: 'creator_badge_earned',
         actorUid: 'official', actorName: 'MindShift Books', actorPhoto: `${PUBLIC_SITE_URL}/fcbadge.jpg`, actorUsername: 'official',
         title: 'You earned the Creator badge! 🏅',
         message: 'It\'s live on your profile now — hit your weekly goal to keep it glowing.',
         read: false, createdAt: now, lastAt: now
       }).catch(() => {}),
-      db.collection('notifications').add({
+      addNotif({
         recipientUid: uid, type: 'ebook_voucher_earned',
         actorUid: 'official', actorName: 'MindShift Books', actorPhoto: '', actorUsername: 'official',
         title: `Your ${nairaFmt(PROFILE_VOUCHER_AMOUNT)} voucher is ready`,
@@ -5654,7 +5663,7 @@ app.delete('/api/admin/content/:type/:id', async (req, res) => {
     await ref.delete();
 
     if (s.authorUid) {
-      await db.collection('notifications').add({
+      await addNotif({
         recipientUid: s.authorUid,
         type: type === 'articles' ? 'article_removed' : 'post_removed',
         actorUid: 'official',
