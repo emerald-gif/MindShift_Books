@@ -25,7 +25,7 @@ messaging.onBackgroundMessage(payload => {
     return self.registration.showNotification(d.title || 'New message', {
       body: d.body || '',
       icon: d.icon || '/MINDSHIFT.jpg',
-      badge: '/MINDSHIFT.jpg',
+      badge: '/badge-96.png',          // small one-colour logo (Android status bar)
       tag: d.tag || 'msb-message',          // one notification per chat: a newer message replaces the older one
       renotify: true,
       data: { url: d.url || '/messages' }
