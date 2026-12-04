@@ -154,6 +154,16 @@ const payLimiter = rateLimit({
 // higher limit (see server/counts.js): the feed calls it a few times per open and phones on one network share an address.
 app.use(require('./server/counts'));
 
+// Browser push notifications (messages first). Mounted BEFORE the shared /api/ limiter for the same reason as counts:
+// every sent message pings /api/push/message, so it needs its own allowance (see server/push.js).
+app.use(require('./server/push'));
+// The push service worker must always be fetched fresh, or a fix to it would never reach people who already have it.
+app.get('/firebase-messaging-sw.js', (req, res) => {
+  res.set('Cache-Control', 'no-cache');
+  res.set('Content-Type', 'application/javascript; charset=utf-8');
+  res.sendFile(require('path').join(__dirname, 'public', 'firebase-messaging-sw.js'));
+});
+
 // General API limit (catches everything else)
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
