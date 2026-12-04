@@ -430,6 +430,12 @@ const PUBLIC_PDF_URL = process.env.PUBLIC_PDF_URL || null;
 // the routes that use them.
 const BREVO_TEMPLATE_ID = Number(process.env.BREVO_TEMPLATE_ID || 1); // order receipt / delivery email
 const BREVO_DIGEST_TEMPLATE_ID = Number(process.env.BREVO_DIGEST_TEMPLATE_ID || 9); // twice-daily activity digest
+// SUSPENDED (Dec 2026): both template-#9 senders — the 12 PM / 7 PM activity digest AND the Mon/Wed/Fri 3 PM + 5 PM
+// reward nudges — stay completely off unless DIGEST_EMAILS_ENABLED=1 is set on Render. While off, neither job is even
+// scheduled: no startup run, no hourly timer, so they make ZERO Firestore reads in the background. To bring them back,
+// set DIGEST_EMAILS_ENABLED=1 and redeploy (no code change needed). The admin "send a test email" button still works.
+const DIGEST_EMAILS_ENABLED = process.env.DIGEST_EMAILS_ENABLED === '1';
+if (!DIGEST_EMAILS_ENABLED) console.log('[digest] activity-digest + reward-nudge emails are SUSPENDED (set DIGEST_EMAILS_ENABLED=1 to resume)');
 const BREVO_WELCOME_TEMPLATE_ID = Number(process.env.BREVO_WELCOME_TEMPLATE_ID || 2); // new-account welcome email
 const BREVO_CUSTOMER_DISCOUNT_TEMPLATE_ID = 7; // fixed-content "books are discounted right now" announcement to every registered customer — content lives entirely in Brevo template #7, this just triggers the send
 const BREVO_CREATOR_OUTREACH_TEMPLATE_ID = 8; // one template covers every creator-outreach stage (initial ask + 2 follow-ups) — same "one template, which blocks render depends on which params are sent" pattern as templates 5-7. Build the template with conditional blocks keyed on isInitial / isFollowUp1 / isFollowUp2.
@@ -1694,7 +1700,7 @@ async function maybeRunProfileDigest() {
   }
 }
 
-if (db) {
+if (db && DIGEST_EMAILS_ENABLED) {
   maybeRunProfileDigest();
   setInterval(maybeRunProfileDigest, 60 * 60 * 1000);
 }
@@ -1861,7 +1867,7 @@ async function maybeRunRewardNudges() {
   }
 }
 
-if (db) {
+if (db && DIGEST_EMAILS_ENABLED) {
   maybeRunRewardNudges();
   setInterval(maybeRunRewardNudges, 60 * 60 * 1000);
 }
