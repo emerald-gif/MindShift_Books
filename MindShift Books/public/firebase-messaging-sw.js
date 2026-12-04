@@ -24,7 +24,7 @@ messaging.onBackgroundMessage(payload => {
     if (list.some(c => c.visibilityState === 'visible')) return;
     return self.registration.showNotification(d.title || 'New message', {
       body: d.body || '',
-      icon: d.icon || '/MINDSHIFT.jpg',
+      icon: '/icon-192.png',             // always the MindShift Books logo, so people know it's from the platform
       badge: '/badge-96.png',          // small one-colour logo (Android status bar)
       tag: d.tag || 'msb-message',          // one notification per chat: a newer message replaces the older one
       renotify: true,
