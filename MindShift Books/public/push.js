@@ -209,10 +209,34 @@ else (function () {
     o.querySelector('.msbo-go').onclick = close;
   }
 
+  /* iPhone/iPad in a normal browser tab: websites can't send push there until they're added to the Home Screen,
+     so instead of the permission overlay we show the steps (same look, different content). */
+  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isStandalone = () => navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  const IOS_KEY = 'msb_push_ios_later_v1';
+
+  function showIosSteps() {
+    if (overlayShown) return; overlayShown = true;
+    const { o, close } = overlay('<h2>Get message notifications</h2><p>On iPhone, notifications work once MindShift Books is on your Home Screen. It takes about 10 seconds:</p>' +
+      '<ol><li>Open this page in <b>Safari</b> (if you’re in another browser).</li><li>Tap the <b>Share</b> button, then <b>Add to Home Screen</b>.</li><li>Open <b>MindShift Books</b> from your Home Screen, go to <b>Messages</b> and tap <b>Enable Notifications</b>.</li></ol>' +
+      '<button class="msbo-go">Got it</button><button class="msbo-no">Not Now</button>');
+    const later = () => { try { localStorage.setItem(IOS_KEY, String(Date.now())); } catch (e) {} close(); };
+    o.querySelector('.msbo-go').onclick = later;
+    o.querySelector('.msbo-no').onclick = later;
+  }
+
   /* Messages page: ask once, nicely, when it makes sense */
   async function maybePrompt() {
     try {
-      if (await state() !== 'default') return false;
+      const st = await state();
+      if (st === 'unsupported') {
+        if (!isIos || isStandalone() || !user()) return false;                    // not an iPhone tab (or an old iOS that can't do push at all)
+        const cfg = await config(); if (!cfg.enabled) return false;
+        const l = Number(localStorage.getItem(IOS_KEY) || 0);
+        if (l && Date.now() - l < LATER_MS) return false;
+        showIosSteps(); return true;
+      }
+      if (st !== 'default') return false;
       const later = Number(localStorage.getItem(LATER_KEY) || 0);
       if (later && Date.now() - later < LATER_MS) return false;
       if (!user()) return false;
@@ -220,7 +244,7 @@ else (function () {
     } catch (e) { return false; }
   }
 
-  window.msbPush = { state, enable, disable, isOn, register, unregister, notifyMessage, maybePrompt, showEnableOverlay, showHelp };
+  window.msbPush = { state, enable, disable, isOn, register, unregister, notifyMessage, maybePrompt, showEnableOverlay, showHelp, showIosSteps };
 
   // already allowed? register quietly on any page and start listening
   const a = app();
