@@ -5062,7 +5062,19 @@ onAuthStateChanged(auth, async user => {
   else showList();
   if($('listView').classList.contains('on')) startInbox();             // e.g. they tapped back before we finished loading
   // browser push: registers this browser if already allowed; on the list view (not when opened from a notification/chat link) offers it once
-  import('/push.js').then(m => { if(!withUid) setTimeout(() => { if(me && $('listView').classList.contains('on')) m.msbPush.maybePrompt(); }, 1200); }).catch(() => {});
+  // The first-time tour comes first: wait until it has finished (or never starts) before asking, so the two never overlap.
+  import('/push.js').then(m => {
+    if(withUid) return;
+    let tries = 0;
+    const wait = setInterval(() => {
+      if(++tries > 60 || !me){ clearInterval(wait); return; }
+      if(TOUR || !$('listView').classList.contains('on') || chat) return;          // tour showing, or not on the list → keep waiting
+      if(!tourSeen('inbox') && tries < 12) return;                                    // the tour is about to start (it starts ~1s after the inbox loads)
+      clearInterval(wait);
+      if(!$('mo').hidden || !$('ms').hidden || !$('sheet').hidden) return;            // some other drawer is open → skip this visit
+      m.msbPush.maybePrompt();
+    }, 800);
+  }).catch(() => {});
 });
 </script>
 <script>
