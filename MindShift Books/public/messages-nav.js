@@ -14,6 +14,8 @@ import { isNewActive, makeNewPill } from '/new-badge.js';
 const CHAT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>';
 
 let unread = 0, row = null, badge = null, dot = null;
+// a push arrived while this page is open (push.js) → bump the badge without any Firestore read
+window.addEventListener('msb-push-message', () => { unread++; paint(); });
 
 function paint(){
   if(badge){ badge.textContent = unread > 99 ? '99+' : String(unread); badge.style.display = unread > 0 ? 'inline-flex' : 'none'; }
@@ -130,6 +132,7 @@ function attempt(){
   if(!install()) return;
   done = true;
   if(obs) obs.disconnect();
+  import('/push.js').catch(() => {});      // browser push: registers this browser if already allowed + shows the in-app popup
   // warm the Messages page so tapping it opens from cache
   (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => {
     try{ const l = document.createElement('link'); l.rel = 'prefetch'; l.href = '/messages'; l.as = 'document'; document.head.appendChild(l); }catch(e){}

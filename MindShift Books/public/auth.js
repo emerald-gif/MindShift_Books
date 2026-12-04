@@ -512,6 +512,8 @@
     } catch (e) {
       // non-fatal — still sign out locally even if the relay cookie couldn't be reached
     }
+    // stop browser push for this account on this browser (so the next person here doesn't get it); never holds sign-out up
+    try { if (window.msbPush && window.msbPush.unregister) await Promise.race([window.msbPush.unregister(), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
     return auth.signOut();
   }
 

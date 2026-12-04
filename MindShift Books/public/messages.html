@@ -1115,6 +1115,10 @@ let filter = 'all';            // inbox tab: 'all' | 'unread' (filtering is done
 /* ───────── helpers ───────── */
 function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('on'),2600); }
 function convId(a,b){ return [a,b].sort().join('_'); }
+// browser push: tell the server a message was just sent so it can notify the other person (see /push.js — safe if it isn't loaded)
+function notifyPush(c, id){ try{ if(window.msbPush) window.msbPush.notifyMessage(c.cid, id); }catch(e){} }
+// which chat is on screen right now (push.js skips the in-app popup for a message from this person)
+window.msbOpenChatWith = () => (chat && !document.hidden && $('chatView') && $('chatView').classList.contains('on')) ? chat.other.uid : null;
 function initials(n){ return (String(n||'?').trim()[0]||'?').toUpperCase(); }
 function avatarHtml(name, photo){
   return photo ? `<img src="${esc(photo)}" alt="" onerror="this.remove()">` + esc(initials(name)) : esc(initials(name));
@@ -2198,6 +2202,7 @@ async function send(retryItem){
       { otherUid:me.uid, name:me.name, photo:me.photo || '', lastText:last, lastAt:serverTimestamp(), lastSender:me.uid, unread:increment(1) }, { merge:true });
     await batch.commit();
     c.ack.add(temp.id);                                // server has it → "Delivered"
+    notifyPush(c, temp.id);
     bumpStreak(c);
     if(chat === c) renderMsgs(false);
   }catch(e){
@@ -2684,6 +2689,7 @@ async function sendVoice(info, retryItem){
     batch.set(doc(db,'inbox',c.other.uid,'threads',me.uid),
       { otherUid:me.uid, name:me.name, photo:me.photo || '', lastText:last, lastAt:serverTimestamp(), lastSender:me.uid, unread:increment(1) }, { merge:true });
     await batch.commit();
+    notifyPush(c, temp.id);
     temp.blob = null;                                 // the upload is safe in Cloudinary: let go of the recording
     c.ack.add(temp.id);
     bumpStreak(c);
@@ -2975,6 +2981,7 @@ async function runMedia(c, temp){
         await b2.commit();
       } else throw err;
     }
+    notifyPush(c, temp.id);
     temp.blob = null; temp.file = null;                    // safely in Cloudinary: let go of the big file
     c.ack.add(temp.id);
     bumpStreak(c);
@@ -5054,6 +5061,8 @@ onAuthStateChanged(auth, async user => {
   else if(new URLSearchParams(location.search).get('requests')){ history.replaceState({ req:true }, '', '/messages?requests=1'); startInbox(); showRequests(false); }
   else showList();
   if($('listView').classList.contains('on')) startInbox();             // e.g. they tapped back before we finished loading
+  // browser push: registers this browser if already allowed; on the list view (not when opened from a notification/chat link) offers it once
+  import('/push.js').then(m => { if(!withUid) setTimeout(() => { if(me && $('listView').classList.contains('on')) m.msbPush.maybePrompt(); }, 1200); }).catch(() => {});
 });
 </script>
 <script>

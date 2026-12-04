@@ -92,6 +92,16 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
     </div>
   </div>
 
+  <div class="card" id="pushCard" style="display:none">
+    <div class="item">
+      <div class="txt">
+        <div class="name">Browser notifications</div>
+        <div class="desc" id="pushDesc">Get a notification when someone messages you, even when you’re not on MindShift Books. This works per browser and per device.</div>
+      </div>
+      <button class="btn" id="pushBtn" style="margin:0;padding:10px 18px;font-size:13.5px;flex-shrink:0"></button>
+    </div>
+  </div>
+
   <p class="note">These settings apply to your direct messages. Messages from people you follow arrive in your inbox, and messages from people you don’t follow arrive as message requests.</p>
 </div>
 
@@ -187,7 +197,20 @@ onAuthStateChanged(getAuth(app), async user => {
     paint(); cacheSave();
   }catch(e){}
   flush();
+  paintPush();
 });
+
+/* browser notifications row — hidden where the browser can't do push or the server switch is off */
+async function paintPush(){
+  try{
+    const m = await import('/push.js'); const push = m.msbPush, st = await push.state(), b = $('pushBtn');
+    if(st === 'unsupported' || st === 'off'){ $('pushCard').style.display = 'none'; return; }
+    $('pushCard').style.display = '';
+    if(st === 'granted'){ b.textContent = 'On'; b.disabled = true; b.style.opacity = '.55'; $('pushDesc').textContent = 'Notifications are on for this browser. You’ll be notified of new messages even when you’re away from MindShift Books.'; push.register(); }
+    else if(st === 'denied'){ b.textContent = 'How to turn on'; b.disabled = false; b.style.opacity = ''; b.onclick = () => push.showHelp(); }
+    else { b.textContent = 'Turn on'; b.disabled = false; b.style.opacity = ''; b.onclick = async () => { const r = await push.enable(); if(r === 'granted') toast('Notifications are on'); paintPush(); }; }
+  }catch(e){}
+}
 </script>
 </body>
 </html>

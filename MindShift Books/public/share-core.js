@@ -141,6 +141,7 @@ export async function sendCard(card, people, note){
     b.set(doc(db, 'inbox', user.uid, 'threads', p.uid), { otherUid:p.uid, name:p.name || '', photo:p.photo || '', lastText:text, lastAt:serverTimestamp(), lastSender:user.uid, unread:0, accepted:true }, { merge:true });
     b.set(doc(db, 'inbox', p.uid, 'threads', user.uid), { otherUid:user.uid, name:me.name, photo:me.photo, lastText:text, lastAt:serverTimestamp(), lastSender:user.uid, unread:increment(1) }, { merge:true });
     await b.commit();
+    import('/push.js').then(m => m.msbPush.notifyMessage(cidOf(user.uid, p.uid), ref.id)).catch(() => {});
     return p;
   }));
   const ok = results.filter(r => r.status === 'fulfilled').length;
