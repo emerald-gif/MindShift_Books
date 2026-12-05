@@ -514,6 +514,7 @@
     }
     // stop browser push for this account on this browser (so the next person here doesn't get it); never holds sign-out up
     try { if (window.msbPush && window.msbPush.unregister) await Promise.race([window.msbPush.unregister(), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
+    try { localStorage.setItem('msb_last_signed_in', '0'); } catch (e) {}   // so '/' shows the landing page after logout instead of bouncing to /home
     return auth.signOut();
   }
 

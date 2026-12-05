@@ -3,6 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+// Already signed in on this browser? Go straight to /home before the landing page paints (no flash).
+// The flag is kept up to date by auth.js; the real auth check below still corrects it if it's ever wrong.
+try{if(localStorage.getItem('msb_last_signed_in')==='1'){document.documentElement.className='pending';location.replace('/home');}}catch(e){}
+</script>
 <title>MindShift Books — Read, write, shop, connect & earn</title>
 <meta name="description" content="Articles on mindset, money and purpose, free eBooks, a bookstore, and a community for readers and writers. Join MindShift Books free.">
 <link rel="canonical" href="https://mindshiftbooks.shop/">
@@ -161,7 +166,9 @@ radial-gradient(circle at 80% 62%,rgba(160,200,255,.4),transparent 34%)}
 <script src="/auth.js"></script>
 <script>
 // Signed-in visitors go straight to their feed at /home; the page stays hidden briefly while we check.
-(function(){var show=function(){document.documentElement.classList.remove('pending')};setTimeout(show,2500);window.addEventListener('pageshow',show);
+(function(){var was=false;try{was=localStorage.getItem('msb_last_signed_in')==='1'}catch(e){}
+var show=function(){document.documentElement.classList.remove('pending')};
+if(!was){setTimeout(show,2500);window.addEventListener('pageshow',show)}else{setTimeout(function(){if(!window.MSBAuth||!MSBAuth.getUser||!MSBAuth.getUser())show()},6000);window.addEventListener('pageshow',function(e){if(e.persisted)location.replace('/home')})}
 try{if(window.MSBAuth&&MSBAuth.onAuthReady)MSBAuth.onAuthReady(function(u){if(u)location.replace('/home');else show()});else show()}catch(e){show()}})();
 </script>
 <script>
