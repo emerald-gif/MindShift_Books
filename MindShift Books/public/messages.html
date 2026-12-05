@@ -876,12 +876,25 @@ button.rx-row:active{background:var(--c-surface,#f4f5f7)}
 .onv-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
 .onv-stage img,.onv-stage video{max-width:100%;max-height:100%;object-fit:contain;-webkit-touch-callout:none;pointer-events:auto}
 .onv-note{padding:10px 16px calc(14px + env(safe-area-inset-bottom));text-align:center;font-size:12.5px;opacity:.7}
-.onv-aud{display:flex;align-items:center;gap:14px;width:min(420px,88vw)}
-.onv-play{width:64px;height:64px;border-radius:50%;background:var(--g);flex:none;position:relative}
-.onv-play::before{content:"";position:absolute;left:25px;top:19px;border-left:19px solid #fff;border-top:13px solid transparent;border-bottom:13px solid transparent}
-.onv-play.on::before{left:22px;top:20px;width:6px;height:24px;border:0;background:#fff;box-shadow:13px 0 0 #fff}
-.onv-bar{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden}
-.onv-bar i{display:block;height:100%;width:0;background:#fff}
+.onv.compact{background:rgba(0,0,0,.74);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.onv.compact .onv-title{display:none}
+.onv-card{width:min(340px,88vw);background:#17191f;border:1px solid rgba(255,255,255,.09);border-radius:22px;padding:16px 16px 14px;box-shadow:0 24px 64px rgba(0,0,0,.55)}
+.onv-ch{display:flex;align-items:center;gap:9px;margin-bottom:14px}
+.onv-ch svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.onv-ch b{font-size:15px;font-weight:700}
+.onv-ch i{margin-left:auto;font-style:normal;font-size:12px;opacity:.6}
+.onv-main{display:flex;align-items:center;gap:12px}
+.onv-play{width:52px;height:52px;border-radius:50%;background:var(--g);flex:none;position:relative}
+.onv-play::before{content:"";position:absolute;left:21px;top:15px;border-left:16px solid #fff;border-top:11px solid transparent;border-bottom:11px solid transparent}
+.onv-play.on::before{left:18px;top:16px;width:5px;height:20px;border:0;background:#fff;box-shadow:11px 0 0 #fff}
+.onv-wv{position:relative;flex:1;min-width:0;height:46px;--p:0%;touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.onv-bars{position:absolute;inset:0;display:flex;align-items:center;gap:2px}
+.onv-bars i{flex:1;min-width:2px;border-radius:2px;background:rgba(255,255,255,.28)}
+.onv-bars.on{clip-path:inset(0 calc(100% - var(--p)) 0 0)}
+.onv-bars.on i{background:#fff}
+.onv-knob{position:absolute;top:50%;left:var(--p);width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.5);transition:transform .12s}
+.onv-wv.drag .onv-knob{transform:scale(1.35)}
+.onv-tm{display:flex;justify-content:space-between;margin:8px 0 0 64px;font-size:12px;opacity:.7;font-variant-numeric:tabular-nums}
 </style>
 <link rel="stylesheet" href="/theme.css?v=1">
 <link rel="stylesheet" href="/shell.css?v=1" media="(min-width:720px)">
@@ -1339,9 +1352,10 @@ const PV_ICONS = {
   '📷':'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.2"/>',
   '🎥':'<rect x="2" y="6" width="13" height="12" rx="3"/><path d="m15 10 6-3.2v10.4L15 14"/>',
   '🔗':'<path d="M10 13a5 5 0 007.5.5l3-3a5 5 0 00-7-7l-1.7 1.7M14 11a5 5 0 00-7.5-.5l-3 3a5 5 0 007 7l1.7-1.7"/>',
+  '①':'<circle cx="12" cy="12" r="9.2" stroke-dasharray="3.2 2.8"/><path d="M10.3 9.6l1.9-1.3v7.4"/>',
   '🎤':'<rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5"/>'
 };
-const pvIcons = h => String(h).replace(/^(📷|🎥|🎤|🔗)\uFE0F?\s?/, (m, e) => '<svg class="pv-ic" viewBox="0 0 24 24" aria-hidden="true">' + PV_ICONS[e] + '</svg>');
+const pvIcons = h => String(h).replace(/^(📷|🎥|🎤|🔗|①)\uFE0F?\s?/, (m, e) => '<svg class="pv-ic" viewBox="0 0 24 24" aria-hidden="true">' + PV_ICONS[e] + '</svg>');
 function previewOf(t){ return (t && t.clearedAt && ms(t.lastAt) <= ms(t.clearedAt)) ? '' : String((t && t.lastText) || ''); }
 const threadMatches = (t, q) => (String(t.name || 'MindShift Books User') + ' ' + previewOf(t)).toLowerCase().includes(q);
 function bindReqRow(){ const b = $('reqRow'); if(b) b.onclick = () => showRequests(true); }
@@ -1795,7 +1809,7 @@ async function markRead(){
 /* ───────── reply to a specific message (swipe right on it) ───────── */
 function setReply(m){
   if(!chat) return;
-  chat.reply = { id:m.id, senderUid:m.senderUid, text:m.once ? '🔒 View once' : m.type === 'voice' ? VOICE_LABEL + ' (' + fmtDur(m.duration) + ')' : isMedia(m) ? ((m.type === 'image' ? '📷 ' : '🎥 ') + (m.cap || (m.type === 'image' ? 'Photo' : 'Video'))).slice(0, 140) : m.type === 'share' ? ('🔗 ' + (m.st || 'Shared ' + m.sk)).slice(0, 140) : String(m.text || '').slice(0, 140) };
+  chat.reply = { id:m.id, senderUid:m.senderUid, text:m.once ? '① View once' : m.type === 'voice' ? VOICE_LABEL + ' (' + fmtDur(m.duration) + ')' : isMedia(m) ? ((m.type === 'image' ? '📷 ' : '🎥 ') + (m.cap || (m.type === 'image' ? 'Photo' : 'Video'))).slice(0, 140) : m.type === 'share' ? ('🔗 ' + (m.st || 'Shared ' + m.sk)).slice(0, 140) : String(m.text || '').slice(0, 140) };
   $('rbName').textContent = m.senderUid === me.uid ? 'Replying to yourself' : 'Replying to ' + chat.other.name;
   $('rbText').textContent = chat.reply.text;
   $('replyBar').hidden = false;
@@ -2724,7 +2738,7 @@ async function sendVoice(info, retryItem){
     const payload = temp.once ? { senderUid:me.uid, type:'voice', text:'View once', once:true, duration:temp.duration, mime:temp.mime, createdAt:serverTimestamp() }
                   : { senderUid:me.uid, type:'voice', text:VOICE_LABEL, audioUrl:temp.audioUrl, duration:temp.duration, wf:temp.wf, mime:temp.mime, createdAt:serverTimestamp() };
     if(temp.replyTo) payload.replyTo = temp.replyTo;
-    const last = temp.once ? '🔒 View once voice message' : VOICE_LABEL + ' · ' + fmtDur(temp.duration);
+    const last = temp.once ? '① Voice message' : VOICE_LABEL + ' · ' + fmtDur(temp.duration);
     const batch = writeBatch(db);
     batch.set(msgRef, payload);
     batch.set(doc(db,'inbox',me.uid,'threads',c.other.uid),
@@ -2882,6 +2896,7 @@ async function openOnce(m){
 function showOnce(c, m, url){
   voiceStop();
   const st = $('onvStage'); ONV.open = true; ONV.m = m; ONV.c = c;
+  $('onv').classList.remove('compact');
   $('onvTitle').textContent = onceKind(m) + ' · View once';
   if(m.type === 'video'){
     const der = isCld(url) ? swapExt(cldT(url, VID_T), 'mp4') : url;
@@ -2890,17 +2905,52 @@ function showOnce(c, m, url){
     v.onerror = () => { if(!tried && der !== url){ tried = true; v.src = url; v.play().catch(() => {}); } else toast('Couldn’t play this video'); };
     v.src = der;
   } else if(m.type === 'voice'){
-    const src = canPlayMime(m.mime) ? url : (mp3Of(url) || url);
-    st.innerHTML = '<div class="onv-aud"><button class="onv-play" id="onvPlay" aria-label="Play or pause"></button><div class="onv-bar"><i id="onvFill"></i></div><span id="onvT">' + fmtDur(m.duration) + '</span></div><audio id="onvAud" autoplay playsinline></audio>';
-    const a = $('onvAud'), play = $('onvPlay');
-    a.src = src;
-    const sync = () => { play.classList.toggle('on', !a.paused); };
+    const src = canPlayMime(m.mime) ? url : (mp3Of(url) || url), N = 46;
+    $('onv').classList.add('compact');
+    const bars = pk => pk.map(v => '<i style="height:' + Math.round(14 + v * 86) + '%"></i>').join('');
+    let seed = 0; for(const ch of String(m.id)) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+    const rnd = () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    let peaks = Array.from({ length:N }, (_, i) => 0.25 + 0.55 * Math.abs(Math.sin(i * 0.55 + rnd() * 2)) * (0.5 + rnd() * 0.5));   // stand-in bars until the real shape is read
+    st.innerHTML = '<div class="onv-card"><div class="onv-ch">' + ONCE_SVG + '<b>Voice message</b><i>Plays once</i></div>'
+      + '<div class="onv-main"><button class="onv-play" id="onvPlay" aria-label="Play or pause"></button>'
+      + '<div class="onv-wv" id="onvWv" role="slider" tabindex="0" aria-label="Drag to move through the voice message"><div class="onv-bars" id="onvB0"></div><div class="onv-bars on" id="onvB1"></div><i class="onv-knob"></i></div></div>'
+      + '<div class="onv-tm"><span id="onvT">0:00</span><span id="onvD">' + fmtDur(m.duration) + '</span></div><audio id="onvAud" autoplay playsinline></audio></div>';
+    const paint = () => { const h = bars(peaks); $('onvB0').innerHTML = h; $('onvB1').innerHTML = h; };
+    paint();
+    const a = $('onvAud'), play = $('onvPlay'), wv = $('onvWv');
+    let drag = false, resume = false;
+    const dur = () => (isFinite(a.duration) && a.duration > 0) ? a.duration : (m.duration || 0);
+    const setP = f => { wv.style.setProperty('--p', (Math.max(0, Math.min(1, f)) * 100).toFixed(2) + '%'); };
+    const setT = sec => { $('onvT').textContent = fmtDur(Math.max(0, Math.round(sec))); };
+    const fracOf = e => { const r = wv.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
+    const seek = f => { const d = dur(); if(d){ try{ a.currentTime = f * d; }catch(_){} } setP(f); setT(f * d); };
+    a.src = src; setP(0);
+    a.addEventListener('loadedmetadata', () => { if(isFinite(a.duration) && a.duration > 0) $('onvD').textContent = fmtDur(Math.round(a.duration)); });
+    const sync = () => play.classList.toggle('on', !a.paused && !a.ended);
     a.addEventListener('play', sync); a.addEventListener('pause', sync);
-    a.addEventListener('timeupdate', () => { if(a.duration) $('onvFill').style.width = (a.currentTime / a.duration * 100) + '%'; $('onvT').textContent = fmtDur(Math.round(a.currentTime)); });
-    a.addEventListener('ended', () => { $('onvFill').style.width = '100%'; });
+    a.addEventListener('timeupdate', () => { if(drag) return; const d = dur(); if(d) setP(a.currentTime / d); setT(a.currentTime); });
+    a.addEventListener('ended', () => { sync(); setP(1); });
     a.addEventListener('error', () => toast('Couldn’t play this voice message'));
-    play.onclick = () => { if(a.paused) a.play().catch(() => {}); else a.pause(); };
+    play.onclick = () => { if(a.ended || (dur() && a.currentTime >= dur() - 0.05)){ a.currentTime = 0; } if(a.paused) a.play().catch(() => {}); else a.pause(); };
+    // drag your finger along the wave to jump forward or back; let go and it carries on from there
+    wv.addEventListener('pointerdown', e => { drag = true; resume = !a.paused || a.ended; if(!a.paused) a.pause(); try{ wv.setPointerCapture(e.pointerId); }catch(_){} wv.classList.add('drag'); seek(fracOf(e)); e.preventDefault(); });
+    wv.addEventListener('pointermove', e => { if(drag) seek(fracOf(e)); });
+    const end = () => { if(!drag) return; drag = false; wv.classList.remove('drag'); if(resume) a.play().catch(() => {}); };
+    wv.addEventListener('pointerup', end); wv.addEventListener('pointercancel', end);
+    wv.addEventListener('keydown', e => { const d = dur(); if(!d) return; if(e.key === 'ArrowLeft'){ seek(Math.max(0, (a.currentTime - 2) / d)); e.preventDefault(); } else if(e.key === 'ArrowRight'){ seek(Math.min(1, (a.currentTime + 2) / d)); e.preventDefault(); } });
     a.play().catch(() => {});
+    // read the real loudness shape of the note so the wave looks like the voice (falls back to the stand-in bars if the browser can't)
+    (async () => {
+      try{
+        const buf = await (await fetch(src)).arrayBuffer();
+        const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
+        const ctx = new AC(); const dec = await ctx.decodeAudioData(buf); try{ ctx.close(); }catch(_){}
+        const ch = dec.getChannelData(0), step = Math.max(1, Math.floor(ch.length / N)), out = [];
+        for(let i = 0; i < N; i++){ let mx = 0; for(let j = i * step, e2 = Math.min(ch.length, j + step); j < e2; j += 8){ const v = Math.abs(ch[j]); if(v > mx) mx = v; } out.push(mx); }
+        const top = Math.max.apply(null, out) || 1;
+        if(ONV.open && ONV.m === m){ peaks = out.map(v => Math.sqrt(v / top)); paint(); }
+      }catch(_){}
+    })();
   } else {
     st.innerHTML = '<img alt="" draggable="false">'; st.firstChild.src = url;
   }
@@ -2911,7 +2961,7 @@ function closeOnce(fromBack){
   const m = ONV.m, c = ONV.c; ONV.open = false; ONV.m = ONV.c = null;
   const st = $('onvStage');
   st.querySelectorAll('video,audio').forEach(x => { try{ x.pause(); }catch(_){} x.removeAttribute('src'); try{ x.load(); }catch(_){} });
-  st.innerHTML = ''; $('onv').hidden = true;
+  st.innerHTML = ''; $('onv').hidden = true; $('onv').classList.remove('compact');
   if(!fromBack) ovPop();
   onceApi('/api/chat/once-done', { cid:c.cid, mid:m.id }).catch(() => {});      // best effort: the server sweeper cleans up anything missed
 }
@@ -3083,7 +3133,7 @@ async function runMedia(c, temp){
     if(temp.gid){ payload.gid = temp.gid; payload.gi = temp.gi || 0; }          // sent together: the chat draws these as one grid
     if(temp.type === 'video' && temp.duration && !temp.once) payload.duration = Math.round(temp.duration);
     if(temp.replyTo) payload.replyTo = temp.replyTo;
-    const last = temp.once ? '🔒 View once ' + (temp.type === 'image' ? 'photo' : 'video') : temp.cap ? (temp.type === 'image' ? '📷 ' : '🎥 ') + temp.cap.slice(0, 100)
+    const last = temp.once ? '① ' + (temp.type === 'image' ? 'Photo' : 'Video') : temp.cap ? (temp.type === 'image' ? '📷 ' : '🎥 ') + temp.cap.slice(0, 100)
                : temp.type === 'image' ? '📷 Photo' : '🎥 Video' + (temp.duration ? ' · ' + fmtDur(temp.duration) : '');
     const batch = writeBatch(db);
     batch.set(msgRef, payload);
