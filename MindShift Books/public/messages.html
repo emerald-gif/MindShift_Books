@@ -2871,7 +2871,7 @@ function onceHtml(m){
   return '<button type="button" class="once-b' + (m.onceOpened ? ' used' : '') + (dis ? '' : ' live') + '"' + (dis ? ' disabled' : '') + ' data-once="' + esc(m.id) + '">' + ONCE_SVG + '<span class="o-t"><b>' + esc(top) + '</b><i>' + esc(sub) + '</i></span></button>';
 }
 $('msgs').addEventListener('click', e => { const b = e.target.closest('.once-b.live'); if(!b) return; const m = msgById(b.dataset.once); if(m) openOnce(m); });
-const ONV = { open:false, busy:false, m:null, c:null };
+const ONV = { open:false, busy:false, m:null, c:null, bu:'' };
 async function onceApi(path, body){
   const token = await auth.currentUser.getIdToken();
   const r = await fetch(path, { method:'POST', headers:{ Authorization:'Bearer ' + token, 'Content-Type':'application/json' }, body:JSON.stringify(body) });
@@ -2924,7 +2924,7 @@ function showOnce(c, m, url){
     const setT = sec => { $('onvT').textContent = fmtDur(Math.max(0, Math.round(sec))); };
     const fracOf = e => { const r = wv.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
     const seek = f => { const d = dur(); if(d){ try{ a.currentTime = f * d; }catch(_){} } setP(f); setT(f * d); };
-    a.src = src; setP(0);
+    a.removeAttribute('autoplay'); setP(0);   // the player is fed from the downloaded copy below (streaming straight from the link can hang on iPhones)
     a.addEventListener('loadedmetadata', () => { if(isFinite(a.duration) && a.duration > 0) $('onvD').textContent = fmtDur(Math.round(a.duration)); });
     const sync = () => play.classList.toggle('on', !a.paused && !a.ended);
     a.addEventListener('play', sync); a.addEventListener('pause', sync);
@@ -2938,13 +2938,20 @@ function showOnce(c, m, url){
     const end = () => { if(!drag) return; drag = false; wv.classList.remove('drag'); if(resume) a.play().catch(() => {}); };
     wv.addEventListener('pointerup', end); wv.addEventListener('pointercancel', end);
     wv.addEventListener('keydown', e => { const d = dur(); if(!d) return; if(e.key === 'ArrowLeft'){ seek(Math.max(0, (a.currentTime - 2) / d)); e.preventDefault(); } else if(e.key === 'ArrowRight'){ seek(Math.min(1, (a.currentTime + 2) / d)); e.preventDefault(); } });
-    a.play().catch(() => {});
-    // read the real loudness shape of the note so the wave looks like the voice (falls back to the stand-in bars if the browser can't)
+    // download the note once, then use that copy for BOTH the wave and the player (iOS Safari can stall when it streams the link itself)
     (async () => {
+      let ab = null;
+      try{ const r = await fetch(src); if(!r.ok) throw new Error('bad'); ab = await r.arrayBuffer(); }catch(_){ ab = null; }
+      if(!(ONV.open && ONV.m === m)) return;
+      if(ab){
+        const base = (src === url ? String(m.mime || '').split(';')[0] : 'audio/mpeg') || 'audio/mp4';
+        try{ ONV.bu = URL.createObjectURL(new Blob([ab.slice(0)], { type:base })); a.src = ONV.bu; }catch(_){ a.src = src; }
+      } else a.src = src;
+      a.play().catch(() => {});
+      if(!ab) return;
       try{
-        const buf = await (await fetch(src)).arrayBuffer();
         const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
-        const ctx = new AC(); const dec = await ctx.decodeAudioData(buf); try{ ctx.close(); }catch(_){}
+        const ctx = new AC(); const dec = await ctx.decodeAudioData(ab); try{ ctx.close(); }catch(_){}
         const ch = dec.getChannelData(0), step = Math.max(1, Math.floor(ch.length / N)), out = [];
         for(let i = 0; i < N; i++){ let mx = 0; for(let j = i * step, e2 = Math.min(ch.length, j + step); j < e2; j += 8){ const v = Math.abs(ch[j]); if(v > mx) mx = v; } out.push(mx); }
         const top = Math.max.apply(null, out) || 1;
@@ -2962,6 +2969,7 @@ function closeOnce(fromBack){
   const st = $('onvStage');
   st.querySelectorAll('video,audio').forEach(x => { try{ x.pause(); }catch(_){} x.removeAttribute('src'); try{ x.load(); }catch(_){} });
   st.innerHTML = ''; $('onv').hidden = true; $('onv').classList.remove('compact');
+  if(ONV.bu){ try{ URL.revokeObjectURL(ONV.bu); }catch(_){} ONV.bu = ''; }
   if(!fromBack) ovPop();
   onceApi('/api/chat/once-done', { cid:c.cid, mid:m.id }).catch(() => {});      // best effort: the server sweeper cleans up anything missed
 }
