@@ -2672,7 +2672,12 @@ micBtn.addEventListener('pointerup', e => {
   if(recElapsed() < VOICE_MIN_MS){ toast('Hold the mic to record — slide up to lock'); recCancel(); return; }
   recSend();                                                       // released: send
 });
-micBtn.addEventListener('pointercancel', () => { if(REC.down && REC.mode === 'hold'){ REC.down = false; recCancel(); } });
+micBtn.addEventListener('pointercancel', () => {
+  if(!(REC.down && REC.mode === 'hold')) return;
+  REC.down = false;
+  if(REC.st === 'starting') return;      // the mic permission box (home-screen app on iPhone asks every launch) steals the touch: carry on hands-free instead of cancelling
+  recCancel();
+});
 $('recPause').onclick = recPauseToggle;
 $('recSend').onclick = recSend;
 $('recOnce').onclick = () => { REC.once = !REC.once; recUI(); if(REC.once) toast('View once on — it plays one time, then it’s gone'); };
@@ -2681,7 +2686,8 @@ $('recDel').onclick = () => {
   else recCancel();
 };
 document.addEventListener('visibilitychange', () => {
-  if(document.hidden && REC.mode === 'hold' && REC.st !== 'idle'){ REC.down = false; recCancel(); }
+  if(document.hidden && REC.st === 'starting'){ /* permission box showing: keep going */ }
+  else if(document.hidden && REC.mode === 'hold' && REC.st !== 'idle'){ REC.down = false; recCancel(); }
   else if(document.hidden && REC.st === 'rec'){ recPauseToggle(); REC.autoPaused = true; }       // phones stop the mic in the background anyway
   else if(!document.hidden && REC.autoPaused && REC.st === 'paused'){ REC.autoPaused = false; toast('Recording paused while you were away'); }
 });
