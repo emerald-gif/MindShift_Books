@@ -135,7 +135,7 @@
 
         '<div class="sb-section-label">About</div>' +
         '<ul class="sb-group">' +
-          item(null, ICONS.gear, 'Settings', "window.location.href='/settings'") +
+          item(null, ICONS.gear, 'Settings<span class="sb-verify" id="sbSettingsVerify" style="display:none">Verify email</span>', "window.location.href='/settings'") +
           currencyRow() +
           themeRow() +
           item(null, ICONS.help, 'Support', "window.location.href='/support'") +
@@ -198,7 +198,9 @@
     '.sidebar-auth-cta .btn:last-child{margin-bottom:0}' +
     '.sidebar-auth-signup{background:var(--g,linear-gradient(90deg,#4f46e5,#06b6d4));color:#fff}' +
     '.sidebar-auth-login{background:var(--c-bg,#fff);color:var(--txt,#0f172a);border:1.5px solid var(--border,#e2e8f0)!important}' +
-    '.sidebar-auth-login:hover{background:var(--bg,#f8fafc)}';
+    '.sidebar-auth-login:hover{background:var(--bg,#f8fafc)}' +
+    '.sidebar .sb-verify{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.01em;background:#fef3c7;color:#b45309;vertical-align:1px;white-space:nowrap}' +
+    '[data-theme="dark"] .sidebar .sb-verify{background:rgba(245,158,11,.18);color:#fbbf24}';
 
   var styleTag = document.createElement('style');
   styleTag.setAttribute('data-sidebar-nav', '');
@@ -366,6 +368,30 @@
     });
     var cta = document.getElementById('sidebarAuthCta');
     if (cta) cta.style.display = isAuth ? 'none' : 'block';
+    verifyBadge(user);
+  }
+
+  // ── "Verify email" tag beside Settings ──
+  // People who signed up with email + password before email verification existed are still unverified.
+  // Same rule as auth.js: password-only account whose email isn't verified yet. The server marks the email verified
+  // directly, so the phone's copy of the account can be out of date: reload it once per page load before showing the tag.
+  function needsVerify(u) {
+    if (!u || u === true) return false;
+    var pd = u.providerData || [];
+    return u.emailVerified === false && pd.length > 0 && pd.every(function (x) { return x.providerId === 'password'; });
+  }
+  function showVerifyBadge(on) {
+    var el = document.getElementById('sbSettingsVerify');
+    if (el) el.style.display = on ? 'inline-block' : 'none';
+  }
+  var _verifyReloaded = false;
+  function verifyBadge(user) {
+    if (!needsVerify(user)) { showVerifyBadge(false); return; }
+    if (_verifyReloaded) { showVerifyBadge(true); return; }
+    _verifyReloaded = true;
+    try {
+      user.reload().then(function () { showVerifyBadge(needsVerify(user)); }, function () { showVerifyBadge(true); });
+    } catch (e) { showVerifyBadge(true); }
   }
 
   function wireAuth() {

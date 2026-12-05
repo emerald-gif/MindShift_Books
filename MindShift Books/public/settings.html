@@ -78,6 +78,23 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 .row-chevron svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 /* provider badge */
+.verify-card{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:#fffbeb;border:1.5px solid #fde68a}
+.verify-ico{width:38px;height:38px;border-radius:12px;background:#fef3c7;color:#b45309;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.verify-ico svg{width:19px;height:19px}
+.verify-text{flex:1;min-width:0}
+.verify-title{font-size:14px;font-weight:800;color:#92400e}
+.verify-sub{font-size:12px;line-height:1.45;color:#a16207;margin-top:2px}
+.verify-btn{flex-shrink:0;border:none;border-radius:999px;padding:9px 16px;font:inherit;font-size:13px;font-weight:800;color:#fff;background:linear-gradient(90deg,#4f46e5,#06b6d4);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.verify-btn.small{padding:6px 12px;font-size:12px}
+.verify-btn:active{transform:scale(.97)}
+.vchip{flex-shrink:0;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px}
+.vchip.ok{background:rgba(5,150,105,.12);color:#059669}
+.vchip.warn{background:#fef3c7;color:#b45309}
+[data-theme="dark"] .verify-card{background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.35)}
+[data-theme="dark"] .verify-ico{background:rgba(245,158,11,.2);color:#fbbf24}
+[data-theme="dark"] .verify-title{color:#fbbf24}
+[data-theme="dark"] .verify-sub{color:#fcd34d}
+[data-theme="dark"] .vchip.warn{background:rgba(245,158,11,.18);color:#fbbf24}
 .provider-badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:var(--mute)}
 .provider-badge svg{width:14px;height:14px}
 
@@ -217,6 +234,18 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
   <div class="me-handle" id="meHandle"><div class="skel" style="width:110px;height:13px"></div></div>
 </div>
 
+<!-- VERIFY EMAIL (only for email + password accounts that haven't confirmed their email yet) -->
+<div class="section" id="verifySection" style="display:none">
+  <div class="verify-card">
+    <div class="verify-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 5L2 7"/></svg></div>
+    <div class="verify-text">
+      <div class="verify-title">Verify your email</div>
+      <div class="verify-sub">Confirm it with a 6-digit code we email you. It keeps your account safe and makes sure you get your receipts.</div>
+    </div>
+    <button type="button" class="verify-btn" onclick="goVerifyEmail()">Verify</button>
+  </div>
+</div>
+
 <!-- APPEARANCE -->
 <div class="section" id="appearanceSection">
   <div class="section-title">Appearance</div>
@@ -305,6 +334,8 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
         <div class="row-label">Email</div>
         <div class="row-value" id="userEmail"><div class="skel"></div></div>
       </div>
+      <span class="vchip" id="emailVerChip" style="display:none"></span>
+      <button type="button" class="verify-btn small" id="emailVerBtn" style="display:none" onclick="goVerifyEmail()">Verify</button>
     </div>
     <div class="settings-row">
       <div class="row-icon account">
@@ -450,7 +481,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js';
-import { getAuth, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
+import { getAuth, onAuthStateChanged, signOut, reload } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
 import { getFirestore, doc, getDoc, enableNetwork, disableNetwork } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
 import { createResilient } from '/resilient.js';
 
@@ -486,6 +517,24 @@ const GOOGLE_ICON = `<svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.611 20
 const MICROSOFT_ICON = `<svg viewBox="0 0 21 21"><rect x="1" y="1" width="9" height="9" fill="#f25022"/><rect x="11" y="1" width="9" height="9" fill="#7fba00"/><rect x="1" y="11" width="9" height="9" fill="#00a4ef"/><rect x="11" y="11" width="9" height="9" fill="#ffb900"/></svg>`;
 const EMAIL_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2"/><path d="m14.5 4.5 5 5"/><path d="M11.5 7.5 19 15l-1 5-5 1-7.5-7.5z"/></svg>`;
 
+// Email + password accounts made before email verification existed are still unverified: show a card + a "Verify" button.
+// The server marks the email verified directly, so reload the account first or this could keep showing after they verify.
+window.goVerifyEmail = () => { window.location.href = '/verify-email?returnTo=' + encodeURIComponent('/settings'); };
+async function applyVerifyUI(user){
+  const pd = user.providerData || [];
+  const pwOnly = pd.length > 0 && pd.every(x => x.providerId === 'password');
+  if(pwOnly && user.emailVerified === false){ try{ await reload(user); }catch(e){} }
+  const unverified = pwOnly && user.emailVerified === false;
+  const sec = document.getElementById('verifySection'), chip = document.getElementById('emailVerChip'), btn = document.getElementById('emailVerBtn');
+  if(sec) sec.style.display = unverified ? '' : 'none';
+  if(btn) btn.style.display = unverified ? '' : 'none';
+  if(chip){
+    chip.style.display = (unverified || user.emailVerified) ? '' : 'none';
+    chip.className = 'vchip ' + (unverified ? 'warn' : 'ok');
+    chip.textContent = unverified ? 'Not verified' : 'Verified';
+  }
+}
+
 onAuthStateChanged(auth, async user => {
   if(!user){ window.location.href='/login'; return; }
 
@@ -493,6 +542,7 @@ onAuthStateChanged(auth, async user => {
   currentUid  = user.uid;
   currentName = user.displayName || '';
   document.getElementById('userEmail').textContent = user.email || '—';
+  applyVerifyUI(user);
   // Show the REAL profile (name / @username / photo from the users document). The login's own name and picture
   // are only a last resort, because they are often different from what the person set on their profile.
   const _cached = readMeCache(user.uid);

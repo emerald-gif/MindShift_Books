@@ -206,6 +206,7 @@ h1{text-align:center;font-size:24px;font-weight:800;letter-spacing:-.02em;line-h
     timerEl.textContent = ''; setMsg('', 'ok');
     verifyBtn.textContent = 'Verified ✓'; verifyBtn.disabled = true; render();
     try { await window.MSBAuth.getUser().getIdToken(true); } catch (e) {}
+    try { await window.MSBAuth.getUser().reload(); } catch (e) {}   // so the app stops showing "Verify email" straight away
     setTimeout(() => { location.href = nextUrl(); }, 1300);
   }
 
@@ -242,6 +243,13 @@ h1{text-align:center;font-size:24px;font-weight:800;letter-spacing:-.02em;line-h
     try { await window.MSBAuth.signOut(); } catch (e) {}
     location.href = '/signup?returnTo=' + encodeURIComponent(returnTo);
   });
+
+  // "Wrong email? Start over" signs the person out and sends them to sign up again. That only makes sense right after a
+  // brand-new sign-up. Someone with an existing account (opened from Settings) would lose their session for nothing: hide it.
+  if (!isNew) {
+    document.getElementById('wrongBtn').style.display = 'none';
+    document.querySelector('.foot').style.justifyContent = 'center';
+  }
 
   window.MSBAuth.onAuthReady(user => {
     if (!user) { location.href = '/login?returnTo=' + encodeURIComponent('/verify-email' + location.search); return; }
