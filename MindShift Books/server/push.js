@@ -276,6 +276,7 @@ router.post('/api/push/notify', requireUser, async (req, res) => {
 // What the notification says. Only what the recipient would see in the chat list anyway (name + a short preview).
 function previewOf(m) {
   const t = m.type;
+  if (m.once === true) return t === 'voice' ? '🔒 View-once voice message' : t === 'video' ? '🔒 View-once video' : '🔒 View-once photo';
   if (t === 'voice') return '🎤 Voice message';
   if (t === 'image') return '📷 Photo';
   if (t === 'video') return '🎥 Video';
