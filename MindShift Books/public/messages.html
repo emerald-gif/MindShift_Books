@@ -3769,8 +3769,12 @@ const TOURS = {
     { sel:'#input', title:'Write a message', text:'They see “typing…” while you write. You can turn that off by hiding your activity status in message settings.' },
     { sel:'#attachBtn', title:'Photos & videos', text:'Send photos or videos, even several at once as an album. On the preview, tap the pencil to crop, rotate, add text or draw before it goes out.' },
     { sel:'#micBtn', title:'Voice messages', text:'Press and hold to record. Slide left to cancel, or slide up to lock it and go hands-free.' },
+    { sel:'#attachBtn', title:'View once 🔒', text:'Send a photo, video or voice note that can only be opened one time. Tap the ① button on the photo preview, or while recording a locked voice note.' },
     { sel:'#msgs .msg:not(.deleted)', last:true, title:'Press and hold a message', text:'React, reply or copy. On your own messages you can edit within 15 minutes, or delete for you or for everyone.' },
     { sel:'#chatMenuBtn', title:'Chat options', text:'Give this chat its own theme and wallpaper, pin, clear or delete it, or block the person.' }
+  ],
+  once: [      // people who already saw the chat tour get just this, once, the next time they open any chat
+    { sel:'#attachBtn', title:'New: View once 🔒', text:'You can now send photos, videos and voice notes that can only be opened one time. Tap the ① button on the photo preview, or while recording a locked voice note.' }
   ]
 };
 let TOUR = null;
@@ -3784,6 +3788,7 @@ function tourTarget(s){
   return r.width > 0 && r.height > 0 ? el : null;
 }
 function tourSoon(kind){
+  if(kind === 'chat' && me && me.uid && tourSeen('chat') && !tourSeen('once')) kind = 'once';   // already took the tour → just the "View once" announcement
   if(!me || !me.uid || TOUR || tourSeen(kind)) return;
   clearTimeout(tourSoon.t);
   tourSoon.t = setTimeout(() => {
@@ -3796,8 +3801,9 @@ function startTour(kind, force){
   if(TOUR || !me) return;
   const fresh = kind === 'inbox' && !force && !threads.length && (() => { try{ return !localStorage.getItem('msb_tour_v1_' + me.uid + '_inbox'); }catch(e){ return false; } })();   // first time ever, no chats yet → the welcome version
   const steps = TOURS[fresh ? 'inboxNew' : kind].filter(s => !s.sel || tourTarget(s));
-  if(steps.length < 2) return;
+  if(steps.length < (kind === 'once' ? 1 : 2)) return;
   tourMark(kind);
+  if(kind === 'chat') tourMark('once');          // the full chat tour already covers View once, so no separate announcement afterwards
   const root = document.createElement('div');
   root.className = 'tour'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Quick tour');
   root.innerHTML = '<i class="tour-p"></i><i class="tour-p"></i><i class="tour-p"></i><i class="tour-p"></i><div class="tour-ring"></div>'
