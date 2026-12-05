@@ -851,6 +851,36 @@ button.rx-row:active{background:var(--c-surface,#f4f5f7)}
 
 .chat-sub{transition:opacity .16s}
 .chat-sub.sw{opacity:0}
+
+/* ── view once ── */
+.msg.once{padding:6px}
+.once-b{display:flex;align-items:center;gap:11px;min-width:min(210px,70vw);padding:8px 12px 8px 8px;border-radius:14px;background:transparent;color:inherit;text-align:left;font:inherit}
+.once-b svg{width:34px;height:34px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.once-b .o-t{display:flex;flex-direction:column;line-height:1.25}
+.once-b .o-t b{font-size:15px;font-weight:700}
+.once-b .o-t i{font-style:normal;font-size:12.5px;opacity:.78}
+.once-b.live{cursor:pointer}
+.once-b.live:active{transform:scale(.98)}
+.once-b.busy{opacity:.6;pointer-events:none}
+.once-b.used{opacity:.62}
+.once-b:disabled{cursor:default}
+.ms-once,.rec-once{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#fff;background:rgba(255,255,255,.15);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.ms-once svg,.rec-once svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rec-once{color:inherit;background:var(--c-bg,#fff)}
+.ms-once.on,.rec-once.on{background:var(--g);color:#fff;border-color:transparent}
+.ms-cap.off{opacity:.55}
+.onv{position:fixed;inset:0;z-index:9999;background:#000;display:flex;flex-direction:column;color:#fff;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.onv-top{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px}
+.onv-title{font-weight:700;font-size:15px}
+.onv-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.onv-stage img,.onv-stage video{max-width:100%;max-height:100%;object-fit:contain;-webkit-touch-callout:none;pointer-events:auto}
+.onv-note{padding:10px 16px calc(14px + env(safe-area-inset-bottom));text-align:center;font-size:12.5px;opacity:.7}
+.onv-aud{display:flex;align-items:center;gap:14px;width:min(420px,88vw)}
+.onv-play{width:64px;height:64px;border-radius:50%;background:var(--g);flex:none;position:relative}
+.onv-play::before{content:"";position:absolute;left:25px;top:19px;border-left:19px solid #fff;border-top:13px solid transparent;border-bottom:13px solid transparent}
+.onv-play.on::before{left:22px;top:20px;width:6px;height:24px;border:0;background:#fff;box-shadow:13px 0 0 #fff}
+.onv-bar{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden}
+.onv-bar i{display:block;height:100%;width:0;background:#fff}
 </style>
 <link rel="stylesheet" href="/theme.css?v=1">
 <link rel="stylesheet" href="/shell.css?v=1" media="(min-width:720px)">
@@ -940,6 +970,7 @@ button.rx-row:active{background:var(--c-surface,#f4f5f7)}
       <button class="rec-btn rec-del" id="recDel" aria-label="Discard recording"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
       <div class="rec-pill"><i class="rec-dot"></i><span class="rec-time" id="recTime" role="timer">0:00</span><div class="rec-wave"><canvas id="recCv" aria-hidden="true"></canvas></div></div>
       <button class="rec-btn rec-pause" id="recPause" aria-label="Pause recording"><svg class="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="3.6" height="14" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2" fill="currentColor" stroke="none"/></svg><svg class="i-resume" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button>
+      <button class="rec-btn rec-once" id="recOnce" type="button" aria-pressed="false" aria-label="View once"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" stroke-dasharray="3.2 2.8"/><path d="M10.3 9.6l1.9-1.3v7.4"/></svg></button>
       <button class="rec-btn rec-send" id="recSend" aria-label="Send voice message"><svg viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg></button>
     </div>
   </div>
@@ -985,7 +1016,12 @@ if(/[?&]with=/.test(location.search)){ document.getElementById('listView').class
   <div class="ms-top"><button class="ms-x" id="msX" aria-label="Cancel"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="ms-title" id="msTitle">Photo</span><button class="ms-x ms-edit" id="msEdit" aria-label="Edit photo" hidden><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button></div>
   <div class="ms-stage" id="msStage"></div>
   <div class="ms-strip" id="msStrip"></div>
-  <div class="ms-bar"><div class="ms-cap"><textarea id="msCap" rows="1" maxlength="1000" placeholder="Add a caption…" aria-label="Caption"></textarea></div><button class="ms-send" id="msSend" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg></button></div>
+  <div class="ms-bar"><button class="ms-once" id="msOnce" type="button" aria-pressed="false" aria-label="View once"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" stroke-dasharray="3.2 2.8"/><path d="M10.3 9.6l1.9-1.3v7.4"/></svg></button><div class="ms-cap"><textarea id="msCap" rows="1" maxlength="1000" placeholder="Add a caption…" aria-label="Caption"></textarea></div><button class="ms-send" id="msSend" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg></button></div>
+</div>
+<div class="onv" id="onv" hidden role="dialog" aria-label="View once">
+  <div class="onv-top"><button class="ms-x" id="onvX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="onv-title" id="onvTitle">View once</span></div>
+  <div class="onv-stage" id="onvStage"></div>
+  <div class="onv-note">This can only be opened once. When you close it, it’s gone.</div>
 </div>
 <div class="ed" id="ed" hidden>
   <div class="ed-top">
@@ -1471,6 +1507,7 @@ async function fetchOtherExtras(c){
 function toMsg(d){
   const x = d.data({ serverTimestamps:'estimate' });
   return { id:d.id, senderUid:x.senderUid, text:x.text, replyTo:x.replyTo || null, reactions:x.reactions || {}, edited:!!x.edited, deleted:x.deleted === true, ts: ms(x.createdAt), raw:x.createdAt, confirmed: !d.metadata.hasPendingWrites,
+           once:x.once === true, onceOpened:x.onceOpened === true,
            type:(x.type === 'voice' || x.type === 'image' || x.type === 'video' || x.type === 'share') ? x.type : '',
            sk:x.sk === 'article' ? 'article' : 'post', sid:typeof x.sid === 'string' ? x.sid.slice(0, 64) : '', st:typeof x.st === 'string' ? x.st.slice(0, 160) : '', sx:typeof x.sx === 'string' ? x.sx.slice(0, 240) : '', si:(typeof x.si === 'string' && /^https:\/\//.test(x.si)) ? x.si.slice(0, 500) : '', sa:typeof x.sa === 'string' ? x.sa.slice(0, 80) : '', sp:(typeof x.sp === 'string' && /^https:\/\//.test(x.sp)) ? x.sp.slice(0, 500) : '', sm:typeof x.sm === 'string' ? x.sm.slice(0, 80) : '', audioUrl:x.audioUrl || '', duration:Math.min(86400, Math.max(0, Number(x.duration) || 0)), wf:typeof x.wf === 'string' ? x.wf : '', mime:typeof x.mime === 'string' ? x.mime : '',
            mediaUrl:typeof x.mediaUrl === 'string' ? x.mediaUrl : '', w:Math.max(0, Number(x.w) || 0), h:Math.max(0, Number(x.h) || 0), ph:typeof x.ph === 'string' ? x.ph : '', cap:typeof x.cap === 'string' ? x.cap : '',
@@ -1558,7 +1595,7 @@ function renderMsgs(stick){
     const qm = m.replyTo && chat.msgs.get(m.replyTo.id), qDel = !!(qm && qm.deleted);   // a quote of an unsent message must not leak its text
     const q = m.replyTo ? `<div class="quote" data-qid="${esc(m.replyTo.id)}"><div class="q-name">${esc(m.replyTo.senderUid === me.uid ? 'You' : chat.other.name)}</div><div class="q-text">${esc(qDel ? 'Message deleted' : m.replyTo.text)}</div></div>` : '';
     const rx = rxHtml(m);
-    html += `<div class="msg ${mine?'me':'them'} ${m.pendingLocal && !m.failed && !m.silent && !chat.ack.has(m.id)?'pending':''} ${m.failed?'failed':''} ${rx?'has-rx':''} ${m.type==='voice'?'voice':''} ${m.type==='share'?'share':''} ${isMedia(m)?'media '+(m.cap?'hascap':'nocap')+(m.uploading?' up':''):''} ${gp?'gp':''} ${fresh?'in':''} ${lpCardFor(m)?'haslink':''}" data-mid="${esc(m.id)}">${q}${m.type==='voice'?voiceHtml(m):isMedia(m)?mediaHtml(m):m.type==='share'?shareHtml(m):textBody(m)}<span class="t">${time}${m.edited ? ' · edited' : ''}${st && !st.err ? ' · ' + esc(st.text) : ''}</span>${rx}</div>`;
+    html += `<div class="msg ${mine?'me':'them'} ${m.pendingLocal && !m.failed && !m.silent && !chat.ack.has(m.id)?'pending':''} ${m.failed?'failed':''} ${rx?'has-rx':''} ${m.type==='voice'&&!m.once?'voice':''} ${m.once?'once':''} ${m.type==='share'?'share':''} ${isMedia(m)?'media '+(m.cap?'hascap':'nocap')+(m.uploading?' up':''):''} ${gp?'gp':''} ${fresh?'in':''} ${lpCardFor(m)?'haslink':''}" data-mid="${esc(m.id)}">${q}${m.once?onceHtml(m):m.type==='voice'?voiceHtml(m):isMedia(m)?mediaHtml(m):m.type==='share'?shareHtml(m):textBody(m)}<span class="t">${time}${m.edited ? ' · edited' : ''}${st && !st.err ? ' · ' + esc(st.text) : ''}</span>${rx}</div>`;
     if(st && st.err) html += `<div class="stat err" data-retry="${esc(m.id)}">${esc(st.text)}</div>`;
   });
   box.innerHTML = html;
@@ -1757,7 +1794,7 @@ async function markRead(){
 /* ───────── reply to a specific message (swipe right on it) ───────── */
 function setReply(m){
   if(!chat) return;
-  chat.reply = { id:m.id, senderUid:m.senderUid, text:m.type === 'voice' ? VOICE_LABEL + ' (' + fmtDur(m.duration) + ')' : isMedia(m) ? ((m.type === 'image' ? '📷 ' : '🎥 ') + (m.cap || (m.type === 'image' ? 'Photo' : 'Video'))).slice(0, 140) : m.type === 'share' ? ('🔗 ' + (m.st || 'Shared ' + m.sk)).slice(0, 140) : String(m.text || '').slice(0, 140) };
+  chat.reply = { id:m.id, senderUid:m.senderUid, text:m.once ? '🔒 View once' : m.type === 'voice' ? VOICE_LABEL + ' (' + fmtDur(m.duration) + ')' : isMedia(m) ? ((m.type === 'image' ? '📷 ' : '🎥 ') + (m.cap || (m.type === 'image' ? 'Photo' : 'Video'))).slice(0, 140) : m.type === 'share' ? ('🔗 ' + (m.st || 'Shared ' + m.sk)).slice(0, 140) : String(m.text || '').slice(0, 140) };
   $('rbName').textContent = m.senderUid === me.uid ? 'Replying to yourself' : 'Replying to ' + chat.other.name;
   $('rbText').textContent = chat.reply.text;
   $('replyBar').hidden = false;
@@ -1930,6 +1967,7 @@ async function unsendMsg(m){
   if(ok) toast(many ? 'Messages deleted for everyone' : 'Message deleted for everyone');
 }
 async function unsendOne(c, m){
+  if(m.once && !m.onceOpened) onceApi('/api/chat/once-done', { cid:c.cid, mid:m.id }).catch(() => {});   // never opened: destroy the file now
   const live = c.msgs.get(m.id), before = live ? { ...live } : null;
   const isLatest = ![...c.msgs.values(), ...c.pending].some(x => x.id !== m.id && x.ts > m.ts);
   if(live){ Object.assign(live, { deleted:true, text:UNSENT_TEXT, reactions:{}, replyTo:null, type:'', cap:'', mediaUrl:'', audioUrl:'', edited:false }); renderMsgs(false); }
@@ -2386,7 +2424,7 @@ function vEnded(){
   // keep going: the next unheard voice note from the other person plays by itself
   const items = chat ? [...chat.msgs.values()].filter(x => !(chat.hiddenLocal && chat.hiddenLocal.has(x.id))).sort((x, y) => (x.ts || 0) - (y.ts || 0)) : [];
   const i = items.findIndex(x => x.id === id), nx = items[i + 1];
-  if(i > -1 && nx && nx.type === 'voice' && nx.senderUid !== me.uid && !isHeard(nx.id)) voiceToggle(nx);
+  if(i > -1 && nx && nx.type === 'voice' && !nx.once && nx.senderUid !== me.uid && !isHeard(nx.id)) voiceToggle(nx);
 }
 function vError(){
   const m = msgById(VR.mid);
@@ -2421,7 +2459,7 @@ $('msgs').addEventListener('click', e => {
 });
 
 /* ── recording ── */
-const REC = { st:'idle', stream:null, mr:null, chunks:[], ctx:null, an:null, buf:null, raf:0, meter:0, tick:0, peaks:[], live:[], t0:0, acc:0,
+const REC = { once:false, st:'idle', stream:null, mr:null, chunks:[], ctx:null, an:null, buf:null, raf:0, meter:0, tick:0, peaks:[], live:[], t0:0, acc:0,
               lastSample:0, lastDraw:0, wake:null, mime:'', canceled:false, sendAfter:false, finalMs:null, warned:false, autoPaused:false,
               mode:'locked', down:false, x0:0, y0:0, axis:null, moved:false, tDown:0 };
 const LOCK_PX = 78, CANCEL_PX = 104;   // slide up this far to lock, slide left this far to cancel
@@ -2439,6 +2477,7 @@ function recUI(){
   recStateSync();
   const live = REC.st === 'rec' || REC.st === 'paused', hold = REC.mode === 'hold' && (live || REC.st === 'starting');
   const c = $('composer');
+  $('recOnce').classList.toggle('on', !!REC.once); $('recOnce').setAttribute('aria-pressed', REC.once ? 'true' : 'false');
   c.classList.toggle('holding', hold);
   c.classList.toggle('recording', live && REC.mode === 'locked');
   $('micBtn').classList.toggle('holding', hold);
@@ -2564,16 +2603,16 @@ function recTeardown(){
   try{ REC.stream && REC.stream.getTracks().forEach(t => t.stop()); }catch(_){}       // releases the mic (the browser's recording dot goes away)
   try{ REC.ctx && REC.ctx.close(); }catch(_){}
   try{ REC.wake && REC.wake.release(); }catch(_){}
-  Object.assign(REC, { st:'idle', stream:null, mr:null, chunks:[], ctx:null, an:null, buf:null, peaks:[], live:[], wake:null, acc:0, canceled:false, sendAfter:false, finalMs:null, warned:false, autoPaused:false, mode:'locked', down:false, axis:null, moved:false });
+  Object.assign(REC, { once:false, st:'idle', stream:null, mr:null, chunks:[], ctx:null, an:null, buf:null, peaks:[], live:[], wake:null, acc:0, canceled:false, sendAfter:false, finalMs:null, warned:false, autoPaused:false, mode:'locked', down:false, axis:null, moved:false });
   recUI(); micVisualReset(); $('lockCap').classList.remove('on');
 }
 function recFinish(){
-  const keep = !REC.canceled, send = REC.sendAfter, ms = REC.finalMs != null ? REC.finalMs : recElapsed();
+  const once = !!REC.once, keep = !REC.canceled, send = REC.sendAfter, ms = REC.finalMs != null ? REC.finalMs : recElapsed();
   const blob = new Blob(REC.chunks, { type: REC.mime || 'audio/webm' }), bars = peaksToBars(REC.peaks);
   recTeardown();
   if(!keep || !blob.size) return;
   if(ms < VOICE_MIN_MS){ toast('Too short — keep talking for a second'); return; }
-  const info = { blob, duration: Math.max(1, Math.round(ms / 1000)), wf: encWf(bars), mime: blob.type };
+  const info = { blob, duration: Math.max(1, Math.round(ms / 1000)), wf: encWf(bars), mime: blob.type, once };
   if(send) sendVoice(info);
   else openSheet('Recording stopped at ' + fmtDur(info.duration), [{ label:'Send voice message', run:() => sendVoice(info) }, { label:'Discard', danger:true }]);   // interrupted (call, mic unplugged): never lose it silently
 }
@@ -2621,6 +2660,7 @@ micBtn.addEventListener('pointerup', e => {
 micBtn.addEventListener('pointercancel', () => { if(REC.down && REC.mode === 'hold'){ REC.down = false; recCancel(); } });
 $('recPause').onclick = recPauseToggle;
 $('recSend').onclick = recSend;
+$('recOnce').onclick = () => { REC.once = !REC.once; recUI(); if(REC.once) toast('View once on — it plays one time, then it’s gone'); };
 $('recDel').onclick = () => {
   if(recElapsed() > 10000) confirmSheet('Discard recording?', 'This voice message hasn’t been sent.', 'Discard').then(ok => { if(ok) recCancel(); });
   else recCancel();
@@ -2661,7 +2701,7 @@ async function sendVoice(info, retryItem){
   let temp = retryItem;
   const msgRef = temp ? doc(db,'conversations',c.cid,'messages',temp.id) : doc(collection(db,'conversations',c.cid,'messages'));
   if(!temp){
-    temp = { id:msgRef.id, senderUid:me.uid, type:'voice', text:VOICE_LABEL, replyTo:c.reply || null, ts:Date.now(), pendingLocal:true,
+    temp = { id:msgRef.id, senderUid:me.uid, type:'voice', once:!!info.once, text:info.once ? 'View once' : VOICE_LABEL, replyTo:c.reply || null, ts:Date.now(), pendingLocal:true,
              duration:info.duration, wf:info.wf, mime:info.mime, blob:info.blob, localUrl:URL.createObjectURL(info.blob), audioUrl:'', uploading:true, progress:0 };
     c.pending.push(temp);
     c.reply = null; hideReplyBar();
@@ -2679,9 +2719,11 @@ async function sendVoice(info, retryItem){
       if(!temp.duration && up.duration) temp.duration = Math.round(up.duration);
     }
     temp.uploading = false;
-    const payload = { senderUid:me.uid, type:'voice', text:VOICE_LABEL, audioUrl:temp.audioUrl, duration:temp.duration, wf:temp.wf, mime:temp.mime, createdAt:serverTimestamp() };
+    if(temp.once && !temp.onceReg){ await onceRegister(c, temp.id, 'voice', temp.audioUrl); temp.onceReg = true; }
+    const payload = temp.once ? { senderUid:me.uid, type:'voice', text:'View once', once:true, duration:temp.duration, mime:temp.mime, createdAt:serverTimestamp() }
+                  : { senderUid:me.uid, type:'voice', text:VOICE_LABEL, audioUrl:temp.audioUrl, duration:temp.duration, wf:temp.wf, mime:temp.mime, createdAt:serverTimestamp() };
     if(temp.replyTo) payload.replyTo = temp.replyTo;
-    const last = VOICE_LABEL + ' · ' + fmtDur(temp.duration);
+    const last = temp.once ? '🔒 View once voice message' : VOICE_LABEL + ' · ' + fmtDur(temp.duration);
     const batch = writeBatch(db);
     batch.set(msgRef, payload);
     batch.set(doc(db,'inbox',me.uid,'threads',c.other.uid),
@@ -2716,7 +2758,7 @@ async function sendVoice(info, retryItem){
    uploaded straight to Cloudinary one at a time (Render only signs) → one small Firestore message per photo/video. */
 const MEDIA_IMG_MAX = 1600, MEDIA_IMG_Q = 0.82, MEDIA_RAW_IMG_MAX_MB = 60, MEDIA_VIDEO_MAX_MB = 100, MEDIA_MAX_FILES = 10;
 const VID_T = 'c_limit,f_mp4,q_auto,vc_h264,w_720', POSTER_T = 'c_limit,f_jpg,so_0,w_640';   // keep identical to CHAT_VIDEO_EAGER in server.js
-const isMedia = m => !!m && (m.type === 'image' || m.type === 'video');
+const isMedia = m => !!m && (m.type === 'image' || m.type === 'video') && !m.once;   // view-once photos/videos are NOT normal media: no thumbnail, gallery, grid or lightbox
 const isCld = u => typeof u === 'string' && /^https:\/\/res\.cloudinary\.com\//.test(u);
 const okPh = p => typeof p === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]{16,2900}$/.test(p);
 const cldT = (u, t) => u.replace('/upload/', '/upload/' + t + '/');
@@ -2798,6 +2840,82 @@ function mediaTile(m, grid, more){
   const dur = v && m.duration ? '<span class="mdur">' + fmtDur(m.duration) + '</span>' : '';
   return '<div class="mb' + (m.uploading ? ' up' : '') + (m.failed ? ' fail' : '') + '" data-id="' + esc(m.id) + '"' + (grid ? '' : ' style="--ar:' + (ar * 100).toFixed(1) + '%"') + '>' + ph + img + dur + ov + (more > 0 ? '<span class="mmore">+' + more + '</span>' : '') + '</div>';
 }
+/* ── view once: photos, videos and voice notes that open a single time ──
+   The message document holds no media link. The link sits in a server-only document and is handed to the recipient once
+   (POST /api/chat/once-open); when the viewer closes, the file is destroyed (POST /api/chat/once-done). */
+const ONCE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" stroke-dasharray="3.2 2.8"/><path d="M10.3 9.6l1.9-1.3v7.4"/></svg>';
+const onceKind = m => m.type === 'voice' ? 'Voice message' : m.type === 'video' ? 'Video' : 'Photo';
+function onceHtml(m){
+  const mine = m.senderUid === me.uid;
+  let top = onceKind(m), sub, dis = true;
+  if(m.onceOpened){ top = 'Opened'; sub = onceKind(m); }
+  else if(m.failed){ sub = 'Not sent'; }
+  else if(m.uploading || (m.pendingLocal && !chat.ack.has(m.id))){ sub = 'Sending…'; }
+  else if(mine){ sub = 'Opens once'; }
+  else { sub = m.type === 'voice' ? 'Tap to play' : 'Tap to view'; dis = false; }
+  return '<button type="button" class="once-b' + (m.onceOpened ? ' used' : '') + (dis ? '' : ' live') + '"' + (dis ? ' disabled' : '') + ' data-once="' + esc(m.id) + '">' + ONCE_SVG + '<span class="o-t"><b>' + esc(top) + '</b><i>' + esc(sub) + '</i></span></button>';
+}
+$('msgs').addEventListener('click', e => { const b = e.target.closest('.once-b.live'); if(!b) return; const m = msgById(b.dataset.once); if(m) openOnce(m); });
+const ONV = { open:false, busy:false, m:null, c:null };
+async function onceApi(path, body){
+  const token = await auth.currentUser.getIdToken();
+  const r = await fetch(path, { method:'POST', headers:{ Authorization:'Bearer ' + token, 'Content-Type':'application/json' }, body:JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok || !j.ok) throw Object.assign(new Error(j.error || 'Request failed'), { status:r.status });
+  return j;
+}
+const onceRegister = (c, id, kind, url) => onceApi('/api/chat/once-register', { cid:c.cid, mid:id, kind, url });
+async function openOnce(m){
+  if(!chat || !me || ONV.busy || ONV.open || m.senderUid === me.uid || m.onceOpened) return;
+  const c = chat; ONV.busy = true;
+  const btn = $('msgs').querySelector('.once-b[data-once="' + m.id + '"]'); if(btn) btn.classList.add('busy');
+  try{
+    const r = await onceApi('/api/chat/once-open', { cid:c.cid, mid:m.id });
+    m.onceOpened = true; if(chat === c) renderMsgs(false);
+    showOnce(c, m, r.url);
+  }catch(e){
+    if(e && (e.status === 410 || e.status === 404)){ m.onceOpened = true; if(chat === c) renderMsgs(false); toast(e.status === 410 ? 'This has already been opened' : 'This is no longer available'); }
+    else { toast('Couldn’t open this — check your connection'); if(btn) btn.classList.remove('busy'); }
+  }finally{ ONV.busy = false; }
+}
+function showOnce(c, m, url){
+  voiceStop();
+  const st = $('onvStage'); ONV.open = true; ONV.m = m; ONV.c = c;
+  $('onvTitle').textContent = onceKind(m) + ' · View once';
+  if(m.type === 'video'){
+    const der = isCld(url) ? swapExt(cldT(url, VID_T), 'mp4') : url;
+    st.innerHTML = '<video controls autoplay playsinline controlsList="nodownload noremoteplayback" disablePictureInPicture></video>';
+    const v = st.firstChild; let tried = false;
+    v.onerror = () => { if(!tried && der !== url){ tried = true; v.src = url; v.play().catch(() => {}); } else toast('Couldn’t play this video'); };
+    v.src = der;
+  } else if(m.type === 'voice'){
+    const src = canPlayMime(m.mime) ? url : (mp3Of(url) || url);
+    st.innerHTML = '<div class="onv-aud"><button class="onv-play" id="onvPlay" aria-label="Play or pause"></button><div class="onv-bar"><i id="onvFill"></i></div><span id="onvT">' + fmtDur(m.duration) + '</span></div><audio id="onvAud" autoplay playsinline></audio>';
+    const a = $('onvAud'), play = $('onvPlay');
+    a.src = src;
+    const sync = () => { play.classList.toggle('on', !a.paused); };
+    a.addEventListener('play', sync); a.addEventListener('pause', sync);
+    a.addEventListener('timeupdate', () => { if(a.duration) $('onvFill').style.width = (a.currentTime / a.duration * 100) + '%'; $('onvT').textContent = fmtDur(Math.round(a.currentTime)); });
+    a.addEventListener('ended', () => { $('onvFill').style.width = '100%'; });
+    a.addEventListener('error', () => toast('Couldn’t play this voice message'));
+    play.onclick = () => { if(a.paused) a.play().catch(() => {}); else a.pause(); };
+    a.play().catch(() => {});
+  } else {
+    st.innerHTML = '<img alt="" draggable="false">'; st.firstChild.src = url;
+  }
+  $('onv').hidden = false; ovOpen(() => closeOnce(true));
+}
+function closeOnce(fromBack){
+  if(!ONV.open) return;
+  const m = ONV.m, c = ONV.c; ONV.open = false; ONV.m = ONV.c = null;
+  const st = $('onvStage');
+  st.querySelectorAll('video,audio').forEach(x => { try{ x.pause(); }catch(_){} x.removeAttribute('src'); try{ x.load(); }catch(_){} });
+  st.innerHTML = ''; $('onv').hidden = true;
+  if(!fromBack) ovPop();
+  onceApi('/api/chat/once-done', { cid:c.cid, mid:m.id }).catch(() => {});      // best effort: the server sweeper cleans up anything missed
+}
+$('onvX').onclick = () => closeOnce(false);
+$('onv').addEventListener('contextmenu', e => e.preventDefault());
 function mediaHtml(m){ return mediaTile(m, false, 0) + (m.cap ? '<div class="cap">' + esc(m.cap) + '</div>' : ''); }
 $('msgs').addEventListener('load', e => { const i = e.target; if(i.tagName === 'IMG' && i.closest && i.closest('.mb')){ LOADED.add(i.getAttribute('src')); i.classList.add('ok'); } }, true);
 $('msgs').addEventListener('error', e => {
@@ -2956,13 +3074,15 @@ async function runMedia(c, temp){
       if(temp.type === 'video' && !temp.duration && up.duration) temp.duration = Math.round(up.duration);
     }
     temp.uploading = false; temp.stage = '';
-    const payload = { senderUid:me.uid, type:temp.type, text:temp.cap || (temp.type === 'image' ? '📷 Photo' : '🎥 Video'), mediaUrl:temp.mediaUrl,
+    if(temp.once && !temp.onceReg){ await onceRegister(c, temp.id, temp.type, temp.mediaUrl); temp.onceReg = true; }   // the link goes to the server, never into the message
+    const payload = temp.once ? { senderUid:me.uid, type:temp.type, text:'View once', once:true, createdAt:serverTimestamp() }
+                  : { senderUid:me.uid, type:temp.type, text:temp.cap || (temp.type === 'image' ? '📷 Photo' : '🎥 Video'), mediaUrl:temp.mediaUrl,
                       w:Math.round(temp.w || 0), h:Math.round(temp.h || 0), ph:okPh(temp.ph) ? temp.ph : '', createdAt:serverTimestamp() };
     if(temp.cap) payload.cap = temp.cap;
     if(temp.gid){ payload.gid = temp.gid; payload.gi = temp.gi || 0; }          // sent together: the chat draws these as one grid
-    if(temp.type === 'video' && temp.duration) payload.duration = Math.round(temp.duration);
+    if(temp.type === 'video' && temp.duration && !temp.once) payload.duration = Math.round(temp.duration);
     if(temp.replyTo) payload.replyTo = temp.replyTo;
-    const last = temp.cap ? (temp.type === 'image' ? '📷 ' : '🎥 ') + temp.cap.slice(0, 100)
+    const last = temp.once ? '🔒 View once ' + (temp.type === 'image' ? 'photo' : 'video') : temp.cap ? (temp.type === 'image' ? '📷 ' : '🎥 ') + temp.cap.slice(0, 100)
                : temp.type === 'image' ? '📷 Photo' : '🎥 Video' + (temp.duration ? ' · ' + fmtDur(temp.duration) : '');
     const batch = writeBatch(db);
     batch.set(msgRef, payload);
@@ -2999,13 +3119,14 @@ async function runMedia(c, temp){
     toast((e && e.userMsg) || 'Couldn’t send — tap the message to retry');
   }
 }
-function queueMediaItem(c, it, idx, gid){
-  const id = doc(collection(db, 'conversations', c.cid, 'messages')).id, meta = it.meta || {}, cap = (it.cap || '').trim();
-  const temp = { id, senderUid:me.uid, type:it.kind, text:cap || (it.kind === 'image' ? '📷 Photo' : '🎥 Video'), cap, replyTo: idx === 0 ? (c.reply || null) : null,
-    ts:Date.now() + idx, pendingLocal:true, w:meta.w || 0, h:meta.h || 0, ph:meta.ph || '', duration:meta.duration || 0,
+function queueMediaItem(c, it, idx, gid, ord){
+  const once = !!it.once, o = ord == null ? idx : ord;
+  const id = doc(collection(db, 'conversations', c.cid, 'messages')).id, meta = it.meta || {}, cap = once ? '' : (it.cap || '').trim();
+  const temp = { id, senderUid:me.uid, type:it.kind, once, text:once ? 'View once' : (cap || (it.kind === 'image' ? '📷 Photo' : '🎥 Video')), cap, replyTo: o === 0 ? (c.reply || null) : null,
+    ts:Date.now() + o, pendingLocal:true, w:meta.w || 0, h:meta.h || 0, ph:meta.ph || '', duration:meta.duration || 0,
     gid:gid || '', gi:idx, localUrl:it.url, posterUrl:meta.posterUrl || '', file:it.file, metaP:it.metaP, blob:null, mediaUrl:'', uploading:true, stage:'wait', progress:0 };
   c.pending.push(temp);
-  if(idx === 0){ c.reply = null; hideReplyBar(); }
+  if(o === 0){ c.reply = null; hideReplyBar(); }
   enqueueMedia(c, temp);
 }
 
@@ -3040,7 +3161,8 @@ function msRender(){
   st.innerHTML = it.kind === 'video' ? '<video src="' + it.url + '" controls playsinline preload="metadata"></video>' : '<img src="' + it.url + '" alt="">';
   $('msEdit').hidden = !(it.kind === 'image' && it.file && it.file.type !== 'image/gif');
   msBg(); msStrip();
-  const ta = $('msCap'); ta.value = it.cap || ''; ta.style.height = 'auto'; ta.style.height = Math.min(96, ta.scrollHeight) + 'px';
+  const ta = $('msCap'); ta.value = it.once ? '' : (it.cap || ''); ta.disabled = !!it.once; ta.placeholder = it.once ? 'View once — no caption' : 'Add a caption…';
+  $('msOnce').classList.toggle('on', !!it.once); $('msOnce').setAttribute('aria-pressed', it.once ? 'true' : 'false'); ta.style.height = 'auto'; ta.style.height = Math.min(96, ta.scrollHeight) + 'px';
   $('msSend').setAttribute('aria-label', 'Send ' + MS.items.length + (MS.items.length > 1 ? ' items' : ' item'));
 }
 /* iPhone photos (HEIC/HEIF): Safari can read them, most other browsers can't. Where the browser can't, they're converted to JPEG here
@@ -3113,9 +3235,11 @@ function addMediaFilesNow(files){
 function msSend(){
   const c = chat; if(!c || !MS.items.length) return;
   const list = MS.items.slice();
-  const gid = list.length > 1 ? 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) : '';
+  const grid = list.filter(x => !x.once);                  // view-once items are always sent on their own, never inside a grid
+  const gid = grid.length > 1 ? 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) : '';
   msClose(true, false);
-  list.forEach((it, i) => queueMediaItem(c, it, i, gid));
+  let gi = 0;
+  list.forEach((it, i) => queueMediaItem(c, it, it.once ? 0 : gi++, it.once ? '' : gid, i));
   renderMsgs(true);
 }
 
@@ -3439,6 +3563,7 @@ const edCropEnd = () => { edCd = null; };
 $('edCrop').addEventListener('pointerup', edCropEnd); $('edCrop').addEventListener('pointercancel', edCropEnd);
 $('msX').onclick = () => msClose(false, false);
 $('msSend').onclick = msSend;
+$('msOnce').onclick = () => { const it = MS.items[MS.sel]; if(!it) return; it.once = !it.once; if(it.once) it.cap = ''; msRender(); if(it.once) toast('View once on — it disappears after they open it'); };
 $('msCap').addEventListener('input', e => { const it = MS.items[MS.sel]; if(it) it.cap = e.target.value; e.target.style.height = 'auto'; e.target.style.height = Math.min(96, e.target.scrollHeight) + 'px'; });
 $('msCap').addEventListener('keydown', e => { if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); msSend(); } });
 $('msStrip').addEventListener('click', e => {
@@ -4977,7 +5102,7 @@ function saveChatCacheSoon(){
   _cacheTimers.c = setTimeout(() => {
     try{
       const msgs = [...c.msgs.values()].filter(m => m.ts && m.confirmed).sort((a,b) => a.ts - b.ts).slice(-PAGE)
-        .map(m => ({ id:m.id, senderUid:m.senderUid, text:m.text, replyTo:m.replyTo || null, reactions:m.reactions || {}, edited:!!m.edited, deleted:!!m.deleted, ts:m.ts, type:m.type || '', audioUrl:m.audioUrl || '', duration:m.duration || 0, wf:m.wf || '', mime:m.mime || '', mediaUrl:m.mediaUrl || '', w:m.w || 0, h:m.h || 0, ph:m.ph || '', cap:m.cap || '', gid:m.gid || '', gi:m.gi || 0, sk:m.sk || '', sid:m.sid || '', st:m.st || '', sx:m.sx || '', si:m.si || '', sa:m.sa || '', sp:m.sp || '', sm:m.sm || '' }));
+        .map(m => ({ id:m.id, senderUid:m.senderUid, text:m.text, replyTo:m.replyTo || null, reactions:m.reactions || {}, edited:!!m.edited, deleted:!!m.deleted, ts:m.ts, once:!!m.once, onceOpened:!!m.onceOpened, type:m.type || '', audioUrl:m.audioUrl || '', duration:m.duration || 0, wf:m.wf || '', mime:m.mime || '', mediaUrl:m.mediaUrl || '', w:m.w || 0, h:m.h || 0, ph:m.ph || '', cap:m.cap || '', gid:m.gid || '', gi:m.gi || 0, sk:m.sk || '', sid:m.sid || '', st:m.st || '', sx:m.sx || '', si:m.si || '', sa:m.sa || '', sp:m.sp || '', sm:m.sm || '' }));
       localStorage.setItem(CHAT_KEY(c.cid), JSON.stringify({ msgs, hasMore:c.hasMore, t:Date.now() }));
       const idx = JSON.parse(localStorage.getItem('msb_chat_idx') || '[]').filter(x => x !== c.cid); idx.push(c.cid);
       while(idx.length > 8) localStorage.removeItem(CHAT_KEY(idx.shift()));      // keep only the 8 most recent chats
