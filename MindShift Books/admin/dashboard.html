@@ -631,8 +631,13 @@
     <button class="nav-item" id="tabArticles" data-title="Content" title="Content"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/><line x1="9" y1="7" x2="15" y2="7"/><line x1="9" y1="11" x2="15" y2="11"/></svg><span class="nav-text">Content</span></button>
     <button class="nav-item" id="tabBroadcast" data-title="Updates" title="Updates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.3v3.4a1.3 1.3 0 001.3 1.3h1.2l4.8 3.9V5.1l-4.8 3.9H4.3A1.3 1.3 0 003 10.3z"/><path d="M14.5 9a3.5 3.5 0 010 6"/></svg><span class="nav-text">Updates</span></button>
     <button class="nav-item" id="tabNotifications" data-title="Notifications" title="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg><span class="nav-text">Notifications</span><span class="nav-badge" id="notifBadge" style="display:none;">0</span></button>
+
+    <button class="nav-item" id="tabPush" data-title="Push Notifications" title="Push Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/><path d="M20 4l1.5 1.5M4 4L2.5 5.5"/></svg><span class="nav-text">Push Notifications</span></button>
     <div class="nav-label">Community</div>
+
+    <button class="nav-item" id="tabUsers" data-title="Users" title="Users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H7a4 4 0 00-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M21 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg><span class="nav-text">Users</span></button>
     <button class="nav-item" id="tabCreators" data-title="Creators" title="Creators"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="8" r="3.3"/><path d="M1.8 20a6.7 6.7 0 0113.4 0"/><path d="M18 7v6"/><path d="M15 10h6"/></svg><span class="nav-text">Creators</span></button>
+    <button class="nav-item" id="tabCreatorProgram" data-title="Creator Program" title="Creator Program"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M9.5 13.5L7 22l5-3 5 3-2.5-8.5"/></svg><span class="nav-text">Creator Program</span></button>
     <div class="nav-label">Finance</div>
     <button class="nav-item" id="tabAffiliates" data-title="Affiliates" title="Affiliates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 9.3a3 3 0 010 5.4"/><path d="M18.5 20a5.5 5.5 0 00-3-4.9"/></svg><span class="nav-text">Affiliates</span></button>
     <button class="nav-item" id="tabPayouts" data-title="Payouts" title="Payouts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.2"/><circle cx="12" cy="12" r="2.6"/></svg><span class="nav-text">Payouts</span></button>
@@ -733,7 +738,47 @@
       </div>
     </div>
 
-    <div class="group-title"><span class="h2-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M9.5 13.5L7 22l5-3 5 3-2.5-8.5"/></svg></span>Creator Program</div>
+
+  </div>
+
+  <div id="usersPage" style="display:none;">
+    <div class="totals">
+      <div class="stat-card"><div class="label">Total users</div><div class="value" id="usTotal">0</div></div>
+      <div class="stat-card"><div class="label">Showing</div><div class="value" id="usShown">0</div></div>
+    </div>
+    <div class="panel full-panel" style="padding-bottom:16px;">
+      <div class="ab-tools" style="margin-bottom:14px;">
+        <input type="search" id="usSearch" placeholder="Search by email, @username or name…">
+        <button class="btn-secondary" id="usSearchBtn">Search</button>
+      </div>
+      <table>
+        <thead><tr><th>User</th><th>Email</th><th>Joined</th><th>Push</th><th>Profile</th><th>Badge</th></tr></thead>
+        <tbody id="usBody"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+      </table>
+      <p class="empty" id="usNote" style="padding:8px 0 0;font-size:.78rem;">Tap a row to see more. Search finds names, emails and usernames that start with what you type.</p>
+      <button class="btn-secondary" id="usMore" style="display:none;margin-top:10px;">Load more</button>
+    </div>
+  </div>
+
+  <div id="pushPage" style="display:none;">
+    <div class="panel full-panel" style="padding-bottom:16px;">
+      <h2><span class="h2-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg></span>Push notifications</h2>
+      <p class="empty" style="padding-top:0;margin-top:-8px;margin-bottom:14px;">People who have switched on push notifications on at least one device.</p>
+      <div class="totals">
+        <div class="stat-card"><div class="label">Devices with push on</div><div class="value" id="pushTotalDevices">0</div></div>
+        <div class="stat-card"><div class="label">New in the last 24h</div><div class="value" id="pushNew24">0</div></div>
+        <div class="stat-card"><div class="label">People in the list below</div><div class="value" id="pushPeople">0</div></div>
+      </div>
+      <table>
+        <thead><tr><th>Person</th><th class="num">Devices</th><th>Turned on</th></tr></thead>
+        <tbody id="pushBody"><tr><td colspan="3" class="empty">Loading…</td></tr></tbody>
+      </table>
+      <p class="empty" style="padding:8px 0 0;font-size:.78rem;">Shows the 100 most recent devices. Updates every 30 minutes at most.</p>
+      <button class="btn-secondary" id="pushRefreshBtn" style="margin-top:10px;">Refresh</button>
+    </div>
+  </div>
+
+  <div id="creatorProgramPage" style="display:none;">
     <div class="totals">
       <div class="stat-card"><span class="icon-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg></span><div class="label">Profile Complete &amp; Qualified</div><div class="value" id="fcProfileQualified">0</div></div>
       <div class="stat-card"><span class="icon-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.3 2.3L16 9.6"/></svg></span><div class="label">Met This Week's Goal</div><div class="value" id="fcGoalMet">0</div></div>
@@ -750,7 +795,6 @@
         </table>
       </div>
     </div>
-
   </div>
 
   <div id="abandonedPage" style="display:none;">
@@ -1768,9 +1812,10 @@
   }
 
   loadAffiliates();
-  loadFoundingCreators();
 
+  let fcLoadedAt = 0;
   async function loadFoundingCreators() {
+    if (Date.now() - fcLoadedAt < 120000) return;
     const tbody = document.getElementById('foundingCreatorsBody');
     try {
       const res = await fetch('/api/admin/founding-creators');
@@ -1778,6 +1823,7 @@
       if (!res.ok) throw new Error('Request failed: ' + res.status);
       const data = await res.json();
       renderFoundingCreators(data.rows || [], data.summary || {});
+      fcLoadedAt = Date.now();
     } catch (err) {
       tbody.innerHTML = `<tr><td colspan="5" class="empty">Could not load Creator data.</td></tr>`;
     }
@@ -1822,11 +1868,17 @@
   const tabPayouts = document.getElementById('tabPayouts');
   const tabBroadcast = document.getElementById('tabBroadcast');
   const tabCreators = document.getElementById('tabCreators');
+  const tabCreatorProgram = document.getElementById('tabCreatorProgram');
+  const tabUsers = document.getElementById('tabUsers');
+  const tabPush = document.getElementById('tabPush');
+  const usersPage = document.getElementById('usersPage');
+  const pushPage = document.getElementById('pushPage');
   const tabArticles = document.getElementById('tabArticles');
   const tabNotifications = document.getElementById('tabNotifications');
   const payoutsPage = document.getElementById('payoutsPage');
   const broadcastPage = document.getElementById('broadcastPage');
   const creatorsPage = document.getElementById('creatorsPage');
+  const creatorProgramPage = document.getElementById('creatorProgramPage');
   const articlesPage = document.getElementById('articlesPage');
   const notificationsPage = document.getElementById('notificationsPage');
   const tabAbandoned = document.getElementById('tabAbandoned');
@@ -1864,7 +1916,7 @@
   document.getElementById('navScrim').addEventListener('click', () => document.body.classList.remove('nav-open'));
 
   function setActiveTab(active) {
-    [tabOverview, tabAbandoned, tabAffiliates, tabPayouts, tabBroadcast, tabCreators, tabArticles, tabNotifications].forEach(b => b.classList.toggle('active', b === active));
+    [tabOverview, tabAbandoned, tabAffiliates, tabPayouts, tabBroadcast, tabCreators, tabCreatorProgram, tabUsers, tabPush, tabArticles, tabNotifications].forEach(b => b.classList.toggle('active', b === active));
     const tt = document.getElementById('topTitle'); if (tt) tt.textContent = active.getAttribute('data-title') || '';
     document.body.classList.remove('nav-open');
     // Auto-close the mobile dropdown menu whenever a tab is picked — no
@@ -1877,6 +1929,9 @@
     payoutsPage.style.display = 'none';
     broadcastPage.style.display = 'none';
     creatorsPage.style.display = 'none';
+    creatorProgramPage.style.display = 'none';
+    usersPage.style.display = 'none';
+    pushPage.style.display = 'none';
     articlesPage.style.display = 'none';
     notificationsPage.style.display = 'none';
     abandonedPage.style.display = 'none';
@@ -1923,6 +1978,33 @@
     loadCreatorSummary();
     loadCreators();
   });
+  tabCreatorProgram.addEventListener('click', () => {
+    setActiveTab(tabCreatorProgram);
+    rangeSelect.style.display = 'none';
+    loadingWrap.style.display = 'none';
+    content.style.display = 'none';
+    hideAllPages();
+    creatorProgramPage.style.display = 'block';
+    loadFoundingCreators();
+  });
+  tabUsers.addEventListener('click', () => {
+    setActiveTab(tabUsers);
+    rangeSelect.style.display = 'none';
+    loadingWrap.style.display = 'none';
+    content.style.display = 'none';
+    hideAllPages();
+    usersPage.style.display = 'block';
+    if (!usLoadedOnce) loadUsers(true);
+  });
+  tabPush.addEventListener('click', () => {
+    setActiveTab(tabPush);
+    rangeSelect.style.display = 'none';
+    loadingWrap.style.display = 'none';
+    content.style.display = 'none';
+    hideAllPages();
+    pushPage.style.display = 'block';
+    loadPushUsers(false);
+  });
   tabArticles.addEventListener('click', () => {
     setActiveTab(tabArticles);
     rangeSelect.style.display = 'none';
@@ -1941,6 +2023,112 @@
     notificationsPage.style.display = 'block';
     loadAdminNotifications();
   });
+
+
+  // ── Users: everyone who has an account ──
+  let usCursor = null, usQuery = '', usCount = 0, usLoading = false, usLoadedOnce = false;
+  const usBody = document.getElementById('usBody');
+  const usMore = document.getElementById('usMore');
+  const usFmtDate = (iso) => iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '\u2014';
+  const usFmtDateTime = (iso) => iso ? new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '\u2014';
+  function usBadgeText(st) {
+    return ({ active: 'Active', faded: 'Faded', lost: 'Lost' })[st] || (st ? st : '\u2014');
+  }
+  function usRowHtml(r) {
+    const initial = abEsc((r.name || r.email || '?').trim().charAt(0).toUpperCase());
+    const avatar = r.photo
+      ? `<img src="${abEsc(r.photo)}" alt="" referrerpolicy="no-referrer" style="width:30px;height:30px;border-radius:50%;object-fit:cover;flex-shrink:0;" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${initial}',style:'width:30px;height:30px;border-radius:50%;background:#eef0ff;color:#4f46e5;display:inline-flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;'}))">`
+      : `<span style="width:30px;height:30px;border-radius:50%;background:#eef0ff;color:#4f46e5;display:inline-flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;">${initial}</span>`;
+    const push = r.pushDevices ? `<span class="aff-badge settled">On \u00B7 ${r.pushDevices}</span>` : '<span class="aff-badge muted">Off</span>';
+    const profile = r.profileComplete ? '<span class="aff-badge settled">Complete</span>' : '<span class="aff-badge muted">Incomplete</span>';
+    const detail = [
+      ['User ID', r.uid],
+      ['Username', r.username ? '@' + r.username : '\u2014'],
+      ['Email verified', r.emailVerified == null ? '\u2014' : (r.emailVerified ? 'Yes' : 'No')],
+      ['Sign-in method', r.providers.length ? r.providers.map(p => p === 'password' ? 'Email & password' : p.replace('.com', '')).join(', ') : '\u2014'],
+      ['Last sign-in', usFmtDateTime(r.lastSignIn)],
+      ['Time zone', r.tz || '\u2014'],
+      ['Interests', r.categories.length ? r.categories.join(', ') : '\u2014'],
+      ['Bio', r.bio || '\u2014'],
+      ['E-book voucher', r.voucher ? (r.voucher.used ? 'Used' : (r.voucher.claimed ? 'Claimed, not used' : 'Not claimed')) + (r.voucher.amount ? ' \u00B7 \u20A6' + Number(r.voucher.amount).toLocaleString() : '') : 'None'],
+      ['Account', r.disabled ? 'Disabled' : 'Active']
+    ].map(([k, v]) => `<div style="min-width:160px;flex:1 1 220px;"><div class="label" style="font-size:.72rem;opacity:.7;">${abEsc(k)}</div><div style="font-size:.88rem;word-break:break-word;">${abEsc(v)}</div></div>`).join('');
+    return `<tr class="us-row" data-uid="${abEsc(r.uid)}" style="cursor:pointer;">
+        <td><div style="display:flex;align-items:center;gap:10px;">${avatar}<div><div style="font-weight:600;">${abEsc(r.name || 'Unnamed')}</div><div class="empty" style="padding:0;font-size:.76rem;">${r.username ? '@' + abEsc(r.username) : ''}</div></div></div></td>
+        <td>${abEsc(r.email || '\u2014')}</td>
+        <td>${abEsc(usFmtDate(r.joined))}</td>
+        <td>${push}</td>
+        <td>${profile}</td>
+        <td>${abEsc(usBadgeText(r.badge))}</td>
+      </tr>
+      <tr class="us-detail" data-for="${abEsc(r.uid)}" style="display:none;"><td colspan="6"><div style="display:flex;flex-wrap:wrap;gap:14px 20px;padding:6px 4px 10px;">${detail}</div></td></tr>`;
+  }
+  async function loadUsers(reset) {
+    if (usLoading) return;
+    usLoading = true;
+    if (reset) { usCursor = null; usCount = 0; usBody.innerHTML = '<tr><td colspan="6" class="empty">Loading\u2026</td></tr>'; }
+    usMore.disabled = true;
+    try {
+      const params = new URLSearchParams();
+      if (usQuery) params.set('q', usQuery); else if (usCursor) params.set('cursor', usCursor);
+      const res = await fetch('/api/admin/users' + (params.toString() ? '?' + params : ''));
+      if (res.status === 401) { window.location.href = '/admin/login'; return; }
+      if (!res.ok) throw new Error('Request failed: ' + res.status);
+      const d = await res.json();
+      usLoadedOnce = true;
+      const rows = d.rows || [];
+      if (reset) usBody.innerHTML = '';
+      if (!rows.length && reset) usBody.innerHTML = '<tr><td colspan="6" class="empty">' + (usQuery ? 'No users match that search.' : 'No users yet.') + '</td></tr>';
+      else usBody.insertAdjacentHTML('beforeend', rows.map(usRowHtml).join(''));
+      usCount += rows.length;
+      usCursor = d.nextCursor || null;
+      document.getElementById('usTotal').textContent = Number(d.total || 0).toLocaleString();
+      document.getElementById('usShown').textContent = usCount.toLocaleString();
+      usMore.style.display = usCursor ? '' : 'none';
+    } catch (err) {
+      if (reset) usBody.innerHTML = '<tr><td colspan="6" class="empty">Could not load users.</td></tr>';
+    } finally {
+      usLoading = false;
+      usMore.disabled = false;
+    }
+  }
+  usBody.addEventListener('click', (e) => {
+    const tr = e.target.closest('tr.us-row');
+    if (!tr) return;
+    const det = usBody.querySelector('tr.us-detail[data-for="' + tr.getAttribute('data-uid') + '"]');
+    if (det) det.style.display = det.style.display === 'none' ? '' : 'none';
+  });
+  usMore.addEventListener('click', () => loadUsers(false));
+  function usRunSearch() { usQuery = document.getElementById('usSearch').value.trim(); loadUsers(true); }
+  document.getElementById('usSearchBtn').addEventListener('click', usRunSearch);
+  document.getElementById('usSearch').addEventListener('keydown', (e) => { if (e.key === 'Enter') usRunSearch(); });
+
+  // ── Push notifications: who has turned them on ──
+  let pushLoadedAt = 0;
+  async function loadPushUsers(force) {
+    const body = document.getElementById('pushBody');
+    if (!force && Date.now() - pushLoadedAt < 120000) return;
+    try {
+      const res = await fetch('/api/admin/push-users' + (force ? '?fresh=1' : ''));
+      if (res.status === 401) { window.location.href = '/admin/login'; return; }
+      if (!res.ok) throw new Error('Request failed: ' + res.status);
+      const d = await res.json();
+      pushLoadedAt = Date.now();
+      const rows = d.rows || [];
+      const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
+      document.getElementById('pushTotalDevices').textContent = Number(d.totalDevices || 0).toLocaleString();
+      document.getElementById('pushNew24').textContent = rows.filter(r => r.enabledAt >= dayAgo).length.toLocaleString();
+      document.getElementById('pushPeople').textContent = rows.length.toLocaleString();
+      body.innerHTML = rows.length ? rows.map(r => `<tr>
+        <td>${abEsc(r.name || 'Unknown')}<div class="empty" style="padding:0;font-size:.78rem;">${abEsc(r.email || '')}</div></td>
+        <td class="num">${Number(r.devices) || 1}</td>
+        <td>${abEsc(new Date(r.enabledAt).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}${r.enabledAt >= dayAgo ? ' <span class="aff-badge settled">New</span>' : ''}</td>
+      </tr>`).join('') : '<tr><td colspan="3" class="empty">Nobody has turned on push notifications yet.</td></tr>';
+    } catch (err) {
+      body.innerHTML = '<tr><td colspan="3" class="empty">Could not load push data.</td></tr>';
+    }
+  }
+  document.getElementById('pushRefreshBtn').addEventListener('click', () => loadPushUsers(true));
 
   // ── Abandoned transactions (started checkout, never paid) ──
   const abList = document.getElementById('abList');
