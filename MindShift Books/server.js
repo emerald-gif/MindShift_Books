@@ -6237,6 +6237,96 @@ app.post('/api/admin/customer-broadcast/send', async (req, res) => {
 });
 
 
+// ── "We're back online" email to registered users (Brevo template 12, 2nd email) ──
+// Template 12 now holds two emails: the guest reminders (untouched, see above) and
+// this one, switched on by params.is_user_notice (only the footer differs).
+// Registered users only (users collection) — guests are never read here.
+// Runs by itself ~30s after boot, like ANNOUNCEMENTS above, and never sends twice:
+//   - each user is "claimed" first with create() on emailSends/<id>_<uid>; if the doc
+//     already exists they already got it (or another instance has it) so we skip.
+//   - if the Brevo send fails the claim is deleted, so the next boot retries them.
+//   - meta/emailBroadcast_<id>.done stops later boots from even scanning.
+// Waits until MAINTENANCE_MODE is off (links would hit the maintenance page otherwise).
+// To send another one later: change LIVE_NOTICE.id.
+const LIVE_NOTICE = {
+  id: 'back-online-2026-12',
+  subject: 'MindShift Books is back online',
+  preview_text: "We're back online and everything is running smoothly.",
+  headline: "We're back, and better than ever \u{1F680}",
+  intro: 'Thanks for your patience while we were down for maintenance. The upgrade is done, MindShift Books is live, and everything is working very well now.<br><br>Your library, downloads and checkout are all running smoothly. If you ran into any issue before, please try again.',
+  cta_label: 'Visit MindShift Books'
+};
+function liveNoticeBlocks() {
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:14px;background-color:#f1f5f9;border-radius:12px;"><tr><td style="padding:18px 20px;${_F}">
+    <div style="font-size:13px;font-weight:800;color:#4f46e5;letter-spacing:0.04em;text-transform:uppercase;padding-bottom:10px;">System status</div>
+    <div style="font-size:14.5px;line-height:1.9;color:#0f172a;">&#9989; Store and checkout: <strong>Live</strong><br>&#9989; Book downloads: <strong>Working</strong><br>&#9989; Your account and library: <strong>Working</strong></div>
+  </td></tr></table>`;
+}
+async function sendLiveNoticeEmail(email, name) {
+  try {
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { accept: 'application/json', 'api-key': BREVO_API_KEY, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        sender: { name: BREVO_SENDER_NAME, email: BREVO_SENDER_EMAIL },
+        to: [{ email, name: name || undefined }],
+        subject: LIVE_NOTICE.subject,
+        templateId: BREVO_GUEST_TEMPLATE_ID,   // template 12
+        tags: ['live-notice'],
+        params: {
+          is_user_notice: true,
+          first_name: String(name || 'there').trim().split(/\s+/)[0] || 'there',
+          preview_text: LIVE_NOTICE.preview_text,
+          headline: LIVE_NOTICE.headline,
+          intro: LIVE_NOTICE.intro,
+          blocks_html: liveNoticeBlocks(),
+          cta_label: LIVE_NOTICE.cta_label,
+          cta_link: PUBLIC_SITE_URL
+        }
+      })
+    });
+    if (!res.ok) { const txt = await res.text().catch(() => ''); return { ok: false, error: `Brevo ${res.status}: ${txt.slice(0, 160)}` }; }
+    return { ok: true };
+  } catch (e) { return { ok: false, error: (e.message || String(e)).slice(0, 160) }; }
+}
+
+async function runLiveNoticeEmail() {
+  if (!db || !BREVO_API_KEY) return;
+  if (MAINTENANCE_MODE) { console.log('[live-notice] maintenance mode is on, skipping until the next boot'); return; }
+  const stateRef = db.collection('meta').doc(`emailBroadcast_${LIVE_NOTICE.id}`);
+  try {
+    const state = await stateRef.get();
+    if (state.exists && state.data().done) return;
+    let sent = 0, already = 0, failed = 0, last = null;
+    const PAGE = 200;
+    for (;;) {
+      let q = db.collection('users').orderBy(admin.firestore.FieldPath.documentId()).limit(PAGE);
+      if (last) q = q.startAfter(last);
+      const snap = await q.get();
+      if (snap.empty) break;
+      for (const doc of snap.docs) {
+        const u = doc.data();
+        if (!u.email || u.marketingOptOut) continue;
+        const claim = db.collection('emailSends').doc(`${LIVE_NOTICE.id}_${doc.id}`);
+        try { await claim.create({ uid: doc.id, email: String(u.email).toLowerCase(), at: admin.firestore.Timestamp.now() }); }
+        catch (e) { already++; continue; }   // already claimed/sent
+        const r = await sendLiveNoticeEmail(u.email, u.name || u.displayName);
+        if (r.ok) sent++;
+        else { failed++; console.error('[live-notice] send failed', doc.id, r.error); await claim.delete().catch(() => null); }
+        await new Promise(r2 => setTimeout(r2, 250));
+      }
+      last = snap.docs[snap.docs.length - 1];
+      if (snap.size < PAGE) break;
+    }
+    if (!failed) await stateRef.set({ done: true, doneAt: admin.firestore.Timestamp.now(), sent, alreadyHad: already }, { merge: true });
+    console.log('[live-notice]', { sent, already, failed });
+  } catch (err) {
+    console.error('[live-notice] run failed', err);   // not marked done: next boot continues
+  }
+}
+if (db) setTimeout(() => { runLiveNoticeEmail(); }, 30 * 1000);
+
+
 // ── One-time in-app announcements (auto-send on deploy) ─────────────────────
 // Add an entry to ANNOUNCEMENTS and redeploy: on boot the server drops one
 // in-app notification (the same docs the bell reads) into EVERY user's
