@@ -2341,9 +2341,26 @@ let _heard = null;
 function heardSet(){ if(!_heard){ try{ _heard = new Set(JSON.parse(localStorage.getItem(HEARD_KEY)) || []); }catch(e){ _heard = new Set(); } } return _heard; }
 const isHeard = id => heardSet().has(id);
 function markHeard(id){ const s = heardSet(); if(s.has(id)) return; s.add(id); try{ localStorage.setItem(HEARD_KEY, JSON.stringify([...s].slice(-400))); }catch(e){} }
+const IS_APPLE = (() => { const ua = navigator.userAgent || ''; return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); })();
+function wavOf(buf){   // decoded sound → small 16 kHz mono WAV (what an iPhone's <audio> can always play)
+  const RATE = 16000, n = buf.numberOfChannels, ratio = buf.sampleRate / RATE, len = Math.max(1, Math.floor(buf.length / ratio));
+  const chs = []; for(let c = 0; c < n; c++) chs.push(buf.getChannelData(c));
+  const o = new DataView(new ArrayBuffer(44 + len * 2));
+  const w = (at, str) => { for(let i = 0; i < str.length; i++) o.setUint8(at + i, str.charCodeAt(i)); };
+  w(0, 'RIFF'); o.setUint32(4, 36 + len * 2, true); w(8, 'WAVE'); w(12, 'fmt '); o.setUint32(16, 16, true); o.setUint16(20, 1, true); o.setUint16(22, 1, true);
+  o.setUint32(24, RATE, true); o.setUint32(28, RATE * 2, true); o.setUint16(32, 2, true); o.setUint16(34, 16, true); w(36, 'data'); o.setUint32(40, len * 2, true);
+  for(let i = 0; i < len; i++){
+    const a0 = Math.floor(i * ratio), a1 = Math.min(buf.length, Math.max(a0 + 1, Math.floor((i + 1) * ratio)));
+    let sum = 0, k = 0; for(let j = a0; j < a1; j++){ for(let c = 0; c < n; c++){ sum += chs[c][j]; k++; } }
+    const v = Math.max(-1, Math.min(1, k ? sum / k : 0));
+    o.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7FFF, true);
+  }
+  return new Blob([o], { type:'audio/wav' });
+}
 const okAudio = u => typeof u === 'string' && /^https:\/\/res\.cloudinary\.com\//.test(u);
 const _canPlay = {};
-function canPlayMime(mime){ if(!mime) return true; if(!(mime in _canPlay)){ try{ _canPlay[mime] = !!new Audio().canPlayType(mime); }catch(e){ _canPlay[mime] = true; } } return _canPlay[mime]; }
+function canPlayMime(mime){ if(!mime) return true; if(IS_APPLE && /webm|ogg/i.test(mime)) return false;   // recorder-made webm/ogg from Android/desktop: iPhones get the mp3 copy
+  if(!(mime in _canPlay)){ try{ _canPlay[mime] = !!new Audio().canPlayType(mime); }catch(e){ _canPlay[mime] = true; } } return _canPlay[mime]; }
 const mp3Of = u => u.indexOf('/video/upload/') > -1 ? u.replace('/video/upload/', '/video/upload/f_mp3/').replace(/\.[a-z0-9]+(\?.*)?$/i, '.mp3$1') : '';
 function voiceSrc(m){
   const p = chat && chat.pending.find(x => x.id === m.id);
@@ -2944,20 +2961,26 @@ function showOnce(c, m, url){
     const end = () => { if(!drag) return; drag = false; wv.classList.remove('drag'); if(resume) a.play().catch(() => {}); };
     wv.addEventListener('pointerup', end); wv.addEventListener('pointercancel', end);
     wv.addEventListener('keydown', e => { const d = dur(); if(!d) return; if(e.key === 'ArrowLeft'){ seek(Math.max(0, (a.currentTime - 2) / d)); e.preventDefault(); } else if(e.key === 'ArrowRight'){ seek(Math.min(1, (a.currentTime + 2) / d)); e.preventDefault(); } });
-    // download the note once, then use that copy for BOTH the wave and the player (iOS Safari can stall when it streams the link itself)
+    // download the note once and use that copy for BOTH the wave and the player. iPhones can hang on streamed / recorder-made files,
+    // so the player gets a plain WAV built from the decoded sound (plays everywhere); if decoding isn't possible it gets the raw copy.
     (async () => {
       let ab = null;
       try{ const r = await fetch(src); if(!r.ok) throw new Error('bad'); ab = await r.arrayBuffer(); }catch(_){ ab = null; }
       if(!(ONV.open && ONV.m === m)) return;
+      let dec = null;
       if(ab){
-        const base = (src === url ? String(m.mime || '').split(';')[0] : 'audio/mpeg') || 'audio/mp4';
-        try{ ONV.bu = URL.createObjectURL(new Blob([ab.slice(0)], { type:base })); a.src = ONV.bu; }catch(_){ a.src = src; }
-      } else a.src = src;
-      a.play().catch(() => {});
-      if(!ab) return;
+        try{ const AC = window.AudioContext || window.webkitAudioContext; if(AC){ const ctx = new AC(); try{ dec = await ctx.decodeAudioData(ab.slice(0)); }finally{ try{ ctx.close(); }catch(_){} } } }catch(_){ dec = null; }
+      }
+      if(!(ONV.open && ONV.m === m)) return;
+      let bu = '';
       try{
-        const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
-        const ctx = new AC(); const dec = await ctx.decodeAudioData(ab); try{ ctx.close(); }catch(_){}
+        if(dec) bu = URL.createObjectURL(wavOf(dec));
+        else if(ab) bu = URL.createObjectURL(new Blob([ab], { type:(src === url ? String(m.mime || '').split(';')[0] : 'audio/mpeg') || 'audio/mp4' }));
+      }catch(_){ bu = ''; }
+      ONV.bu = bu; a.src = bu || src;
+      a.play().catch(() => {});
+      if(!dec) return;
+      try{
         const ch = dec.getChannelData(0), step = Math.max(1, Math.floor(ch.length / N)), out = [];
         for(let i = 0; i < N; i++){ let mx = 0; for(let j = i * step, e2 = Math.min(ch.length, j + step); j < e2; j += 8){ const v = Math.abs(ch[j]); if(v > mx) mx = v; } out.push(mx); }
         const top = Math.max.apply(null, out) || 1;
