@@ -5208,6 +5208,143 @@ app.get('/api/admin/quota-status', async (req, res) => {
   }
 });
 
+// GET /api/admin/push-users — who has switched on push notifications.
+// Total devices comes from a count() query (about 1 read per 1,000 devices); the
+// people list reads only the 100 newest device records plus those people's names.
+// Cached for 30 minutes so opening the tab again can't eat the Firestore read
+// quota. ?fresh=1 skips the cache, but no more than once every 5 minutes.
+const PUSH_USERS_TTL_MS = 30 * 60 * 1000;
+app.get('/api/admin/push-users', async (req, res) => {
+  try {
+    if (req.query.fresh === '1') {
+      const hit = _adminReadCache.get('push-users');
+      if (!hit || Date.now() - (hit.expiresAt - PUSH_USERS_TTL_MS) > 5 * 60 * 1000) _adminReadCache.delete('push-users');
+    }
+    const data = await cachedAdminRead('push-users', PUSH_USERS_TTL_MS, async () => {
+      const col = db.collection('pushTokenOwner');
+      const [cnt, snap] = await Promise.all([
+        col.count().get(),
+        col.orderBy('at', 'desc').limit(100).get()
+      ]);
+      const byUid = new Map();
+      snap.docs.forEach(d => {
+        const x = d.data() || {};
+        if (!x.uid) return;
+        const e = byUid.get(x.uid) || { uid: x.uid, devices: 0, enabledAt: 0 };
+        e.devices += 1;
+        e.enabledAt = Math.max(e.enabledAt, Number(x.at) || 0);
+        byUid.set(x.uid, e);
+      });
+      const uids = [...byUid.keys()];
+      const docs = uids.length
+        ? await db.getAll(...uids.map(u => db.collection('users').doc(u)), { fieldMask: ['name', 'email'] })
+        : [];
+      const info = new Map(docs.map(d => [d.id, d.exists ? d.data() : {}]));
+      const rows = uids.map(uid => ({
+        uid,
+        name: (info.get(uid) || {}).name || '',
+        email: (info.get(uid) || {}).email || '',
+        devices: byUid.get(uid).devices,
+        enabledAt: byUid.get(uid).enabledAt
+      })).sort((a, b) => b.enabledAt - a.enabledAt);
+      return { totalDevices: cnt.data().count, rows };
+    });
+    return res.json(data);
+  } catch (err) {
+    console.error('/api/admin/push-users error', err.message || err);
+    return res.status(500).json({ error: 'Could not load push data' });
+  }
+});
+
+// GET /api/admin/users — every user and their details, 50 at a time.
+//   ?cursor=<uid>  next page (users are ordered by document id, which always exists)
+//   ?q=<text>      search by email, @username or name (prefix match, first 25 of each)
+// Joined / last sign-in / verified / sign-in method come from Firebase Auth, which
+// doesn't use Firestore reads. Each page reads about 50 user docs plus a small push
+// lookup, and is cached for 10 minutes so paging back and forth stays cheap.
+const ADMIN_USERS_FIELDS = ['name', 'email', 'username', 'photo', 'cover', 'bio', 'categories', 'tz', 'ebookVoucher', 'creatorBadge'];
+app.get('/api/admin/users', async (req, res) => {
+  try {
+    const cursor = String(req.query.cursor || '');
+    const q = String(req.query.q || '').trim().slice(0, 60);
+    if (cursor && !/^[A-Za-z0-9_-]{1,128}$/.test(cursor)) return res.status(400).json({ error: 'Bad cursor.' });
+    const PAGE = 50;
+
+    const total = await cachedAdminRead('users:count', 30 * 60 * 1000, async () => {
+      const c = await db.collection('users').count().get();
+      return c.data().count;
+    });
+
+    const page = await cachedAdminRead(`users:page:${cursor}:${q.toLowerCase()}`, 10 * 60 * 1000, async () => {
+      let docs = [];
+      let nextCursor = null;
+      if (q.length >= 2) {
+        const lower = q.toLowerCase();
+        const tries = [['email', lower], ['username', lower.replace(/^@/, '')], ['name', q]];
+        const snaps = await Promise.all(tries.map(([f, v]) =>
+          db.collection('users').where(f, '>=', v).where(f, '<=', v + '\uf8ff').select(...ADMIN_USERS_FIELDS).limit(25).get().catch(() => null)));
+        const seen = new Set();
+        snaps.forEach(s => s && s.docs.forEach(d => { if (!seen.has(d.id)) { seen.add(d.id); docs.push(d); } }));
+      } else {
+        let query = db.collection('users').orderBy(admin.firestore.FieldPath.documentId()).select(...ADMIN_USERS_FIELDS).limit(PAGE);
+        if (cursor) query = query.startAfter(cursor);
+        const snap = await query.get();
+        docs = snap.docs;
+        if (docs.length === PAGE) nextCursor = docs[docs.length - 1].id;
+      }
+      const uids = docs.map(d => d.id);
+
+      // Firebase Auth details (no Firestore reads)
+      const authBy = new Map();
+      for (let i = 0; i < uids.length; i += 100) {
+        try {
+          const r = await admin.auth().getUsers(uids.slice(i, i + 100).map(uid => ({ uid })));
+          r.users.forEach(u => authBy.set(u.uid, u));
+        } catch (e) { console.warn('/api/admin/users auth lookup failed', e.message || e); }
+      }
+      // How many devices each person has push on for
+      const pushBy = new Map();
+      for (let i = 0; i < uids.length; i += 30) {
+        try {
+          const s = await db.collection('pushTokenOwner').where('uid', 'in', uids.slice(i, i + 30)).get();
+          s.docs.forEach(d => { const u = (d.data() || {}).uid; if (u) pushBy.set(u, (pushBy.get(u) || 0) + 1); });
+        } catch (e) { console.warn('/api/admin/users push lookup failed', e.message || e); }
+      }
+
+      const clip = (v, n) => String(v || '').slice(0, n);
+      const rows = docs.map(d => {
+        const u = d.data() || {};
+        const a = authBy.get(d.id);
+        const v = u.ebookVoucher || null;
+        return {
+          uid: d.id,
+          name: clip(u.name, 80),
+          username: clip(u.username, 40),
+          email: clip(u.email || (a && a.email), 120),
+          photo: clip(u.photo, 400),
+          bio: clip(u.bio, 240),
+          categories: Array.isArray(u.categories) ? u.categories.slice(0, 12).map(c => clip(c, 30)) : [],
+          tz: clip(u.tz, 40),
+          profileComplete: !!(u.photo && u.cover && u.bio && String(u.bio).trim() && Array.isArray(u.categories) && u.categories.length),
+          voucher: v ? { claimed: !!v.claimed, used: !!v.used, amount: v.amount == null ? null : v.amount } : null,
+          badge: u.creatorBadge && u.creatorBadge.status ? String(u.creatorBadge.status) : null,
+          pushDevices: pushBy.get(d.id) || 0,
+          joined: a && a.metadata ? a.metadata.creationTime || null : null,
+          lastSignIn: a && a.metadata ? a.metadata.lastSignInTime || null : null,
+          emailVerified: a ? !!a.emailVerified : null,
+          providers: a ? (a.providerData || []).map(p => p.providerId) : [],
+          disabled: a ? !!a.disabled : false
+        };
+      });
+      return { rows, nextCursor };
+    });
+    return res.json({ total, rows: page.rows, nextCursor: page.nextCursor });
+  } catch (err) {
+    console.error('/api/admin/users error', err.message || err);
+    return res.status(500).json({ error: 'Could not load users' });
+  }
+});
+
 app.get('/api/admin/summary', async (req, res) => {
   try {
     if (!db) return res.status(500).json({ error: 'Database unavailable' });
