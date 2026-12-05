@@ -590,6 +590,125 @@ app.post('/api/chat/upload-signature', requireUser, async (req, res) => {
   }
 });
 
+// ---------------- View-once photos, videos & voice notes ----------------
+// The message document for a view-once item carries NO media link, so the
+// recipient's phone can never read it straight from Firestore. The link lives in
+// the server-only `onceMedia/{cid}_{mid}` document (add a rule that denies all
+// client access to it — see the notes) and is handed over exactly once:
+//   POST /api/chat/once-register  sender, right after the upload, before the message is written
+//   POST /api/chat/once-open      recipient taps: marks it opened and returns the link, once
+//   POST /api/chat/once-done      viewer closed (recipient) or sender unsent it: file is destroyed
+// A sweeper also destroys anything opened >30 min ago and anything unopened for 30 days.
+const ONCE_CID_RE = /^[A-Za-z0-9]{6,128}_[A-Za-z0-9]{6,128}$/;
+const ONCE_MID_RE = /^[A-Za-z0-9]{6,40}$/;
+const ONCE_KINDS = new Set(['image', 'video', 'voice']);
+const onceKey = (cid, mid) => cid + '_' + mid;
+function onceParties(cid, uid) {
+  if (!ONCE_CID_RE.test(String(cid || ''))) return null;
+  const parts = String(cid).split('_');
+  if (parts.length !== 2 || parts[0] === parts[1] || !parts.includes(uid)) return null;
+  return { other: parts[0] === uid ? parts[1] : parts[0] };
+}
+// public_id + resource type from one of OUR Cloudinary URLs (voice notes live under "video")
+function cloudinaryRefOf(url) {
+  const m = String(url || '').match(/^https:\/\/res\.cloudinary\.com\/([^/]+)\/(image|video)\/upload\/(?:[^/]+\/)*?(?:v\d+\/)?((?:mindshift-chat|mindshift-voice)\/[^.?]+)(?:\.[A-Za-z0-9]+)?(?:\?.*)?$/);
+  if (!m || m[1] !== CLOUDINARY_CLOUD_NAME) return null;
+  return { resourceType: m[2], publicId: decodeURIComponent(m[3]) };
+}
+async function destroyCloudinaryAsset(url) {
+  const ref = cloudinaryRefOf(url);
+  if (!ref || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) return false;
+  const timestamp = Math.round(Date.now() / 1000);
+  const params = { invalidate: 'true', public_id: ref.publicId, timestamp };
+  const body = new URLSearchParams({ ...params, timestamp: String(timestamp), api_key: CLOUDINARY_API_KEY, signature: signCloudinaryParams(params) });
+  try {
+    const r = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/${ref.resourceType}/destroy`, { method: 'POST', body });
+    const j = await r.json().catch(() => ({}));
+    return r.ok && (j.result === 'ok' || j.result === 'not found');
+  } catch (e) { return false; }
+}
+
+app.post('/api/chat/once-register', requireUser, async (req, res) => {
+  try {
+    const { cid, mid, kind, url } = req.body || {};
+    const who = onceParties(cid, req.uid);
+    if (!who || !ONCE_MID_RE.test(String(mid || '')) || !ONCE_KINDS.has(kind)) return res.status(400).json({ error: 'Bad request.' });
+    const ref = cloudinaryRefOf(url);
+    if (!ref || (kind === 'voice') !== ref.publicId.startsWith('mindshift-voice/')) return res.status(400).json({ error: 'Bad media link.' });
+    await db.collection('onceMedia').doc(onceKey(cid, mid)).create({
+      cid, mid, kind, url: String(url), senderUid: req.uid, recipientUid: who.other,
+      createdAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+    return res.json({ ok: true });
+  } catch (err) {
+    if (err && (err.code === 6 || /already exists/i.test(err.message || ''))) return res.json({ ok: true, dup: true });   // retry of the same upload
+    console.error('/api/chat/once-register error', err);
+    return res.status(500).json({ error: 'Could not prepare this message.' });
+  }
+});
+
+app.post('/api/chat/once-open', requireUser, async (req, res) => {
+  try {
+    const { cid, mid } = req.body || {};
+    if (!onceParties(cid, req.uid) || !ONCE_MID_RE.test(String(mid || ''))) return res.status(400).json({ error: 'Bad request.' });
+    const msgRef = db.collection('conversations').doc(cid).collection('messages').doc(mid);
+    const secRef = db.collection('onceMedia').doc(onceKey(cid, mid));
+    const out = await db.runTransaction(async tx => {
+      const [m, s] = await Promise.all([tx.get(msgRef), tx.get(secRef)]);
+      if (!m.exists || !s.exists) return { status: 404 };
+      const md = m.data() || {}, sd = s.data() || {};
+      if (md.once !== true || md.deleted === true || md.senderUid === req.uid || sd.recipientUid !== req.uid || sd.senderUid !== md.senderUid) return { status: 403 };
+      if (md.onceOpened === true || sd.openedAt) return { status: 410 };
+      tx.update(msgRef, { onceOpened: true, onceAt: admin.firestore.FieldValue.serverTimestamp() });
+      tx.update(secRef, { openedAt: admin.firestore.FieldValue.serverTimestamp() });
+      return { status: 200, url: sd.url, kind: sd.kind };
+    });
+    if (out.status === 410) return res.status(410).json({ error: 'Already opened.' });
+    if (out.status === 404) return res.status(404).json({ error: 'No longer available.' });
+    if (out.status !== 200) return res.status(403).json({ error: 'Not allowed.' });
+    res.set('Cache-Control', 'no-store');
+    return res.json({ ok: true, url: out.url, kind: out.kind });
+  } catch (err) {
+    console.error('/api/chat/once-open error', err);
+    return res.status(500).json({ error: 'Could not open this message.' });
+  }
+});
+
+app.post('/api/chat/once-done', requireUser, async (req, res) => {
+  try {
+    const { cid, mid } = req.body || {};
+    if (!onceParties(cid, req.uid) || !ONCE_MID_RE.test(String(mid || ''))) return res.status(400).json({ error: 'Bad request.' });
+    const secRef = db.collection('onceMedia').doc(onceKey(cid, mid));
+    const s = await secRef.get();
+    if (!s.exists) return res.json({ ok: true });
+    const sd = s.data() || {};
+    // the recipient may finish an opened one; the sender may pull one back before it is opened
+    const allowed = (sd.recipientUid === req.uid && sd.openedAt) || sd.senderUid === req.uid;
+    if (!allowed) return res.status(403).json({ error: 'Not allowed.' });
+    if (await destroyCloudinaryAsset(sd.url)) await secRef.delete();
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error('/api/chat/once-done error', err);
+    return res.status(500).json({ error: 'Could not finish.' });
+  }
+});
+
+async function sweepOnceMedia() {
+  try {
+    const now = Date.now();
+    const old = await Promise.all([
+      db.collection('onceMedia').where('openedAt', '<=', admin.firestore.Timestamp.fromMillis(now - 30 * 60 * 1000)).limit(50).get(),
+      db.collection('onceMedia').where('createdAt', '<=', admin.firestore.Timestamp.fromMillis(now - 30 * 86400000)).limit(50).get()
+    ]);
+    const seen = new Set();
+    for (const snap of old) for (const d of snap.docs) {
+      if (seen.has(d.id)) continue; seen.add(d.id);
+      if (await destroyCloudinaryAsset((d.data() || {}).url)) await d.ref.delete().catch(() => {});
+    }
+  } catch (e) { console.warn('[once sweep]', e && e.message || e); }
+}
+setInterval(sweepOnceMedia, 10 * 60 * 1000).unref();
+
 // Admin-dashboard twin of the above. The admin panel authenticates with its
 // own password-based session cookie (requireAdminApi / hasValidAdminSession)
 // rather than a Firebase customer account, so it has no ID token to satisfy
