@@ -2463,7 +2463,7 @@ function vError(){
   if(m && !VR.fb && okAudio(m.audioUrl) && mp3Of(m.audioUrl) && VR.a && VR.a.src !== mp3Of(m.audioUrl)){   // the browser said it could play it but couldn't: try the converted copy once
     VR.fb = true; VR.a.src = mp3Of(m.audioUrl); VR.a.play().catch(() => {}); return;
   }
-  VR.loading = false; toast('Couldn’t play this voice message'); voiceStop();
+  VR.loading = false; toast('Couldn’t play this voice message (audio code ' + (VR.a && VR.a.error ? VR.a.error.code : '?') + ')'); voiceStop();
 }
 function voiceSession(m){
   if(!('mediaSession' in navigator)) return;
@@ -2595,7 +2595,7 @@ async function recStart(mode){
   if(ctx){ try{ const an = ctx.createAnalyser(); an.fftSize = 256; an.smoothingTimeConstant = 0.5; ctx.createMediaStreamSource(stream).connect(an); REC.an = an; REC.buf = new Uint8Array(an.fftSize); }catch(_){ REC.an = null; } }
   mr.ondataavailable = e => { if(e.data && e.data.size) REC.chunks.push(e.data); };
   mr.onstop = recFinish;
-  mr.onerror = () => toast('Recording stopped unexpectedly');
+  mr.onerror = ev => toast('Recording stopped unexpectedly' + (ev && ev.error && ev.error.name ? ' (' + ev.error.name + ')' : ''));
   stream.getTracks().forEach(t => { t.onended = () => { if((REC.st === 'rec' || REC.st === 'paused') && REC.finalMs == null) REC.finalMs = recElapsed(); }; });   // mic unplugged / taken by a call
   mr.start(1000);                                   // chunks arrive every second, so nothing big piles up in memory at the end
   REC.st = 'rec'; REC.t0 = Date.now();
@@ -2642,7 +2642,8 @@ function recFinish(){
   const once = !!REC.once, keep = !REC.canceled, send = REC.sendAfter, ms = REC.finalMs != null ? REC.finalMs : recElapsed();
   const blob = new Blob(REC.chunks, { type: REC.mime || 'audio/webm' }), bars = peaksToBars(REC.peaks);
   recTeardown();
-  if(!keep || !blob.size) return;
+  if(!keep) return;
+  if(!blob.size){ toast('Nothing was recorded (empty audio). Try again.'); return; }
   if(ms < VOICE_MIN_MS){ toast('Too short — keep talking for a second'); return; }
   const info = { blob, duration: Math.max(1, Math.round(ms / 1000)), wf: encWf(bars), mime: blob.type, once };
   if(send) sendVoice(info);
@@ -2723,7 +2724,7 @@ async function uploadVoice(c, temp){
     const xhr = new XMLHttpRequest(); temp.xhr = xhr;
     let last = -1;
     xhr.upload.onprogress = ev => { if(!ev.lengthComputable) return; const pct = Math.round(ev.loaded / ev.total * 100); if(pct !== last){ last = pct; voiceProgress(c, temp, pct); } };
-    xhr.onload = () => { temp.xhr = null; if(xhr.status >= 200 && xhr.status < 300){ try{ resolve(JSON.parse(xhr.responseText)); }catch(e){ reject(e); } } else reject(new Error('Upload failed')); };
+    xhr.onload = () => { temp.xhr = null; if(xhr.status >= 200 && xhr.status < 300){ try{ resolve(JSON.parse(xhr.responseText)); }catch(e){ reject(e); } } else { let why = ''; try{ why = (JSON.parse(xhr.responseText).error || {}).message || ''; }catch(_){} reject(new Error('Upload failed (' + xhr.status + (why ? ': ' + why : '') + ')')); } };
     xhr.onerror = () => { temp.xhr = null; reject(new Error('Network error')); };
     xhr.onabort = () => { temp.xhr = null; reject(new Error('aborted')); };
     xhr.open('POST', 'https://api.cloudinary.com/v1_1/' + sig.cloudName + '/video/upload');
@@ -2787,7 +2788,7 @@ async function sendVoice(info, retryItem){
     }
     temp.failed = true;
     if(chat === c) renderMsgs(false);
-    toast('Couldn’t send — tap the message to retry');
+    toast('Couldn’t send voice: ' + ((e && (e.code || e.message)) || 'unknown error') + ' — tap the message to retry');
   }
 }
 
@@ -2953,7 +2954,7 @@ function showOnce(c, m, url){
     a.addEventListener('play', sync); a.addEventListener('pause', sync);
     a.addEventListener('timeupdate', () => { if(drag) return; const d = dur(); if(d) setP(a.currentTime / d); setT(a.currentTime); });
     a.addEventListener('ended', () => { sync(); setP(1); });
-    a.addEventListener('error', () => toast('Couldn’t play this voice message'));
+    a.addEventListener('error', () => toast('Couldn’t play this voice message (audio code ' + (a.error ? a.error.code : '?') + ')'));
     play.onclick = () => { if(a.ended || (dur() && a.currentTime >= dur() - 0.05)){ a.currentTime = 0; } if(a.paused) a.play().catch(() => {}); else a.pause(); };
     // drag your finger along the wave to jump forward or back; let go and it carries on from there
     wv.addEventListener('pointerdown', e => { drag = true; resume = !a.paused || a.ended; if(!a.paused) a.pause(); try{ wv.setPointerCapture(e.pointerId); }catch(_){} wv.classList.add('drag'); seek(fracOf(e)); e.preventDefault(); });
@@ -2978,7 +2979,8 @@ function showOnce(c, m, url){
         else if(ab) bu = URL.createObjectURL(new Blob([ab], { type:(src === url ? String(m.mime || '').split(';')[0] : 'audio/mpeg') || 'audio/mp4' }));
       }catch(_){ bu = ''; }
       ONV.bu = bu; a.src = bu || src;
-      a.play().catch(() => {});
+      a.play().catch(e => { if(e && e.name !== 'NotAllowedError') toast('Couldn’t start audio (' + (e.name || 'error') + ')'); });
+      setTimeout(() => { if(ONV.open && ONV.m === m && !a.paused && a.currentTime === 0) toast('Audio is stuck (ready ' + a.readyState + ', network ' + a.networkState + ')'); }, 6000);
       if(!dec) return;
       try{
         const ch = dec.getChannelData(0), step = Math.max(1, Math.floor(ch.length / N)), out = [];
