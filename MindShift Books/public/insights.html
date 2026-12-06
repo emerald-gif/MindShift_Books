@@ -1088,7 +1088,9 @@ function renderFcRings(data){
 
   card.className = 'rings-card';
   sub.textContent = data.status === 'lost'
-    ? "Badge removed — hit this week's target to win it back"
+    ? (data.winBackStartsAt && new Date(data.winBackStartsAt).getTime() > Date.now()
+        ? "Badge removed — your win-back challenge starts " + new Date(data.winBackStartsAt).toLocaleDateString('en-US', { weekday:'long', month:'short', day:'numeric', timeZone:'Africa/Lagos' })
+        : "Badge removed — hit this week's target to win it back")
     : data.status === 'faded'
     ? "At risk — hit this week's target to recover"
     : "This week's progress";
