@@ -389,7 +389,7 @@ export async function sendMentionNotifications({ db, fs, currentUser, profile, m
   const actorUsername = (profile && profile.username) || '';
   const title = String(snippet || '').replace(/\s+/g, ' ').trim().slice(0, 80);
   await Promise.all(mentions.slice(0, 10).map(async m => {
-    if (!m || !m.uid || m.uid === currentUser.uid) return;
+    if (!m || !m.uid || m.uid === currentUser.uid || m.uid === 'official') return;   // the brand account isn't a user: its mentions show on /mindshift-profile
     if (Array.isArray(skipUids) && skipUids.indexOf(m.uid) !== -1) return;
     const id = `mention_${targetType || 'post'}_${commentId || targetId}_${m.uid}`;
     try {

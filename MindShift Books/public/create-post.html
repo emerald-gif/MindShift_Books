@@ -1156,6 +1156,7 @@ function renderMentionPop(items, hint, emptyFor, emptyMsg){
   placeMentionPop();
 }
 
+const OFFICIAL_ITEM = { uid:'official', username:'mindshiftbooks', name:'MindShift Books', photo:'/MINDSHIFT.jpg', following:false };   // the brand account: type @mindshiftbooks to tag us
 function userToItem(id, d){ return { uid:id, username:(d.username||'').toLowerCase(), name:d.name||d.displayName||'', photo:d.photo||d.photoURL||'', following:_followingIds.has(id) }; }
 
 async function followingForMentions(){
@@ -1176,6 +1177,7 @@ async function searchMentionUsers(q){
   ]);
   let out = snap.docs.filter(d => d.id !== (currentUser && currentUser.uid) && d.data().username).map(d => userToItem(d.id, d.data()));
   out = out.filter(u => u.following).concat(out.filter(u => !u.following)).slice(0, 6);
+  if('mindshiftbooks'.startsWith(q)) out = [OFFICIAL_ITEM].concat(out.filter(u => u.username !== 'mindshiftbooks')).slice(0, 6);
   _mentionCache.set(q, out);
   return out;
 }
@@ -1189,10 +1191,9 @@ function updateMentionPop(){
   _mentionTimer = setTimeout(async () => {
     try{
       if(trig.q === ''){
-        const items = await followingForMentions();
+        const items = [OFFICIAL_ITEM].concat((await followingForMentions()).filter(u => u.username !== 'mindshiftbooks'));
         if(seq !== _mentionSeq) return;
-        if(!items.length){ renderMentionPop([], '', '', 'Type a name to find someone to mention'); return; }
-        renderMentionPop(items, 'People you follow');
+        renderMentionPop(items, 'Suggested');
       } else {
         const items = await searchMentionUsers(trig.q);
         if(seq !== _mentionSeq) return;                 // typing moved on — drop stale results
@@ -1217,6 +1218,21 @@ function pickMention(i){
   t.focus();
   t.dispatchEvent(new Event('input', { bubbles:true }));   // counter, Post button, autosave, undo history, colour
 }
+
+/* "Mention us" button on the official profile opens this page as /create-post?mention=mindshift → start the post with @mindshiftbooks */
+(function prefillMention(){
+  try{
+    const h = new URLSearchParams(location.search).get('mention');
+    if(!h || !/^[a-z0-9_]{3,20}$/i.test(h)) return;
+    setTimeout(() => {
+      const t = _ta(); if(!t || t.value.trim()) return;
+      t.value = '@' + h.toLowerCase() + ' ';
+      t.dispatchEvent(new Event('input', { bubbles:true }));
+      t.focus();
+      try{ t.setSelectionRange(t.value.length, t.value.length); }catch{}
+    }, 450);
+  }catch(e){}
+})();
 
 (function wireMentions(){
   const t = _ta();
@@ -1293,6 +1309,7 @@ async function resolveMentions(text){
   }
   const out = await Promise.all(handles.map(async h => {
     try{
+      if(h === 'mindshiftbooks') return { uid:'official', username:'mindshiftbooks' };   // the brand account has no users/ doc
       let uid = mentionMap.get(h);
       if(!uid){ const s = await resilient(() => getDoc(doc(db,'usernames',h)), { tries:1, timeoutMs:5000 }); uid = s.exists() ? s.data().uid : null; }
       return (uid && uid !== (currentUser && currentUser.uid)) ? { uid, username: h } : null;

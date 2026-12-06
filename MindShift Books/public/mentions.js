@@ -13,7 +13,7 @@
     var ok={}; mentions.forEach(function(m){ if(m && m.username) ok[String(m.username).toLowerCase()]=1; });
     return String(html).replace(/(^|[^a-z0-9_])@([a-z0-9_]{3,20})(?![a-z0-9_])/gi, function(all,pre,h){
       var l=h.toLowerCase();
-      return ok[l] ? pre+'<a class="mention" href="/profile/@'+l+'" onclick="event.stopPropagation()">@'+h+'</a>' : all;
+      return ok[l] ? pre+'<a class="mention" href="'+(l==='mindshiftbooks' ? '/mindshift-profile' : '/profile/@'+l)+'" onclick="event.stopPropagation()">@'+h+'</a>' : all;
     });
   };
 })();

@@ -64,6 +64,7 @@ export function createMentionPicker({ db, getCurrentUser, highlight = true }) {
   let curQ = '', pop = null, activeTa = null, list = [], activeIdx = 0, range = null, seq = 0, timer = null, interacting = false;
 
   const me = () => { const u = getCurrentUser && getCurrentUser(); return u ? u.uid : null; };
+  const OFFICIAL = { uid:'official', username:'mindshiftbooks', name:'MindShift Books', photo:'/MINDSHIFT.jpg', following:false };   // the brand account: type @mindshiftbooks to tag us
   const toItem = (id, d) => ({
     uid: id, username: (d.username || '').toLowerCase(), name: d.name || d.displayName || '',
     photo: d.photo || d.photoURL || '', following: followingIds.has(id)
@@ -87,6 +88,7 @@ export function createMentionPicker({ db, getCurrentUser, highlight = true }) {
     ]);
     let out = snap.docs.filter(d => d.id !== me() && d.data().username).map(d => toItem(d.id, d.data()));
     out = out.filter(u => u.following).concat(out.filter(u => !u.following)).slice(0, 6);
+    if ('mindshiftbooks'.startsWith(q)) out = [OFFICIAL].concat(out.filter(u => u.username !== 'mindshiftbooks')).slice(0, 6);
     searchCache.set(q, out);
     return out;
   }
@@ -217,10 +219,9 @@ export function createMentionPicker({ db, getCurrentUser, highlight = true }) {
     timer = setTimeout(async () => {
       try {
         if (trig.q === '') {
-          const items = await getFollowing();
+          const items = [OFFICIAL].concat((await getFollowing()).filter(u => u.username !== 'mindshiftbooks'));
           if (my !== seq) return;
-          if (!items.length) { render([], '', 'Type a name to find someone to mention'); return; }
-          render(items, 'People you follow');
+          render(items, 'Suggested');
         } else {
           const items = await search(trig.q);
           if (my !== seq) return;                   // typing moved on — drop stale results
@@ -314,6 +315,7 @@ export function createMentionPicker({ db, getCurrentUser, highlight = true }) {
     const mine = me();
     const out = await Promise.all(handles.map(async h => {
       try {
+        if (h === 'mindshiftbooks') return { uid: 'official', username: 'mindshiftbooks' };   // the brand account has no users/ doc
         let uid = picked.get(h);
         if (!uid) { const s = await withTimeout(getDoc(doc(db, 'usernames', h)), 5000); uid = s.exists() ? s.data().uid : null; }
         return (uid && uid !== mine) ? { uid, username: h } : null;
