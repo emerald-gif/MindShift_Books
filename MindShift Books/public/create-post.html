@@ -1544,5 +1544,86 @@ window.showToast = function(msg){
   setTimeout(()=>t.classList.remove('on'),2800);
 };
 </script>
+<style id="cp-polish">
+/* ── CREATE POST · sleeker composer ──
+   (type metrics of the textarea / colour mirror are untouched on purpose, so @mention colouring stays aligned) */
+.hdr{border-bottom:none;box-shadow:0 1px 0 var(--border)}
+.btn-post{padding:9px 24px;font-weight:800;letter-spacing:.1px;box-shadow:0 8px 18px rgba(79,70,229,.28);transition:transform .12s,box-shadow .15s,opacity .15s}
+.btn-post:not(:disabled):active{transform:scale(.96)}
+.btn-post:disabled{box-shadow:none}
+.btn-draft{border:none;background:transparent;color:var(--sub);padding:8px 10px;font-weight:700}
+.btn-draft:hover{color:var(--p);background:transparent}
+.main{padding:6px 0 130px}
+.composer{background:transparent;border:none;border-radius:0;padding:14px 18px 0}
+.composer-av-wrap{flex-basis:44px;width:44px;height:44px}
+.composer-name{font-size:15px}
+.composer-sub{display:block;margin-top:1px;padding:0;background:none;border-radius:0;color:var(--mute);font-weight:600;font-size:12px}
+.composer-sub::before{content:none}
+.ta-row{margin-top:2px;padding-top:6px;border-top:1px solid var(--border)}
+.ta-btn{border-radius:50%}
+.char-ring{display:inline-block;vertical-align:middle;margin-right:6px}
+.char-ring circle{fill:none;stroke-width:3}
+.char-ring .bg{stroke:var(--border)}
+.char-ring .fg{stroke:var(--p);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset .15s,stroke .15s}
+.char-count{display:flex;align-items:center;justify-content:flex-end}
+.char-count .cc-n{display:none}
+.char-count.near .cc-n,.char-count.over .cc-n{display:inline}
+/* X-style tool bar pinned above the keyboard: photo · video · poll | undo · redo · @ | counter.
+   The buttons are moved here by the script below (their ids and behaviour are unchanged). */
+.composer-media-hints{display:none!important}
+.cp-bar{position:fixed;left:0;right:0;bottom:var(--kb,0px);z-index:50;display:flex;align-items:center;gap:0;
+  padding:6px max(10px,calc((100vw - 640px)/2 + 10px)) calc(6px + env(safe-area-inset-bottom,0px));
+  background:rgba(var(--glass-rgb,248,247,255),.96);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--border)}
+.cp-bar .media-tile{flex:0 0 auto;width:42px;height:42px;min-height:0;margin:0;padding:0;border:none;background:none;border-radius:50%;justify-content:center;gap:0}
+.cp-bar .media-tile:active{background:var(--c-tonal,#eef2ff);transform:scale(.94)}
+.cp-bar .mt-txt{display:none}
+.cp-bar .mt-ico{width:42px;height:42px;border-radius:50%;background:none;color:var(--p)}
+.cp-bar .mt-ico svg{width:23px;height:23px}
+.cp-bar .ta-row{flex:1;margin:0;padding:0;border:none;justify-content:flex-end;gap:4px}
+.cp-bar .ta-hist{gap:0}
+.cp-bar .ta-btn{width:40px;height:40px;color:var(--p)}
+.cp-bar .ta-btn svg{width:22px;height:22px}
+.cp-bar .ta-btn:disabled{opacity:.3}
+.cp-bar .char-count{margin-left:6px;padding-left:10px;border-left:1px solid var(--border);min-height:26px}
+body.has-poll .cp-bar .media-tile{display:none!important}
+</style>
+<script>
+/* keep the media bar above the on-screen keyboard (iPhone keeps fixed bars at the bottom of the full page) */
+(function(){
+  var vv = window.visualViewport; if(!vv) return;
+  function set(){ var kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop); document.documentElement.style.setProperty('--kb', kb + 'px'); }
+  vv.addEventListener('resize', set); vv.addEventListener('scroll', set); set();
+})();
+/* build the tool bar: move the existing photo / video / poll buttons and the undo-redo-@-counter row into it */
+(function(){
+  var bar = document.createElement('div'); bar.className = 'cp-bar'; bar.id = 'cpBar';
+  ['imgHint','videoHint','pollHint'].forEach(function(id){ var b = document.getElementById(id); if(b) bar.appendChild(b); });
+  var row = document.querySelector('.ta-row'); if(row) bar.appendChild(row);
+  document.body.appendChild(bar);
+})();
+/* character counter: a small ring; the number only appears for the last 200 characters */
+(function(){
+  var cc = document.getElementById('charCount'); if(!cc) return;
+  var R = 9, C = 2 * Math.PI * R;
+  var ring = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  ring.setAttribute('class', 'char-ring'); ring.setAttribute('width', '22'); ring.setAttribute('height', '22'); ring.setAttribute('viewBox', '0 0 22 22');
+  ring.innerHTML = '<circle class="bg" cx="11" cy="11" r="' + R + '"/><circle class="fg" cx="11" cy="11" r="' + R + '" stroke-dasharray="' + C + '" stroke-dashoffset="' + C + '"/>';
+  var num = document.createElement('span'); num.className = 'cc-n';
+  var fg = ring.querySelector('.fg');
+  /* the page's own code rewrites the counter's text on every keystroke (which removes the ring) -> rebuild it then */
+  function paint(){
+    if(cc.contains(ring)) return;
+    var m = /(\d+)\s*\/\s*(\d+)/.exec(cc.textContent || ''); if(!m) return;
+    var n = +m[1], max = +m[2];
+    cc.textContent = ''; cc.appendChild(ring); cc.appendChild(num);
+    num.textContent = n + ' / ' + max;
+    fg.style.strokeDashoffset = String(C * (1 - Math.min(1, n / max)));
+    fg.style.stroke = n >= max ? '#ef4444' : (n >= max * 0.9 ? '#f59e0b' : '');
+    cc.classList.toggle('near', max - n <= 200);
+  }
+  new MutationObserver(paint).observe(cc, { childList: true, characterData: true, subtree: true });
+  paint();
+})();
+</script>
 </body>
 </html>
