@@ -2260,6 +2260,7 @@ function renderProfileHeader(){
   // name
   const name = profileData.name || 'MindShift Books User';
   nameEl.textContent = name;
+  if(profileData.uid) nameEl.setAttribute('data-badge-uid', profileData.uid);   // Creator badge next to the name (creator-badge.js)
 
   // job title
   if(profileData.jobTitle){
@@ -2856,7 +2857,7 @@ function renderRepostsSection(sec){
           <div class="acard-body">
             <div class="acard-author">
               <img class="acard-av" src="${profileData.photo||'logo.jpg'}" alt="" onerror="this.style.background='linear-gradient(135deg,#4f46e5,#06b6d4)'">
-              <span class="acard-author-name">${esc(profileData.name||'You')}</span>
+              <span class="acard-author-name" data-badge-uid="${esc(profileData.uid||'')}">${esc(profileData.name||'You')}</span>
               <span class="acard-author-dot">·</span>
               <span class="acard-author-date">${fmtRel(r.createdAt)}</span>
             </div>
@@ -2876,7 +2877,7 @@ function renderRepostsSection(sec){
         rpTop = `<div class="rp-by">${RP_ICON}<span><b>${esc(meName)}</b> reposted</span>${r.createdAt ? `<span class="rp-by-when">· ${fmtRel(r.createdAt)}</span>` : ''}</div>`;
         rpHead = `<div class="acard-author" ${ownerUid && ownerUid !== 'official' ? `onclick="event.stopPropagation();goProfile('${ownerUid}')" style="cursor:pointer"` : ''}>
             <img class="acard-av" src="${snap.avatar||'logo.jpg'}" alt="${esc(snap.author||'')}" onerror="this.style.background='linear-gradient(135deg,#4f46e5,#06b6d4)'">
-            <span class="acard-author-name">${esc(snap.author||'MindShift Books User')}</span>
+            <span class="acard-author-name" data-badge-uid="${esc(ownerUid)}">${esc(snap.author||'MindShift Books User')}</span>
           </div>`;
         rpBody = ttype==='article'
           ? `${snap.title ? `<div class="rp-title">${esc(snap.title)}</div>` : ''}${img ? `<img class="rp-media" src="${img}" alt="" loading="lazy" onerror="this.style.display='none'">` : ''}`
@@ -2884,7 +2885,7 @@ function renderRepostsSection(sec){
       } else {
         rpHead = `<div class="acard-author">
             <img class="acard-av" src="${profileData.photo||'logo.jpg'}" alt="${esc(profileData.name||'You')}" onerror="this.style.background='linear-gradient(135deg,#4f46e5,#06b6d4)'">
-            <span class="acard-author-name">${esc(profileData.name||'You')}</span>
+            <span class="acard-author-name" data-badge-uid="${esc(profileData.uid||'')}">${esc(profileData.name||'You')}</span>
             <span class="acard-author-dot">·</span>
             <span class="acard-author-date">${fmtRel(r.createdAt)}</span>
           </div>`;
@@ -2924,7 +2925,7 @@ function renderRepostsSection(sec){
       <div class="acard-body">
         <div class="acard-author">
           <img class="acard-av" src="${p.authorPhoto||profileData.photo||'logo.jpg'}" alt="" onerror="this.style.background='linear-gradient(135deg,#4f46e5,#06b6d4)'">
-          <span class="acard-author-name">${esc(p.authorName||profileData.name||'You')}</span>
+          <span class="acard-author-name" data-badge-uid="${esc(p.authorUid||profileData.uid||'')}">${esc(p.authorName||profileData.name||'You')}</span>
           <span class="acard-author-dot">·</span>
           <span class="acard-author-date">${fmtRel(p.publishedAt||p.createdAt)}</span>
         </div>
@@ -3017,7 +3018,7 @@ function renderArticles(){
         <div class="acard-body">
           <div class="acard-author">
             <img class="acard-av" src="${authorAv}" alt="${authorName}" onerror="this.style.background='linear-gradient(135deg,#4f46e5,#06b6d4)'">
-            <span class="acard-author-name">${authorName}</span>
+            <span class="acard-author-name" data-badge-uid="${esc(profileData.uid||'')}">${authorName}</span>
             <span class="acard-author-dot">·</span>
             <span class="acard-author-date">${fmtRel(s.publishedAt||s.createdAt)}</span>
             ${manageBtnHtml(s)}
@@ -3060,7 +3061,7 @@ function renderArticles(){
       <div class="acard-body">
         <div class="acard-author">
           <img class="acard-av" src="${authorAv}" alt="${authorName}" onerror="this.style.background='linear-gradient(135deg,#4f46e5,#06b6d4)'">
-          <span class="acard-author-name">${authorName}</span>
+          <span class="acard-author-name" data-badge-uid="${esc(profileData.uid||'')}">${authorName}</span>
           <span class="acard-author-dot">·</span>
           <span class="acard-author-date">${fmtRel(s.publishedAt||s.createdAt)}</span>
           ${manageBtnHtml(s)}
@@ -4151,7 +4152,7 @@ window.switchFollowTab = async function(type){
           ${p.photo ? `<img src="${p.photo}" alt="">` : `<span>${(p.name||'U').slice(0,1).toUpperCase()}</span>`}
         </div>
         <div style="flex:1;min-width:0">
-          <div class="follow-name" onclick="location.href='${href}'">${p.name||'MindShift Books User'}${isMe?'<span class="you-tag">You</span>':''}</div>
+          <div class="follow-name" data-badge-uid="${p.uid||''}" onclick="location.href='${href}'">${p.name||'MindShift Books User'}${isMe?'<span class="you-tag">You</span>':''}</div>
           <div class="follow-title">${p.jobTitle||'MindShift Books Member'}</div>
         </div>
         ${!isMe && currentUser && p.uid !== profileData.uid ? `<button class="follow-btn${alreadyFollowing?' ing':''}" onclick="quickFollow('${p.uid}',this)" ${alreadyFollowing?'disabled':''}>${alreadyFollowing?'Following':'Follow'}</button>` : ''}
@@ -4287,5 +4288,6 @@ document.getElementById('fbDrawerOverlay')?.addEventListener('click', (e) => {
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="/auth.js"></script>
 <script src="/create-picker.js"></script>
+<script src="/creator-badge.js?v=5" defer></script>
 </body>
 </html>
