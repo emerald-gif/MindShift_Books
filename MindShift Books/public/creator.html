@@ -456,12 +456,12 @@ function studioTop(){
 function studioMore(ctx, status){
   const S = window.MSBStudio; if (!S) return '';
   const rows = [];
-  if (ctx && ctx.progress && status !== 'lost'){
+  if (ctx && ctx.progress){
     const p = ctx.progress, t = ctx.t;
     const met = (p.content >= t.content) + (p.views >= t.views) + (p.engagement >= t.engagement);
-    rows.push({ ico:'flame', title:'Weekly goal', body:'Hit all three targets to keep your badge in full color.', meta:`${met} of 3 criteria met`, href:'/create-post' });
+    rows.push({ ico:'flame', title:status === 'lost' ? 'Win your badge back' : 'Weekly goal', body:status === 'lost' ? 'Hit all three targets this week and your badge returns automatically.' : 'Hit all three targets to keep your badge in full color.', meta:`${met} of 3 criteria met`, href:'/create-post' });
   }
-  rows.push({ ico:'shield', title:'Creator badge', body:'See how your badge shows on your profile and posts.', meta: status === 'active' ? 'Active' : status === 'faded' ? 'Inactive \u00b7 recover it' : status === 'lost' ? 'Removed' : status === 'locked' ? 'Finish your profile to unlock' : 'Tracking starts soon', href:'/profile' });
+  rows.push({ ico:'shield', title:'Creator badge', body:'See how your badge shows on your profile and posts.', meta: status === 'active' ? 'Active' : status === 'faded' ? 'Inactive \u00b7 recover it' : status === 'lost' ? 'Removed \u00b7 win it back' : status === 'locked' ? 'Finish your profile to unlock' : 'Tracking starts soon', href:'/profile' });
   rows.push({ ico:'share', title:'Affiliate programme', body:'Earn when people buy through your link.', meta:'Ready to set up', href:'/affiliate' });
   return S.programmes('Ways to grow & earn', rows) + S.updates('Updates', '/whats-new', [
     { id:'u-messages', ico:'chat', title:'Chat with your readers', body:'Messages is live \u2014 reply to people who follow your work.', href:'/messages' },
@@ -558,8 +558,10 @@ function render(data, user){
       'You missed last week\u2019s target, so your badge faded and is hidden from visitors. Hit this week\u2019s target and it\u2019s back \u2014 miss it again and it\u2019s lost for good.',
       pct, '#f59e0b', dl, rows);
   } else {
-    state = { key:'lost', label:'Badge lost', off:true };
-    note = '<div class="card"><div class="goal-d" style="margin:0">You missed two weeks in a row, so the Creator badge was removed. It isn\u2019t re-earnable through this checklist again \u2014 reach out to us if you think this is a mistake.</div></div>';
+    state = { key:'lost', label:'Badge removed \u00b7 win it back', off:true };
+    goal = goalCard('Win your badge back',
+      'Your badge was removed, but it isn\u2019t gone for good. Hit all three targets by the end of this week and it comes back automatically \u2014 we\u2019ll email you the moment it does.',
+      pct, '#7c3aed', dl, rows);
   }
 
   const hero = heroHtml(user, state, since, L ? [L.content, L.views, L.engagement] : null);
@@ -568,7 +570,7 @@ function render(data, user){
       <div class="seg" id="seg"><button class="on" data-v="week">This week</button><button data-v="all">All time</button></div></div>
     <div class="kpis" id="kpis">${weekKpis(progress, t)}</div>` : '';
 
-  el.innerHTML = hero + studioTop() + goal + note + overview + (L ? mixCard(L) + topCard(data.top) : '') + studioMore({ progress, t, left }, status) + (status !== 'lost' ? tipsHtml({ progress, t, left }) : tipsHtml())
+  el.innerHTML = hero + studioTop() + goal + note + overview + (L ? mixCard(L) + topCard(data.top) : '') + studioMore({ progress, t, left }, status) + tipsHtml({ progress, t, left })
     + `<div class="note">Stats refresh every time you open this screen. The week runs Monday to Sunday.</div>`;
   animate(el); wireTips(el);
 

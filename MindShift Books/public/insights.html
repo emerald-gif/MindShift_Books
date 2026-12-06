@@ -1073,7 +1073,7 @@ function renderFcRings(data){
   const section = document.getElementById('fcSection');
   const card = document.getElementById('fcRingsCard');
   const sub = document.getElementById('fcSectionSub');
-  if(!data || !data.earned || data.status === 'lost'){ fcHideRings(); return; }
+  if(!data || !data.earned){ fcHideRings(); return; }
 
   section.style.display = 'block';
   if(data.status === 'pending'){
@@ -1087,7 +1087,9 @@ function renderFcRings(data){
   }
 
   card.className = 'rings-card';
-  sub.textContent = data.status === 'faded'
+  sub.textContent = data.status === 'lost'
+    ? "Badge removed — hit this week's target to win it back"
+    : data.status === 'faded'
     ? "At risk — hit this week's target to recover"
     : "This week's progress";
   card.innerHTML =
