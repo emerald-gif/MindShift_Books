@@ -89,6 +89,9 @@ body{font-family:'Segoe UI',system-ui,sans-serif;color:var(--txt);min-height:100
   padding:18px 10px;display:flex;justify-content:space-around;cursor:pointer;transition:transform .15s;
   -webkit-tap-highlight-color:transparent}
 .rings-card:active{transform:scale(.985)}
+.fc-top.section{padding:12px 16px 0}
+.fc-top .section-title{display:none}
+.fc-top .section-sub{margin:0 0 8px 4px}
 .rings-card.prompt{display:block;text-align:center;color:var(--sub);font-size:13px;font-weight:600;
   line-height:1.5;padding:20px}
 .ring-item{display:flex;flex-direction:column;align-items:center;gap:8px}
@@ -658,9 +661,11 @@ document.querySelectorAll('#itTips .it-tip').forEach(function(t){t.style.display
 <script>
 document.addEventListener('DOMContentLoaded',function(){var S=window.MSBStudio,m=document.getElementById('studioTop');if(!S||!m)return;
 m.innerHTML=S.tools([{ico:'star',label:'Creator Studio',href:'/creator',badge:'New',wide:true}])
++'<div id="fcSlot"></div>'
 +'<div class="ms-h"><b>Activities</b></div>'
 +S.banners([{title:'Grow with your numbers',sub:'Check your best days below, then post just before they hit.',cta:'See my chart',href:'#analyticsSec',bg:'night'},{title:'Earn as an affiliate',sub:'Share a book link and get paid when someone buys through it.',cta:'Learn more',href:'/affiliate',bg:'orange'},{title:'The Who Am I Challenge',sub:'5 quick questions. 60 seconds. Find out who you are.',cta:'Take the challenge',href:'/whoami',bg:'forest'}]);
-S.wire(m);});
+S.wire(m);
+var fc=document.getElementById('fcSection'),slot=document.getElementById('fcSlot');if(fc&&slot){fc.classList.add('fc-top');slot.appendChild(fc);}});
 </script>
 <div class="bottom-pad"></div>
 
