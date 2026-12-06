@@ -133,8 +133,9 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--
 .qa a:active{opacity:.8}
 
 /* suggested for you (Facebook-style) */
-.sugg-list{display:flex;flex-direction:column;gap:10px;margin:12px 16px 0}
-.sugg{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px}
+.sugg-list{display:flex;gap:12px;overflow-x:auto;padding:12px 16px 4px;scroll-snap-type:x mandatory;scroll-padding-left:16px;scrollbar-width:none}
+.sugg-list::-webkit-scrollbar{display:none}
+.sugg{flex:0 0 82%;max-width:320px;scroll-snap-align:start;display:flex;flex-direction:column;gap:10px;background:var(--card);border:1.5px solid var(--border);border-radius:18px;padding:16px}
 .sugg-ic{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .sugg-ic svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .sugg-b{flex:1;min-width:0}
@@ -164,6 +165,7 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--
 @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 </style>
 <script src="/currency.js?v=5"></script>
+<script src="/studio-ui.js"></script>
 <link rel="stylesheet" href="/theme.css?v=1">
 </head>
 <body>
@@ -398,21 +400,47 @@ function suggestionsHtml(ctx){
     <div class="sugg-b"><div class="sugg-t">${i.title}</div><div class="sugg-d">${i.d}</div><a class="sugg-a" href="${i.href}">${i.cta}</a></div></div>`).join('')}</div>`;
 }
 
-function tipsHtml(ctx){
-  return suggestionsHtml(ctx) + `
-  <div class="sec-h"><div class="sec-t">Creator tips</div></div>
-  <div class="chips" id="tipChips">${TIP_CATS.map((c,i) => `<button class="chipb${i?'':' on'}" data-c="${c}">${c}</button>`).join('')}</div>
-  <div class="tip-list" id="tipList">${TIPS.map(tipCard).join('')}</div>`;
+function studioTop(){
+  const S = window.MSBStudio; if (!S) return '';
+  return S.tools([
+    { ico:'plus',   label:'Create post',   href:'/create-post' },
+    { ico:'edit',   label:'Write article', href:'/write' },
+    { ico:'chart',  label:'Insights',      href:'/insights' },
+    { ico:'wallet', label:'Payout',        href:'/payout' },
+    { ico:'chat',   label:'Messages',      href:'/messages' },
+    { ico:'bulb',   label:'Suggest idea',  href:'/suggestions' }
+  ]) + `<div class="ms-h"><b>Activities</b><a href="/whats-new">See all</a></div>` + S.banners([
+    { title:'Keep your badge glowing', sub:'Hit your three weekly targets and your Creator badge stays in full color.', cta:'Post now', href:'/create-post', bg:'night' },
+    { title:'7-Day No Complaint Challenge', sub:'A free challenge to reset your mindset. Share it with your readers.', cta:'Join the challenge', href:'/challenge', bg:'forest' },
+    { title:'Earn as an affiliate', sub:'Share a book link and get paid when someone buys through it.', cta:'Learn more', href:'/affiliate', bg:'orange' },
+    { title:'See what\u2019s new', sub:'The latest features and updates on MindShift Books.', cta:'Open', href:'/whats-new', bg:'sky' }
+  ]);
 }
 
-function wireTips(root){
-  const chips = root.querySelector('#tipChips'); if (!chips) return;
-  chips.addEventListener('click', e => {
-    const b = e.target.closest('.chipb'); if (!b) return;
-    chips.querySelectorAll('.chipb').forEach(x => x.classList.toggle('on', x === b));
-    root.querySelectorAll('#tipList .tipc').forEach(c => c.style.display = (b.dataset.c === 'All' || c.dataset.cat === b.dataset.c) ? '' : 'none');
-  });
+function studioMore(ctx, status){
+  const S = window.MSBStudio; if (!S) return '';
+  const rows = [];
+  if (ctx && ctx.progress && status !== 'lost'){
+    const p = ctx.progress, t = ctx.t;
+    const met = (p.content >= t.content) + (p.views >= t.views) + (p.engagement >= t.engagement);
+    rows.push({ ico:'flame', title:'Weekly goal', body:'Hit all three targets to keep your badge in full color.', meta:`${met} of 3 criteria met`, href:'/create-post' });
+  }
+  rows.push({ ico:'shield', title:'Creator badge', body:'See how your badge shows on your profile and posts.', meta: status === 'active' ? 'Active' : status === 'faded' ? 'Inactive \u00b7 recover it' : status === 'lost' ? 'Removed' : 'Tracking starts soon', href:'/profile' });
+  rows.push({ ico:'wallet', title:'Payout', body:'Request and track your earnings.', href:'/payout' });
+  rows.push({ ico:'share', title:'Affiliate programme', body:'Earn when people buy through your link.', meta:'Ready to set up', href:'/affiliate' });
+  return S.programmes('Ways to grow & earn', rows) + S.updates('Updates', '/whats-new', [
+    { id:'u-messages', ico:'chat', title:'Chat with your readers', body:'Messages is live \u2014 reply to people who follow your work.', href:'/messages' },
+    { id:'u-challenge', ico:'users', title:'Try the 7-Day Challenge', body:'A free challenge you can share with your audience.', href:'/challenge' },
+    { id:'u-idea', ico:'bulb', title:'Got a feature idea?', body:'Tell us what would help you create more.', href:'/suggestions' }
+  ]);
 }
+
+function tipsHtml(ctx){
+  const S = window.MSBStudio;
+  return suggestionsHtml(ctx) + (S ? S.academy('Creator Academy', 'Short lessons to grow your reach', TIPS.map(t => Object.assign({}, t, { ico: ic[t.ico] }))) : '');
+}
+
+function wireTips(root){ if (window.MSBStudio) window.MSBStudio.wire(root); }
 
 /* ── animation ── */
 function animate(root){
@@ -452,10 +480,11 @@ function render(data, user){
                + reqRow('v','Views',0,t.views,'',ic.eye,BG.sky,'#0284c7')
                + reqRow('e','Engagement (likes + comments + reposts)',0,t.engagement,'pts',ic.flame,BG.orange,'#ea580c');
     el.innerHTML = heroHtml(user, { key:'pending', label:`Tracking starts ${startDate}` }, 'Your badge is live on your profile', null)
+      + studioTop()
       + goalCard('What you\u2019ll need each week',
           `Since this week is almost over, the days already gone won\u2019t count against you \u2014 your goal starts on ${startDate}.`,
           0, '#4f46e5', '', rows)
-      + tipsHtml();
+      + studioMore(null, 'pending') + tipsHtml();
     animate(el); wireTips(el);
     return;
   }
@@ -493,7 +522,7 @@ function render(data, user){
       <div class="seg" id="seg"><button class="on" data-v="week">This week</button><button data-v="all">All time</button></div></div>
     <div class="kpis" id="kpis">${weekKpis(progress, t)}</div>` : '';
 
-  el.innerHTML = hero + goal + note + overview + (L ? mixCard(L) + topCard(data.top) : '') + (status !== 'lost' ? tipsHtml({ progress, t, left }) : tipsHtml())
+  el.innerHTML = hero + studioTop() + goal + note + overview + (L ? mixCard(L) + topCard(data.top) : '') + studioMore({ progress, t, left }, status) + (status !== 'lost' ? tipsHtml({ progress, t, left }) : tipsHtml())
     + `<div class="note">Stats refresh every time you open this screen. The week runs Monday to Sunday.</div>`;
   animate(el); wireTips(el);
 
