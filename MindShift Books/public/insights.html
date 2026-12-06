@@ -1019,9 +1019,16 @@ function renderProfileRow(userDocData){
   const avatarEl = document.getElementById('prAvatar');
   if(userDocData){
     nameEl.textContent = userDocData.name || userDocData.username || 'Your Profile';
-    if(userDocData.photoURL || userDocData.avatar) avatarEl.src = userDocData.photoURL || userDocData.avatar;
   } else {
     nameEl.textContent = 'Your Profile';
+  }
+  // Real profile picture: the profile page stores it as `photo`; fall back to older field
+  // names, then the sign-in (auth) photo, and keep the default logo if none loads.
+  const pic = (userDocData && (userDocData.photo || userDocData.photoURL || userDocData.avatar))
+    || (auth.currentUser && auth.currentUser.photoURL) || '';
+  if(pic){
+    avatarEl.onerror = function(){ avatarEl.onerror = null; avatarEl.src = '/MINDSHIFT.jpg'; };
+    avatarEl.src = pic;
   }
 }
 

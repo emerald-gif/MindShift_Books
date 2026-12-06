@@ -222,6 +222,7 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js';
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
+import { getFirestore, doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
 
 const fbApp = initializeApp({
   apiKey:"AIzaSyDTn70s1_uIiSOR6lPLY_nKh8Ff1FViFCs",
@@ -233,6 +234,7 @@ const fbApp = initializeApp({
   measurementId: "G-CHPJDQ4W08"
 });
 const auth = getAuth(fbApp);
+const db = getFirestore(fbApp);
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ic = {
@@ -587,7 +589,17 @@ onAuthStateChanged(auth, async (user) => {
     const resp = await fetch('/api/founding-creator/status', { headers: { Authorization: `Bearer ${idToken}` } });
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.error || 'Failed to load');
-    render(data, user);
+    // Use the real profile picture/name (stored on the user doc as `photo`/`name`),
+    // falling back to the sign-in account's own photo.
+    let who = { displayName: user.displayName, photoURL: user.photoURL };
+    try{
+      const us = await getDoc(doc(db, 'users', user.uid));
+      if (us.exists()){
+        const vd = us.data();
+        who = { displayName: vd.name || vd.username || user.displayName, photoURL: vd.photo || vd.photoURL || vd.avatar || user.photoURL };
+      }
+    }catch(_){}
+    render(data, who);
   }catch(e){
     console.error('creator status error:', e);
     document.getElementById('content').innerHTML = `<div class="empty">Couldn't load your badge status — check your connection and try again.</div>`;
