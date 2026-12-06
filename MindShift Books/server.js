@@ -3327,7 +3327,7 @@ const FC_EMAIL_COPY = {
   removed:      { accent: '#64748b', faded: true,  subject: () => 'Your Creator badge was removed — you can win it back',   preview: () => 'Hit one full week’s target and it comes back automatically.' },
   welcomeBack:  { accent: '#10b981', faded: false, subject: (n) => `🎉 Welcome back, ${n} — your badge is active again`,     preview: () => 'You hit the target. Your badge is visible to everyone again.' },
   winBack:      { accent: '#7c3aed', faded: true,  subject: (n) => `${n}, your Creator badge is waiting for you`,             preview: (d) => `${d} day${d === 1 ? '' : 's'} left this week — hit the target and it comes back automatically.` },
-  winBackLaunch:{ accent: '#6d28d9', faded: true,  subject: (n) => `🎉 Good news, ${n} — you can win your Creator badge back`, preview: () => 'Your challenge starts Monday. Hit all three targets in one full week and your badge returns. Plus: meet Creator Studio.' },
+  winBackLaunch:{ accent: '#6d28d9', faded: false,  subject: (n) => `🎉 Good news, ${n} — you can win your Creator badge back`, preview: () => 'Your challenge starts Monday. Hit all three targets in one full week and your badge returns. Plus: meet Creator Studio.' },
   regained:     { accent: '#10b981', faded: false, subject: (n) => `🏅 You’re back, ${n} — your Creator badge is restored`,   preview: () => 'You hit the target and won your badge back.' }
 };
 
@@ -3505,7 +3505,7 @@ async function queueFoundingCreatorNudges(now) {
 // delivers it during each person's own daytime. They skip the Friday win-back reminder
 // this week (winBackNudged) so nobody gets two emails about it.
 async function queueWinBackLaunchEmails() {
-  const flagRef = db.collection('meta').doc('creatorBadgeWinBackLaunch');
+  const flagRef = db.collection('meta').doc('creatorBadgeWinBackLaunchV2');
   const flag = await flagRef.get();
   if (flag.exists && flag.data().done) return 0;
   const nowMs = Date.now();
@@ -3513,7 +3513,7 @@ async function queueWinBackLaunchEmails() {
   let queued = 0;
   for (const doc of snap.docs) {
     const u = doc.data(), fc = u.creatorBadge;
-    if (!fc || fc.winBackAnnounced) continue;
+    if (!fc) continue;   // V2 run: everyone still removed is (re)scheduled for Monday and gets the announcement, even if an earlier version already sent it
     try {
       const tz = fcUserTz(u);
       const upd = {
