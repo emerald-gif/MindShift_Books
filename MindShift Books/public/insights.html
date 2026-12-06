@@ -441,11 +441,10 @@ body{background:var(--bg)!important;background-attachment:scroll!important;-webk
 </div>
 
 <!-- CREATOR — weekly progress rings (Facebook-dashboard style) -->
-<div class="section" id="fcSection">
+<div class="section" id="fcSection" style="display:none">
   <div class="section-title">Creator</div>
-  <div class="section-sub" id="fcSectionSub" style="display:none">This week's progress</div>
-  <div class="rings-card" id="fcRingsCard" style="display:none" onclick="location.href='/creator'"></div>
-  <div id="fcStudioTile"></div>
+  <div class="section-sub" id="fcSectionSub">This week's progress</div>
+  <div class="rings-card" id="fcRingsCard" onclick="location.href='/creator'"></div>
 </div>
 
 <!-- ANALYTICS: day-range tabs + period boxes + trend chart -->
@@ -658,11 +657,10 @@ document.querySelectorAll('#itTips .it-tip').forEach(function(t){t.style.display
 </script>
 <script>
 document.addEventListener('DOMContentLoaded',function(){var S=window.MSBStudio,m=document.getElementById('studioTop');if(!S||!m)return;
-m.innerHTML=S.tools([{ico:'plus',label:'Create post',href:'/create-post'},{ico:'edit',label:'Write article',href:'/write'}])
+m.innerHTML=S.tools([{ico:'star',label:'Creator Studio',href:'/creator',badge:'New',wide:true}])
 +'<div class="ms-h"><b>Activities</b></div>'
 +S.banners([{title:'Grow with your numbers',sub:'Check your best days below, then post just before they hit.',cta:'See my chart',href:'#analyticsSec',bg:'night'},{title:'Earn as an affiliate',sub:'Share a book link and get paid when someone buys through it.',cta:'Learn more',href:'/affiliate',bg:'orange'},{title:'The Who Am I Challenge',sub:'5 quick questions. 60 seconds. Find out who you are.',cta:'Take the challenge',href:'/whoami',bg:'forest'}]);
-S.wire(m);
-var t=document.getElementById('fcStudioTile');if(t){t.innerHTML=S.tools([{ico:'star',label:'Creator Studio',href:'/creator',badge:'New',wide:true}]);t.firstChild.style.margin='14px 0 0';}});
+S.wire(m);});
 </script>
 <div class="bottom-pad"></div>
 
@@ -1038,9 +1036,8 @@ async function loadFoundingCreatorRings(){
   }
 }
 function fcHideRings(){
-  const sub = document.getElementById('fcSectionSub'), card = document.getElementById('fcRingsCard');
-  if(sub) sub.style.display = 'none';
-  if(card) card.style.display = 'none';
+  const sec = document.getElementById('fcSection');
+  if(sec) sec.style.display = 'none';
 }
 
 function ringSvg(pct, color){
@@ -1066,8 +1063,7 @@ function renderFcRings(data){
   const sub = document.getElementById('fcSectionSub');
   if(!data || !data.earned || data.status === 'lost'){ fcHideRings(); return; }
 
-  sub.style.display = '';
-  card.style.display = '';
+  section.style.display = 'block';
   if(data.status === 'pending'){
     card.className = 'rings-card prompt';
     sub.textContent = 'Tracking starts soon';
