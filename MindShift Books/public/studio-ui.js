@@ -19,6 +19,7 @@
     /* rectangle tiles */
     '.ms-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 16px 0}' +
     '.ms-tile{display:flex;align-items:center;gap:11px;padding:15px 14px;border:1.5px solid var(--border2,var(--border,#eaedf2));border-radius:16px;background:var(--card,#fff);color:var(--txt,#0f172a);text-decoration:none;font-size:14.5px;font-weight:800;min-width:0}' +
+    '.ms-tile.wide{grid-column:span 2}' +
     '.ms-tile:active{background:var(--c-surface,#f4f6f9)}' +
     '.ms-tile svg{width:22px;height:22px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
     '.ms-tile span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
@@ -121,7 +122,7 @@
 
     tools: function (items) {
       return '<div class="ms-tiles">' + items.map(function (t) {
-        return '<a class="ms-tile" href="' + esc(t.href) + '">' + ico(t.ico) + '<span>' + esc(t.label) + '</span>' + (t.badge ? '<i>' + esc(t.badge) + '</i>' : '') + '</a>';
+        return '<a class="ms-tile' + (t.wide ? ' wide' : '') + '" href="' + esc(t.href) + '">' + ico(t.ico) + '<span>' + esc(t.label) + '</span>' + (t.badge ? '<i>' + esc(t.badge) + '</i>' : '') + '</a>';
       }).join('') + '</div>';
     },
 
