@@ -2925,17 +2925,18 @@ async function buildFoundingCreatorRecord(uid, now) {
 // /api/admin/content/mindshift-insights (viewCount, commentCount,
 // articleLikes.count, repostCounts.count) so it stays consistent with what
 // creators already see on their own content-insights page.
-async function currentContentTotals(uid) {
+async function currentContentTotalsDetailed(uid) {
   const [articleSnap, postSnap] = await Promise.all([
     db.collection('articles').where('authorUid', '==', uid).get(),
     db.collection('posts').where('authorUid', '==', uid).get()
   ]);
   const items = [
-    ...articleSnap.docs.map(d => ({ id: d.id, metaCol: 'articleMeta' })),
-    ...postSnap.docs.map(d => ({ id: d.id, metaCol: 'postMeta' }))
+    ...articleSnap.docs.map(d => ({ id: d.id, metaCol: 'articleMeta', kind: 'article', data: d.data() || {} })),
+    ...postSnap.docs.map(d => ({ id: d.id, metaCol: 'postMeta', kind: 'post', data: d.data() || {} }))
   ];
-  const content = items.length;
-  if (!content) return { content: 0, views: 0, engagement: 0 };
+  const out = { content: items.length, views: 0, engagement: 0, likes: 0, comments: 0, reposts: 0,
+                articles: articleSnap.size, posts: postSnap.size, top: null };
+  if (!items.length) return out;
 
   const metaRefs = items.map(it => db.collection(it.metaCol).doc(it.id));
   const likeRefs = items.map(it => db.collection('articleLikes').doc(it.id));
@@ -2944,15 +2945,26 @@ async function currentContentTotals(uid) {
     db.getAll(...metaRefs), db.getAll(...likeRefs), db.getAll(...repostRefs)
   ]);
 
-  let views = 0, engagement = 0;
   metaSnaps.forEach((s, i) => {
     const meta = s.exists ? s.data() : {};
     const like = likeSnaps[i].exists ? likeSnaps[i].data() : {};
     const repost = repostSnaps[i].exists ? repostSnaps[i].data() : {};
-    views += meta.viewCount || 0;
-    engagement += (like.count || 0) + (meta.commentCount || 0) + (repost.count || 0);
+    const v = meta.viewCount || 0, l = like.count || 0, c = meta.commentCount || 0, r = repost.count || 0;
+    out.views += v; out.likes += l; out.comments += c; out.reposts += r;
+    out.engagement += l + c + r;
+    if (!out.top || v > out.top.views) {
+      const d = items[i].data;
+      const raw = String(d.title || d.text || d.body || d.caption || '').replace(/\s+/g, ' ').trim();
+      out.top = { id: items[i].id, kind: items[i].kind, views: v, likes: l, comments: c, reposts: r, title: raw.slice(0, 90) };
+    }
   });
-  return { content, views, engagement };
+  return out;
+}
+// Same three numbers as always (content / views / engagement) — the badge snapshot and the weekly evaluator
+// keep reading exactly this shape. The richer breakdown above is only used by the /creator screen.
+async function currentContentTotals(uid) {
+  const t = await currentContentTotalsDetailed(uid);
+  return { content: t.content, views: t.views, engagement: t.engagement };
 }
 
 // Grants the badge the first time it's earned (called from
@@ -3114,7 +3126,7 @@ app.get('/api/founding-creator/status', requireUser, async (req, res) => {
       });
     }
 
-    const totals = await currentContentTotals(uid);
+    const totals = await currentContentTotalsDetailed(uid);
     const snapshot = fc.snapshot || { content: 0, views: 0, engagement: 0 };
     const progress = {
       content: Math.max(0, totals.content - snapshot.content),
@@ -3135,7 +3147,14 @@ app.get('/api/founding-creator/status', requireUser, async (req, res) => {
       missedAt: fc.missedAt || null,
       target: FOUNDING_CREATOR_TARGET,
       progress,
-      weekEndsAt
+      weekEndsAt,
+      earnedAt: fc.earnedAt && fc.earnedAt.toDate ? fc.earnedAt.toDate().toISOString() : null,
+      lifetime: {
+        content: totals.content, articles: totals.articles, posts: totals.posts,
+        views: totals.views, likes: totals.likes, comments: totals.comments,
+        reposts: totals.reposts, engagement: totals.engagement
+      },
+      top: totals.top
     });
   } catch (err) {
     console.error('/api/founding-creator/status error', err);
