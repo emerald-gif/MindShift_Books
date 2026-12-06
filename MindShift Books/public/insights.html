@@ -578,18 +578,6 @@ body{background:var(--bg)!important;background-attachment:scroll!important;-webk
   </div>
 </div>
 
-<!-- RECENT ACTIVITY -->
-<div class="section">
-  <div class="section-title">Recent Activity</div>
-  <div class="section-sub">Latest interactions on your profile, articles &amp; posts</div>
-  <div class="breakdown-card" id="activityCard" style="display:block;padding:6px 16px">
-    <div class="skel skel-row"></div>
-    <div class="skel skel-row"></div>
-    <div class="skel skel-row"></div>
-  </div>
-</div>
-
-
 <!-- HELP TIPS (added) -->
 <div class="section" id="tipsSec">
   <div class="section-title">Suggested for you</div>
@@ -640,9 +628,9 @@ document.querySelectorAll('#itTips .it-tip').forEach(function(t){t.style.display
 </script>
 <script>
 document.addEventListener('DOMContentLoaded',function(){var S=window.MSBStudio,m=document.getElementById('studioTop');if(!S||!m)return;
-m.innerHTML=S.tools([{ico:'plus',label:'Create post',href:'/create-post'},{ico:'edit',label:'Write article',href:'/write'},{ico:'star',label:'Creator Studio',href:'/creator',badge:'New'},{ico:'wallet',label:'Payout',href:'/payout'}])
+m.innerHTML=S.tools([{ico:'plus',label:'Create post',href:'/create-post'},{ico:'edit',label:'Write article',href:'/write'},{ico:'star',label:'Creator Studio',href:'/creator',badge:'New'}])
 +'<div class="ms-h"><b>Activities</b><a href="/whats-new">See all</a></div>'
-+S.banners([{title:'Grow with your numbers',sub:'Check your best days below, then post just before they hit.',cta:'See my chart',href:'#analyticsSec',bg:'night'},{title:'Earn as an affiliate',sub:'Share a book link and get paid when someone buys through it.',cta:'Learn more',href:'/affiliate',bg:'orange'},{title:'7-Day No Complaint Challenge',sub:'A free challenge you can share with your readers.',cta:'Join',href:'/challenge',bg:'forest'}]);
++S.banners([{title:'Grow with your numbers',sub:'Check your best days below, then post just before they hit.',cta:'See my chart',href:'#analyticsSec',bg:'night'},{title:'Earn as an affiliate',sub:'Share a book link and get paid when someone buys through it.',cta:'Learn more',href:'/affiliate',bg:'orange'},{title:'The Who Am I Challenge',sub:'5 quick questions. 60 seconds. Find out who you are.',cta:'Take the challenge',href:'/whoami',bg:'forest'}]);
 S.wire(m);});
 </script>
 <div class="bottom-pad"></div>
@@ -859,8 +847,8 @@ async function loadInsights(uid){
       .forEach(id => { const el = document.getElementById(id); if(el) el.textContent = '–'; });
     document.getElementById('trendCard').innerHTML =
       emptyState(`<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>`, `Trend data unavailable.`);
-    document.getElementById('activityCard').innerHTML =
-      emptyState(ICONS.eye, `Activity unavailable.`);
+    const _actCard = document.getElementById('activityCard');
+    if(_actCard) _actCard.innerHTML = emptyState(ICONS.eye, `Activity unavailable.`);
     const cmCenterBody = document.querySelector('#cmCenterCard .cm-center-body');
     if (cmCenterBody) cmCenterBody.innerHTML = `<div class="cm-center-lbl">Your comments</div>
       <div class="cm-center-txt" style="color:var(--c-mute,#94a3b8)">Couldn't load your comments. Check your connection and try again.</div>`;
@@ -1311,6 +1299,7 @@ const ACTIVITY_MAP = {
 
 function renderActivity(docs){
   const card = document.getElementById('activityCard');
+  if(!card) return; // Recent Activity section was removed from the page
   if(!docs.length){
     card.innerHTML = emptyState(ICONS.eye, 'No activity yet.<br>Interactions on your profile and articles will show up here.');
     return;

@@ -163,6 +163,16 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--
 .empty a{color:var(--p);font-weight:800;text-decoration:none}
 .skel{background:linear-gradient(90deg,var(--c-surface,#f0f0f0) 25%,var(--c-surface,#e0e0e0) 50%,var(--c-surface,#f0f0f0) 75%);background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:12px}
 @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* loading skeleton (mirrors the real layout so nothing jumps when data arrives) */
+.sk-stats{display:grid;grid-template-columns:repeat(3,1fr);margin-top:18px;padding-top:16px;border-top:1px solid var(--border)}
+.sk-qa{display:flex;gap:8px;margin-top:16px}.sk-qa .skel{flex:1;height:40px;border-radius:10px}
+.sk-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 16px 0}.sk-tiles .skel{height:54px;border-radius:16px}
+.sk-h{display:flex;justify-content:space-between;align-items:center;margin:26px 16px 0}
+.sk-banner{height:172px;border-radius:22px;margin:14px 16px 0}
+.sk-dots{display:flex;justify-content:center;gap:5px;margin-top:10px}.sk-dots i{width:16px;height:4px;border-radius:4px;background:var(--border)}.sk-dots i:first-child{width:22px;background:var(--mute)}
+.sk-rows{margin-top:10px}.sk-row{display:flex;gap:14px;align-items:flex-start;padding:12px 16px}.sk-row>.skel{width:26px;height:26px;border-radius:8px;flex-shrink:0}.sk-row>div:last-child{flex:1}
+.sk-cards{display:flex;gap:12px;overflow:hidden;padding:12px 16px 0}.sk-cards .skel{flex:0 0 46%;aspect-ratio:9/14;border-radius:18px}
 </style>
 <script src="/currency.js?v=5"></script>
 <script src="/studio-ui.js"></script>
@@ -178,9 +188,28 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--
   <a class="hdr-link" href="/insights">Insights</a>
 </header>
 
-<div class="wrap" id="content">
-  <div class="hero"><div class="hero-body"><div class="skel" style="width:84px;height:84px;border-radius:50%;margin:0 auto"></div><div class="skel" style="height:16px;width:50%;margin:14px auto 0"></div></div></div>
-  <div class="card"><div class="skel" style="height:104px"></div></div>
+<div class="wrap" id="content" aria-busy="true" aria-label="Loading">
+  <!-- skeleton mirrors the real layout: hero, tiles, activities banner, goal card, list rows, academy cards -->
+  <div class="hero"><div class="hero-body">
+    <div class="skel" style="width:84px;height:84px;border-radius:50%;margin:0 auto"></div>
+    <div class="skel" style="height:18px;width:42%;margin:14px auto 0"></div>
+    <div class="skel" style="height:12px;width:30%;margin:9px auto 0"></div>
+    <div class="skel" style="height:28px;width:34%;border-radius:99px;margin:12px auto 0"></div>
+    <div class="sk-stats"><div><div class="skel" style="height:20px;width:46px;margin:0 auto"></div><div class="skel" style="height:10px;width:38px;margin:8px auto 0"></div></div><div><div class="skel" style="height:20px;width:46px;margin:0 auto"></div><div class="skel" style="height:10px;width:38px;margin:8px auto 0"></div></div><div><div class="skel" style="height:20px;width:46px;margin:0 auto"></div><div class="skel" style="height:10px;width:38px;margin:8px auto 0"></div></div></div>
+    <div class="sk-qa"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+  </div></div>
+  <div class="sk-tiles"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+  <div class="sk-h"><div class="skel" style="height:20px;width:110px"></div><div class="skel" style="height:14px;width:52px"></div></div>
+  <div class="skel sk-banner"></div>
+  <div class="sk-dots"><i></i><i></i><i></i></div>
+  <div class="card"><div class="goal-top"><div class="skel" style="width:104px;height:104px;border-radius:50%;flex-shrink:0"></div><div style="flex:1"><div class="skel" style="height:16px;width:70%"></div><div class="skel" style="height:12px;width:95%;margin-top:10px"></div><div class="skel" style="height:12px;width:60%;margin-top:7px"></div></div></div></div>
+  <div class="sk-h"><div class="skel" style="height:20px;width:170px"></div></div>
+  <div class="sk-rows">
+    <div class="sk-row"><div class="skel"></div><div><div class="skel" style="height:15px;width:45%"></div><div class="skel" style="height:12px;width:80%;margin-top:8px"></div></div></div>
+    <div class="sk-row"><div class="skel"></div><div><div class="skel" style="height:15px;width:38%"></div><div class="skel" style="height:12px;width:70%;margin-top:8px"></div></div></div>
+  </div>
+  <div class="sk-h"><div class="skel" style="height:20px;width:140px"></div></div>
+  <div class="sk-cards"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
 </div>
 
 <script type="module">
@@ -406,12 +435,11 @@ function studioTop(){
     { ico:'plus',   label:'Create post',   href:'/create-post' },
     { ico:'edit',   label:'Write article', href:'/write' },
     { ico:'chart',  label:'Insights',      href:'/insights' },
-    { ico:'wallet', label:'Payout',        href:'/payout' },
     { ico:'chat',   label:'Messages',      href:'/messages' },
     { ico:'bulb',   label:'Suggest idea',  href:'/suggestions' }
   ]) + `<div class="ms-h"><b>Activities</b><a href="/whats-new">See all</a></div>` + S.banners([
     { title:'Keep your badge glowing', sub:'Hit your three weekly targets and your Creator badge stays in full color.', cta:'Post now', href:'/create-post', bg:'night' },
-    { title:'7-Day No Complaint Challenge', sub:'A free challenge to reset your mindset. Share it with your readers.', cta:'Join the challenge', href:'/challenge', bg:'forest' },
+    { title:'The Who Am I Challenge', sub:'5 quick questions. 60 seconds. Find out who you are.', cta:'Take the challenge', href:'/whoami', bg:'forest' },
     { title:'Earn as an affiliate', sub:'Share a book link and get paid when someone buys through it.', cta:'Learn more', href:'/affiliate', bg:'orange' },
     { title:'See what\u2019s new', sub:'The latest features and updates on MindShift Books.', cta:'Open', href:'/whats-new', bg:'sky' }
   ]);
@@ -426,11 +454,10 @@ function studioMore(ctx, status){
     rows.push({ ico:'flame', title:'Weekly goal', body:'Hit all three targets to keep your badge in full color.', meta:`${met} of 3 criteria met`, href:'/create-post' });
   }
   rows.push({ ico:'shield', title:'Creator badge', body:'See how your badge shows on your profile and posts.', meta: status === 'active' ? 'Active' : status === 'faded' ? 'Inactive \u00b7 recover it' : status === 'lost' ? 'Removed' : 'Tracking starts soon', href:'/profile' });
-  rows.push({ ico:'wallet', title:'Payout', body:'Request and track your earnings.', href:'/payout' });
   rows.push({ ico:'share', title:'Affiliate programme', body:'Earn when people buy through your link.', meta:'Ready to set up', href:'/affiliate' });
   return S.programmes('Ways to grow & earn', rows) + S.updates('Updates', '/whats-new', [
     { id:'u-messages', ico:'chat', title:'Chat with your readers', body:'Messages is live \u2014 reply to people who follow your work.', href:'/messages' },
-    { id:'u-challenge', ico:'users', title:'Try the 7-Day Challenge', body:'A free challenge you can share with your audience.', href:'/challenge' },
+    { id:'u-challenge', ico:'users', title:'Try the Who Am I Challenge', body:'5 quick questions your audience can take in 60 seconds.', href:'/whoami' },
     { id:'u-idea', ico:'bulb', title:'Got a feature idea?', body:'Tell us what would help you create more.', href:'/suggestions' }
   ]);
 }
