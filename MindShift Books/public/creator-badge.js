@@ -15,7 +15,7 @@
   var NAME_SEL = '[data-author-name],.acard-author-name,.xcard-author-name,.author-name,.c-name';
 
   var st = document.createElement('style');
-  st.textContent = '.msb-cb{display:inline-block;width:1.15em;height:1.15em;min-width:14px;min-height:14px;max-width:18px;max-height:18px;border-radius:50%;object-fit:cover;vertical-align:-0.2em;margin-left:4px;flex:none;-webkit-user-select:none;user-select:none;pointer-events:none}';
+  st.textContent = '.msb-cb{display:inline-block;height:1.4em;width:auto;min-height:17px;max-height:22px;border-radius:0;object-fit:contain;vertical-align:-0.3em;margin-left:3px;flex:none;-webkit-user-select:none;user-select:none;pointer-events:none}';
   (document.head || document.documentElement).appendChild(st);
 
   function readCache() {
@@ -43,7 +43,7 @@
 
   function badgeEl(uid) {
     var b = document.createElement('img');
-    b.className = 'msb-cb'; b.src = '/fcbadge.jpg'; b.alt = 'Creator'; b.title = 'Creator';
+    b.className = 'msb-cb'; b.src = '/fcbadge-sm.png'; b.alt = 'Creator'; b.title = 'Creator';
     b.setAttribute('data-u', uid); b.setAttribute('draggable', 'false');
     return b;
   }
@@ -62,7 +62,14 @@
     var cs = window.getComputedStyle(nameEl), pd = nameEl.parentElement ? (window.getComputedStyle(nameEl.parentElement).display || '') : '';
     var inl = (cs.display || '').indexOf('inline') === 0 || pd.indexOf('flex') >= 0 || pd.indexOf('grid') >= 0;   // in a flex row (feed cards) the badge sits beside the name
     var b = badgeEl(uid);
-    if (inl) { nameEl.insertAdjacentElement('afterend', b); }
+    if (inl) {
+      // in a flex/grid row the parent's gap (8px on feed cards) would push the badge away from the name, so cancel most of it
+      if (pd.indexOf('flex') >= 0 || pd.indexOf('grid') >= 0) {
+        var g = parseFloat(window.getComputedStyle(nameEl.parentElement).columnGap) || 0;
+        b.style.marginLeft = (3 - g) + 'px';
+      }
+      nameEl.insertAdjacentElement('afterend', b);
+    }
     else {                                        // a block name (e.g. the chat header): badge goes inside, before any streak chip
       var stk = nameEl.querySelector(':scope > .stk');
       if (stk) nameEl.insertBefore(b, stk); else nameEl.appendChild(b);
