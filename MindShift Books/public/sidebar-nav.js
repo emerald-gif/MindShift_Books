@@ -121,7 +121,7 @@
 
         '<ul class="sb-group" id="sbAccountGroup">' +
           item('sbProfileLink', ICONS.user, 'My Profile', "window.location.href='/profile'", ' style="display:none"') +
-          item('sbInsightsLink', ICONS.barChart, 'My Insights', "window.location.href='/insights'", ' style="display:none"') +
+          item('sbInsightsLink', ICONS.barChart, 'Creator Studio<span class="sb-new">New</span>', "window.location.href='/creator'", ' style="display:none"') +
           item('sbLibraryLink', ICONS.bookmark, 'My Library', "window.location.href='/library'", ' style="display:none"') +
           item('sbOrdersLink', ICONS.receipt, 'My Orders', "window.location.href='/settings#orders'", ' style="display:none"') +
           item('sbLogoutLink', ICONS.logout, 'Log Out', 'msLogout()', ' class="sidebar-logout" style="display:none"') +
@@ -199,6 +199,7 @@
     '.sidebar-auth-signup{background:var(--g,linear-gradient(90deg,#4f46e5,#06b6d4));color:#fff}' +
     '.sidebar-auth-login{background:var(--c-bg,#fff);color:var(--txt,#0f172a);border:1.5px solid var(--border,#e2e8f0)!important}' +
     '.sidebar-auth-login:hover{background:var(--bg,#f8fafc)}' +
+    '.sidebar .sb-new{display:inline-block;margin-left:8px;padding:2px 7px;border-radius:99px;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;line-height:1.5;background:var(--c-tonal,#dbeafe);color:var(--c-ind,#1d4ed8);vertical-align:1px;white-space:nowrap}' +
     '.sidebar .sb-verify{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.01em;background:#fef3c7;color:#b45309;vertical-align:1px;white-space:nowrap}' +
     '[data-theme="dark"] .sidebar .sb-verify{background:rgba(245,158,11,.18);color:#fbbf24}';
 
@@ -353,7 +354,7 @@
     }
   };
 
-  // ── Auth-only items (My Profile / My Insights / Log Out / Saved Articles / sign-up CTA) ──
+  // ── Auth-only items (My Profile / Creator Studio / Log Out / Saved Articles / sign-up CTA) ──
   // Reads state from window.MSBAuth instead of talking to Firebase directly,
   // so this sidebar always agrees with the header account menu and with
   // /login and /signup — they all share the one auth.js instance and its

@@ -32,13 +32,13 @@ function paint(){
 }
 
 function findRow(){
-  // the menu row whose label is exactly "My Profile": climb until the parent also contains "My Insights"
+  // the menu row whose label is exactly "My Profile": climb until the parent also contains "Creator Studio"
   // (so we land on the row itself, a direct child of the menu group — whatever classes it uses)
   for(const el of document.body.querySelectorAll('*')){
     if(el.children.length || el.textContent.trim() !== 'My Profile') continue;
     let r = el;
-    while(r.parentElement && r.parentElement !== document.body && !r.parentElement.textContent.includes('My Insights')) r = r.parentElement;
-    if(r.parentElement && r.parentElement !== document.body && r.parentElement.textContent.includes('My Insights')) return r;
+    while(r.parentElement && r.parentElement !== document.body && !r.parentElement.textContent.includes('Creator Studio')) r = r.parentElement;
+    if(r.parentElement && r.parentElement !== document.body && r.parentElement.textContent.includes('Creator Studio')) return r;
   }
   return null;
 }
