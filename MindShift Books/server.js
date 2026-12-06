@@ -2080,6 +2080,26 @@ async function runFoundingCreatorWeeklyCycle() {
       } catch (err) { console.error('[founding-creator] start-tracking failed for', doc.id, err); }
       active++; continue;
     }
+    // Win-back challenge waiting for its Monday: take the fresh snapshot when it arrives, judge a week later.
+    if (fc.winBackPending) {
+      const startKey = fc.winBackStartKey || null;
+      try {
+        if (!startKey || thisWeekKey >= startKey) {
+          const totals = await currentContentTotals(doc.id);
+          await doc.ref.update({
+            'creatorBadge.winBackPending': false,
+            'creatorBadge.winBackStartKey': admin.firestore.FieldValue.delete(),
+            'creatorBadge.snapshot': totals,
+            'creatorBadge.weekStart': weekStartTs,
+            'creatorBadge.lastCheckedWeek': thisWeekKey,
+            'creatorBadge.nextEvalAt': nextEvalTs
+          });
+        } else {
+          await doc.ref.update({ 'creatorBadge.nextEvalAt': admin.firestore.Timestamp.fromMillis(zonedMidnightFromKeyMs(tz, startKey)) });
+        }
+      } catch (err) { console.error('[founding-creator] win-back start failed for', doc.id, err); }
+      lost++; continue;
+    }
     // Already judged for this local week (or earned this week — their first tracked week isn't over):
     // nothing to judge, just line up the next Monday.
     if (fc.lastCheckedWeek && fc.lastCheckedWeek >= thisWeekKey) {
@@ -2141,6 +2161,20 @@ async function runFoundingCreatorWeeklyCycle() {
   return { checked, active, faded, lost };
 }
 
+// Win-back challenge for a removed badge: it begins on the creator's NEXT Monday 00:00 (their local time)
+// and runs one full Monday-Sunday week, never "from now". Until that Monday the badge is parked in
+// winBackPending; the Monday evaluator takes the fresh snapshot, and the Monday after that judges it.
+function fcWinBackPendingFields(tz, nowMs) {
+  const startMs = nextLocalMondayMs(tz, nowMs);
+  const key = localWeekKey(tz, startMs + 3600 * 1000);
+  return {
+    'creatorBadge.winBackPending': true,
+    'creatorBadge.winBackStartKey': key,
+    'creatorBadge.lastCheckedWeek': localWeekKey(tz, nowMs),
+    'creatorBadge.nextEvalAt': admin.firestore.Timestamp.fromMillis(startMs)
+  };
+}
+
 // Gives every tracked badge that has no nextEvalAt yet one, so the hourly tick can find it. Runs on the first
 // tick after deploy and then once per badge-week as a safety net for any badge created without one. Badge
 // holders are few, so the scan is cheap; the hourly path never scans.
@@ -2171,11 +2205,8 @@ async function adoptFoundingCreatorSchedules() {
     try {
       const upd = { 'creatorBadge.nextEvalAt': admin.firestore.Timestamp.fromMillis(ts) };
       if (fc.status === 'lost') {
-        // Lost before win-back existed: start counting from now, judged on their next Monday.
-        upd['creatorBadge.snapshot'] = await currentContentTotals(doc.id);
-        upd['creatorBadge.weekStart'] = admin.firestore.Timestamp.fromMillis(localMondayStartMs(tz, nowMs));
-        upd['creatorBadge.lastCheckedWeek'] = localWeekKey(tz, nowMs);
-        upd['creatorBadge.nextEvalAt'] = admin.firestore.Timestamp.fromMillis(nextLocalMondayMs(tz, nowMs));
+        // Lost before win-back existed: the challenge starts on their next Monday and runs a full week.
+        Object.assign(upd, fcWinBackPendingFields(tz, nowMs));
       }
       await doc.ref.update(upd); adopted++;
     }
@@ -3150,7 +3181,16 @@ app.get('/api/founding-creator/status', requireUser, async (req, res) => {
     // happened to be granted. (The stored weekStart is only used internally
     // by the weekly evaluator to reset the snapshot; it's not the source of
     // truth for what the user sees here.)
-    const weekEndsAt = new Date(nextLocalMondayMs(fcUserTz(u), Date.now())).toISOString(); // the creator's own next Monday 00:00
+    let weekEndsAt = new Date(nextLocalMondayMs(fcUserTz(u), Date.now())).toISOString(); // the creator's own next Monday 00:00
+    // Win-back challenge not started yet: it starts on their coming Monday and ends the Monday after.
+    let winBackStartsAt = null;
+    if (fc.status === 'lost' && fc.winBackPending) {
+      const wbTz = fcUserTz(u);
+      const startMs = fc.winBackStartKey ? zonedMidnightFromKeyMs(wbTz, fc.winBackStartKey) : nextLocalMondayMs(wbTz, Date.now());
+      winBackStartsAt = new Date(startMs).toISOString();
+      weekEndsAt = new Date(nextLocalMondayMs(wbTz, startMs)).toISOString();
+      progress.content = 0; progress.views = 0; progress.engagement = 0;   // nothing counts before Monday
+    }
 
     return res.json({
       earned: true,
@@ -3159,6 +3199,7 @@ app.get('/api/founding-creator/status', requireUser, async (req, res) => {
       target: FOUNDING_CREATOR_TARGET,
       progress,
       weekEndsAt,
+      winBackStartsAt,
       earnedAt: fc.earnedAt && fc.earnedAt.toDate ? fc.earnedAt.toDate().toISOString() : null,
       lifetime: {
         content: totals.content, articles: totals.articles, posts: totals.posts,
@@ -3286,7 +3327,7 @@ const FC_EMAIL_COPY = {
   removed:      { accent: '#64748b', faded: true,  subject: () => 'Your Creator badge was removed — you can win it back',   preview: () => 'Hit one full week’s target and it comes back automatically.' },
   welcomeBack:  { accent: '#10b981', faded: false, subject: (n) => `🎉 Welcome back, ${n} — your badge is active again`,     preview: () => 'You hit the target. Your badge is visible to everyone again.' },
   winBack:      { accent: '#7c3aed', faded: true,  subject: (n) => `${n}, your Creator badge is waiting for you`,             preview: (d) => `${d} day${d === 1 ? '' : 's'} left this week — hit the target and it comes back automatically.` },
-  winBackLaunch:{ accent: '#6d28d9', faded: true,  subject: (n) => `🎉 Good news, ${n} — you can win your Creator badge back`, preview: () => 'Hit this week’s challenge and your badge returns automatically. Plus: meet Creator Studio.' },
+  winBackLaunch:{ accent: '#6d28d9', faded: true,  subject: (n) => `🎉 Good news, ${n} — you can win your Creator badge back`, preview: () => 'Your challenge starts Monday. Hit all three targets in one full week and your badge returns. Plus: meet Creator Studio.' },
   regained:     { accent: '#10b981', faded: false, subject: (n) => `🏅 You’re back, ${n} — your Creator badge is restored`,   preview: () => 'You hit the target and won your badge back.' }
 };
 
@@ -3298,9 +3339,13 @@ async function sendFoundingCreatorEmail(user, stage, { progress } = {}) {
   const firstName = String(user.name || 'there').split(' ')[0].replace(/[<>&"]/g, '') || 'there';
   const fcTz = fcUserTz(user);                                  // the creator's own Monday ends their week
   const nowMs = Date.now();
-  const weekEndMs = nextLocalMondayMs(fcTz, nowMs);
+  // Win-back announcement: the challenge starts on the creator's coming Monday and runs a full week to Sunday.
+  const wbKey = user.creatorBadge && user.creatorBadge.winBackStartKey;
+  const wbStartMs = stage === 'winBackLaunch' ? (wbKey ? zonedMidnightFromKeyMs(fcTz, wbKey) : nextLocalMondayMs(fcTz, nowMs)) : null;
+  const weekEndMs = wbStartMs ? nextLocalMondayMs(fcTz, wbStartMs) : nextLocalMondayMs(fcTz, nowMs);
   const daysLeft = Math.max(1, Math.ceil((weekEndMs - nowMs) / FC_DAY_MS));
   const weekEndsLabel = new Date(weekEndMs - 12 * 60 * 60 * 1000).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: fcTz });  // the Sunday before
+  const winBackStartsLabel = wbStartMs ? new Date(wbStartMs + 12 * 60 * 60 * 1000).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: fcTz }) : '';
   const T = FOUNDING_CREATOR_TARGET;
   const showBars = (stage === 'atRisk' || stage === 'finalWarning' || stage === 'winBack') && !!progress;
 
@@ -3336,6 +3381,7 @@ async function sendFoundingCreatorEmail(user, stage, { progress } = {}) {
           days_left: daysLeft,
           days_left_label: `${daysLeft} day${daysLeft === 1 ? '' : 's'}`,
           week_ends_label: weekEndsLabel,
+          win_back_starts_label: winBackStartsLabel,
           status_url: `${PUBLIC_SITE_URL}/creator`,
           create_url: `${PUBLIC_SITE_URL}/create-post`,
           insights_url: `${PUBLIC_SITE_URL}/insights`,
@@ -3454,7 +3500,7 @@ async function queueFoundingCreatorNudges(now) {
 
 // One-time announcement, queued the first time this code runs after deploy: everyone who
 // ALREADY lost their badge is told it can now be won back, and gets introduced to Creator
-// Studio. Their win-back week starts now (fresh snapshot, judged on their next Monday).
+// Studio. Their win-back week starts on their next Monday (fresh snapshot taken then) and runs Monday to Sunday.
 // Guarded by a Firestore flag so a restart can never send it twice; the hourly flush then
 // delivers it during each person's own daytime. They skip the Friday win-back reminder
 // this week (winBackNudged) so nobody gets two emails about it.
@@ -3475,12 +3521,8 @@ async function queueWinBackLaunchEmails() {
         'creatorBadge.winBackAnnounced': true,
         'creatorBadge.winBackNudged': true
       };
-      if (!fc.nextEvalAt) {
-        upd['creatorBadge.snapshot'] = await currentContentTotals(doc.id);
-        upd['creatorBadge.weekStart'] = admin.firestore.Timestamp.fromMillis(localMondayStartMs(tz, nowMs));
-        upd['creatorBadge.lastCheckedWeek'] = localWeekKey(tz, nowMs);
-        upd['creatorBadge.nextEvalAt'] = admin.firestore.Timestamp.fromMillis(nextLocalMondayMs(tz, nowMs));
-      }
+      // Always (re)start their challenge on the coming Monday, even if they were already being scheduled.
+      Object.assign(upd, fcWinBackPendingFields(tz, nowMs));
       await doc.ref.update(upd);
       queued++;
     } catch (err) { console.error('[creator-badge] win-back launch queue failed for', doc.id, err); }
@@ -3524,7 +3566,7 @@ async function flushFoundingCreatorEmails() {
       if (stage === 'atRisk' || stage === 'finalWarning' || stage === 'winBack') {
         // State may have moved since it was queued — never warn about a badge
         // that's not tracking yet, never nag someone who's caught up.
-        if (fc.pendingStart) { skipped++; continue; }
+        if (fc.pendingStart || fc.winBackPending) { skipped++; continue; }
         progress = foundingCreatorProgress(fc, await currentContentTotals(doc.id));
         if (progress.met) { skipped++; continue; }
         stage = fc.status === 'lost' ? 'winBack' : fc.status === 'faded' ? 'finalWarning' : 'atRisk';
