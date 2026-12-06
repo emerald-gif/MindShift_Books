@@ -1,0 +1,113 @@
+/* public/creator-badge.js — ONE script that draws the Creator badge next to a person's name, on every page that loads it.
+
+   HOW A PAGE OPTS IN (nothing else to call):
+     · Anything already marked for author-live.js works as is:  <div data-author-uid="UID"> … <span data-author-name>Name</span> … </div>
+       (falls back to .acard-author-name / .author-name / .c-name inside that wrapper)
+     · Any other name element:  <span data-badge-uid="UID">Name</span>
+   Load it once:  <script src="/creator-badge.js" defer></script>
+
+   WHERE THE LIST COMES FROM: GET /api/creator-badges (kept by the server, cached 5 min). The browser never reads users/{uid} for this, so it adds
+   no Firestore reads. The list is also kept in localStorage for 10 minutes so cards paint with their badge on the very first frame.
+   Cards that appear later (infinite scroll, a chat opening, search results) are caught by a MutationObserver. */
+(function () {
+  if (window.MSBCreatorBadge) return;
+  var KEY = 'msb_cb_v1', TTL = 10 * 60 * 1000, uids = null, fetching = null, timer = 0;
+  var NAME_SEL = '[data-author-name],.acard-author-name,.xcard-author-name,.author-name,.c-name';
+
+  var st = document.createElement('style');
+  st.textContent = '.msb-cb{display:inline-block;width:1.15em;height:1.15em;min-width:14px;min-height:14px;max-width:18px;max-height:18px;border-radius:50%;object-fit:cover;vertical-align:-0.2em;margin-left:4px;flex:none;-webkit-user-select:none;user-select:none;pointer-events:none}';
+  (document.head || document.documentElement).appendChild(st);
+
+  function readCache() {
+    try { var c = JSON.parse(localStorage.getItem(KEY)); if (c && Array.isArray(c.u)) return c; } catch (e) {}
+    return null;
+  }
+  function setList(arr) { uids = new Set(arr); }
+  function load() {
+    var c = readCache();
+    if (c) setList(c.u);
+    if (c && Date.now() - c.t < TTL) return Promise.resolve();
+    if (fetching) return fetching;
+    fetching = fetch('/api/creator-badges', { credentials: 'omit' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (j && Array.isArray(j.uids)) {
+          setList(j.uids);
+          try { localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), u: j.uids })); } catch (e) {}
+        }
+      })
+      .catch(function () {})
+      .then(function () { fetching = null; });
+    return fetching;
+  }
+
+  function badgeEl(uid) {
+    var b = document.createElement('img');
+    b.className = 'msb-cb'; b.src = '/fcbadge.jpg'; b.alt = 'Creator'; b.title = 'Creator';
+    b.setAttribute('data-u', uid); b.setAttribute('draggable', 'false');
+    return b;
+  }
+  function ownerUid(b) {
+    var p = b.previousElementSibling;
+    if (p && p.getAttribute('data-badge-uid')) return p.getAttribute('data-badge-uid');
+    var w = b.closest('[data-badge-uid]') || b.closest('[data-author-uid]');
+    return w ? (w.getAttribute('data-badge-uid') || w.getAttribute('data-author-uid')) : '';
+  }
+  function put(nameEl, uid) {
+    // already has the right badge?
+    var nx = nameEl.nextElementSibling;
+    if (nx && nx.classList && nx.classList.contains('msb-cb') && nx.getAttribute('data-u') === uid) return;
+    var inside = nameEl.querySelector(':scope > .msb-cb');
+    if (inside && inside.getAttribute('data-u') === uid) return;
+    var cs = window.getComputedStyle(nameEl), pd = nameEl.parentElement ? (window.getComputedStyle(nameEl.parentElement).display || '') : '';
+    var inl = (cs.display || '').indexOf('inline') === 0 || pd.indexOf('flex') >= 0 || pd.indexOf('grid') >= 0;   // in a flex row (feed cards) the badge sits beside the name
+    var b = badgeEl(uid);
+    if (inl) { nameEl.insertAdjacentElement('afterend', b); }
+    else {                                        // a block name (e.g. the chat header): badge goes inside, before any streak chip
+      var stk = nameEl.querySelector(':scope > .stk');
+      if (stk) nameEl.insertBefore(b, stk); else nameEl.appendChild(b);
+    }
+  }
+  function apply(root) {
+    if (!uids) return;
+    var scope = root && root.querySelectorAll ? root : document;
+    // 1) drop badges that no longer belong (list changed, or a header was reused for someone else)
+    document.querySelectorAll('.msb-cb').forEach(function (b) {
+      var u = b.getAttribute('data-u');
+      if (!uids.has(u) || ownerUid(b) !== u) b.remove();
+    });
+    // 2) explicit name elements
+    scope.querySelectorAll('[data-badge-uid]').forEach(function (el) {
+      var u = el.getAttribute('data-badge-uid');
+      if (u && uids.has(u)) put(el, u);
+    });
+    // 3) author-live style wrappers
+    scope.querySelectorAll('[data-author-uid]').forEach(function (w) {
+      var u = w.getAttribute('data-author-uid');
+      if (!u || !uids.has(u)) return;
+      var els = w.querySelectorAll(NAME_SEL), pick = null;
+      for (var i = 0; i < els.length; i++) { if (els[i].closest('[data-author-uid]') === w) { pick = els[i]; break; } }
+      if (pick) put(pick, u);
+    });
+  }
+  function soon() { clearTimeout(timer); timer = setTimeout(function () { apply(document); }, 60); }
+
+  var mo = new MutationObserver(function (muts) {
+    for (var i = 0; i < muts.length; i++) {
+      var m = muts[i];
+      if (m.type === 'attributes') { soon(); return; }
+      for (var j = 0; j < m.addedNodes.length; j++) {
+        var n = m.addedNodes[j];
+        if (n.nodeType === 1 && !(n.classList && n.classList.contains('msb-cb'))) { soon(); return; }
+      }
+    }
+  });
+  function start() {
+    mo.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-badge-uid', 'data-author-uid'] });
+    var c = readCache(); if (c) { setList(c.u); apply(document); }          // instant paint from the last list we saw
+    load().then(function () { apply(document); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+
+  window.MSBCreatorBadge = { refresh: function (root) { load().then(function () { apply(root || document); }); } };
+})();

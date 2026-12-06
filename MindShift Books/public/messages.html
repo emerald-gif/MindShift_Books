@@ -1192,14 +1192,10 @@ function fmtDay(t){
   if(diff === 1) return 'Yesterday';
   return d.toLocaleDateString([], {weekday:'long', month:'short', day:'numeric'});
 }
-/* "Active now" is only ever shown when the other person's phone has said "I'm here" in the last 3 minutes (online:true + a fresh heartbeat).
-   A person who left, locked their phone or went idle writes online:false, so they flip to "Active just now / Xm ago" straight away. */
-const PRES_LIVE_MS = 180000;
-function activeLabel(t, online){
+function activeLabel(t){
   if(!t) return { text:'', live:false };
-  const age = Date.now() - t, mins = age / 60000;
-  if(online === true && age < PRES_LIVE_MS) return { text:'Active now', live:true };
-  if(mins < 1)   return { text:'Active just now', live:false };
+  const mins = (Date.now() - t) / 60000;
+  if(mins < 7)   return { text:'Active now', live:true };
   if(mins < 60)  return { text:`Active ${Math.round(mins)}m ago`, live:false };
   if(mins < 1440) return { text:`Active ${Math.round(mins/60)}h ago`, live:false };
   if(mins < 2880) return { text:'Active yesterday', live:false };
@@ -1394,7 +1390,7 @@ function renderList(){
     return `<button class="row ${un?'unread':''}" data-uid="${esc(t.otherUid)}">
       <div class="av">${avatarHtml(t.name, t.photo)}</div>
       <div class="row-main">
-        <div class="row-top"><span class="row-who"><span class="row-name">${hlText(t.name || 'MindShift Books User', inboxQ)}</span>${stkBadge(t.otherUid)}</span><span class="row-time">${t.pinned ? PIN_SVG : ''}${fmtListTime(ms(t.lastAt))}</span></div>
+        <div class="row-top"><span class="row-who"><span class="row-name" data-badge-uid="${esc(t.otherUid)}">${hlText(t.name || 'MindShift Books User', inboxQ)}</span>${stkBadge(t.otherUid)}</span><span class="row-time">${t.pinned ? PIN_SVG : ''}${fmtListTime(ms(t.lastAt))}</span></div>
         <div class="row-bot"><span class="row-last">${last}</span>${un ? `<span class="pill">${t.unread > 99 ? '99+' : t.unread}</span>` : ''}</div>
       </div></button>`;
   }).join('');
@@ -1489,8 +1485,8 @@ function swapSub(txt){                                   // small cross-fade whe
 function paintOther(){
   if(!chat) return;
   applyChatTheme();
-  $('chatName').textContent = chat.other.name;
-  const lab = settings.showActivity ? activeLabel(chat.other.lastActive, chat.other.online) : { text:'', live:false };   // activity off = I don't see theirs either
+  $('chatName').textContent = chat.other.name; $('chatName').dataset.badgeUid = chat.other.uid;
+  const lab = settings.showActivity ? activeLabel(chat.other.lastActive) : { text:'', live:false };   // activity off = I don't see theirs either
   const ty = tyShown();
   // The line under the name: their activity ("Active now", "Active 5m ago"…). With no activity to show (hidden, never seen, too long ago)
   // it says "tap for info" instead. Even when there IS activity, "tap for info" pops up for a moment now and then — the first time you open
@@ -1502,7 +1498,6 @@ function paintOther(){
   }
   const hint = !lab.text || Date.now() < HINT.until;
   const subTxt = hint ? 'tap for info' : lab.text;
-  chat._labTxt = lab.text + '|' + lab.live;
   if(ty){ $('chatSub').innerHTML = (ty === 'recording' ? 'recording audio' : 'typing') + '<span class="ty-d"><i>.</i><i>.</i><i>.</i></span>'; }
   else swapSub(subTxt);
   $('chatSub').classList.toggle('ty', !!ty);
@@ -1515,11 +1510,11 @@ async function fetchOtherExtras(c){
   const o = c.other;
   const [u, p] = await Promise.all([
     getDoc(doc(db,'users',o.uid)).catch(() => null),
-    Promise.resolve(null)                                   // their presence now arrives live (watchPresence), so no separate read here
+    settings.showActivity ? getDoc(doc(db,'presence',o.uid)).catch(() => null) : Promise.resolve(null)
   ]);
   if(u && u.exists()){ const d = u.data(); o.name = d.name || o.name; o.photo = d.photo || o.photo || ''; o.jobTitle = d.jobTitle || ''; o.username = d.username || ''; o.followerCount = Number(d.followerCount) || 0; }
   ensureFollow([o.uid]).then(() => { if(chat === c && c.loaded) renderMsgs(false); }).catch(() => {});   // so the card can show "Following" (cached, so usually free)
-  if(p && p.exists()){ o.lastActive = ms(p.data().lastActive); o.online = p.data().online === true; }
+  if(p && p.exists()) o.lastActive = ms(p.data().lastActive);
   c.extrasAt = Date.now();
 }
 
@@ -1679,7 +1674,6 @@ async function loadOlder(){
 function attachLive(){
   if(!chat) return;
   detachLive();
-  watchPresence();
   // Listen to the newest few messages: new ones arrive and reactions on recent ones update live.
   // (Older messages are loaded once when the chat opens.) About 12 reads to start, then 1 per change.
   const q = mq(orderBy('createdAt','desc'), limit(12));
@@ -1717,30 +1711,7 @@ function attachLive(){
     chat.rowSeen = true;
   }, () => {});
 }
-/* Their presence, live, while this chat is open (one listener; reads only when it changes). The label re-checks itself every 20s so
-   "Active now" can't sit on screen after they've gone quiet. */
-function watchPresence(){
-  stopPresenceWatch();
-  if(!chat || !settings.showActivity) return;
-  const c = chat, oid = c.other.uid;
-  c.unsubPres = onSnapshot(doc(db,'presence',oid), snap => {
-    if(chat !== c) return;
-    if(snap.exists()){ c.other.lastActive = ms(snap.data().lastActive); c.other.online = snap.data().online === true; }
-    else { c.other.lastActive = 0; c.other.online = false; }
-    paintOther();
-  }, () => {});
-  c.presTimer = setInterval(() => {
-    if(chat !== c || document.hidden) return;
-    const lab = settings.showActivity ? activeLabel(c.other.lastActive, c.other.online) : { text:'', live:false };
-    if(c._labTxt !== lab.text + '|' + lab.live) paintOther();
-  }, 20000);
-}
-function stopPresenceWatch(){
-  if(chat && chat.unsubPres){ chat.unsubPres(); chat.unsubPres = null; }
-  if(chat && chat.presTimer){ clearInterval(chat.presTimer); chat.presTimer = null; }
-}
 function detachLive(){
-  stopPresenceWatch();
   stopTypingWatch();
   if(chat && chat.unsubLive){ chat.unsubLive(); chat.unsubLive = null; }
   if(chat && chat.unsubRow){ chat.unsubRow(); chat.unsubRow = null; chat.rowSeen = false; }
@@ -3824,34 +3795,25 @@ document.addEventListener('visibilitychange', () => {
       if(chat) attachLive();          // only fetches what arrived while away
     }
     if(chat) markReadSoon();
-    pingActive(true);
+    if(chat && settings.showActivity && Date.now() - chat.extrasAt > 120000){
+      const c = chat;
+      getDoc(doc(db,'presence',c.other.uid)).then(p => { if(chat === c && p.exists()){ c.other.lastActive = ms(p.data().lastActive); c.extrasAt = Date.now(); paintOther(); } }).catch(() => {});
+    }
+    pingActive();
   }
 });
 
-/* ───────── my activity (for "Active now") ─────────
-   presence/{uid} = { lastActive (server time), online }.
-   · While this page is on screen AND I've touched it in the last 5 minutes: a heartbeat every 90s says online:true.
-   · The moment I switch apps, lock the phone, close the tab or go idle: one write says online:false (so others see "Active just now", not "Active now").
-   · If that last write never makes it (phone killed the page), "Active now" still expires by itself 3 minutes after the last heartbeat. */
-const PRES_BEAT_MS = 90000, PRES_IDLE_MS = 300000;
-let _presAt = 0, _presOn = null, _lastTouch = Date.now();
-['pointerdown', 'keydown', 'touchstart', 'scroll', 'wheel'].forEach(ev => window.addEventListener(ev, () => { const was = Date.now() - _lastTouch; _lastTouch = Date.now(); if(was > PRES_IDLE_MS) pingActive(true); }, { passive:true, capture:true }));
-function presWrite(online){
-  if(!me || !dbReady || !settings.showActivity) return;
-  _presAt = Date.now(); _presOn = online;
-  setDoc(doc(db,'presence',me.uid), { lastActive:serverTimestamp(), online }).catch(() => { _presOn = null; });
+/* ───────── my activity (for "Active now") — one small write at most every 5 minutes ───────── */
+function pingActive(){
+  if(!me || !dbReady || document.hidden || !settings.showActivity) return;
+  try{
+    const last = Number(localStorage.getItem('msb_ping_v1') || 0);
+    if(Date.now() - last < 300000) return;
+    localStorage.setItem('msb_ping_v1', String(Date.now()));
+  }catch(e){}
+  setDoc(doc(db,'presence',me.uid), { lastActive:serverTimestamp() }).catch(() => {});
 }
-function pingActive(force){
-  if(!me || !dbReady || !settings.showActivity) return;
-  const here = !document.hidden && (Date.now() - _lastTouch) < PRES_IDLE_MS;
-  if(!here){ if(_presOn !== false) presWrite(false); return; }              // gone quiet → say so once
-  if(!force && _presOn === true && Date.now() - _presAt < PRES_BEAT_MS - 5000) return;
-  if(force && _presOn === true && Date.now() - _presAt < 15000) return;     // flicking between apps shouldn't spam writes
-  presWrite(true);
-}
-setInterval(pingActive, PRES_BEAT_MS);
-document.addEventListener('visibilitychange', () => { if(document.hidden && me && dbReady && settings.showActivity && _presOn !== false) presWrite(false); });
-window.addEventListener('pagehide', () => { if(me && dbReady && settings.showActivity && _presOn !== false) presWrite(false); });
+setInterval(pingActive, 300000);
 
 /* Messages the server silently refused (see send()). Kept per chat on this device only, so they stay visible as "Sent". */
 const SILENT_KEY = cid => 'msb_silent_v1_' + cid;
@@ -4525,7 +4487,7 @@ function renderRequests(){
   }
   el.innerHTML = requests.map(t => `<button class="row ${t.unread > 0 ? 'unread' : ''}" data-uid="${esc(t.otherUid)}">
       <div class="av">${avatarHtml(t.name, t.photo)}</div>
-      <div class="row-main"><div class="row-top"><span class="row-name">${esc(t.name || 'MindShift Books User')}</span><span class="row-time">${fmtListTime(ms(t.lastAt))}</span></div>
+      <div class="row-main"><div class="row-top"><span class="row-name" data-badge-uid="${esc(t.otherUid)}">${esc(t.name || 'MindShift Books User')}</span><span class="row-time">${fmtListTime(ms(t.lastAt))}</span></div>
       <div class="row-bot"><span class="row-last">${pvIcons(esc(previewOf(t)))}</span>${t.unread > 0 ? `<span class="pill">${t.unread > 99 ? '99+' : t.unread}</span>` : ''}</div></div></button>`).join('');
   el.querySelectorAll('.row').forEach(b => b.onclick = () => openChat(b.dataset.uid, { push:true }));
 }
@@ -5023,12 +4985,10 @@ async function bumpStreak(c){                                          // called
    and last-active times for 5, so a visit usually costs nothing.
    */
 let _peopleTry = 0;
-let peopleOn = {}, peopleActT = 0;
 let people = [], peopleMode = 'follow', followingIds = new Set(), peopleAct = {}, peopleState = 'idle', _peopleSig = '', _eff = 'follow', _sug = null, _sugLoading = false;
 const PEOPLE_KEY = u => 'msb_people_v1_' + u;
 const firstName = n => String(n || '').trim().split(/\s+/)[0] || 'User';
-// green dot: they were online:true with a fresh heartbeat when I last asked (refreshed every 2 minutes), and that answer is still recent
-const isActiveNow = uid => settings.showActivity && peopleOn[uid] === true && !!peopleAct[uid] && (peopleActT - peopleAct[uid]) < PRES_LIVE_MS - 30000 && (Date.now() - peopleActT) < PRES_LIVE_MS;
+const isActiveNow = t => settings.showActivity && !!t && (Date.now() - t) < 7 * 60000;
 function visiblePeople(){
   const inChat = new Set(threads.map(t => t.otherUid));
   const ok = p => p.uid !== (me && me.uid) && !inChat.has(p.uid) && !blockedSet.has(p.uid) && p.name;
@@ -5071,7 +5031,7 @@ function renderPeople(){
   if(!el || !me || filter === 'unread' || inboxQ){ if(el) el.hidden = true; return; }
   const list = visiblePeople();
   if(!list.length && peopleState === 'idle'){ el.hidden = false; return; }          // the skeleton strip from the HTML stays until loadPeople() starts
-  const sig = _eff + '|' + peopleState + '|' + list.map(p => p.uid + (isActiveNow(p.uid) ? '*' : '')).join(',');
+  const sig = _eff + '|' + peopleState + '|' + list.map(p => p.uid + (isActiveNow(peopleAct[p.uid]) ? '*' : '')).join(',');
   el.hidden = false;
   if(sig === _peopleSig) return;                      // nothing changed — don't disturb the scroll position
   _peopleSig = sig;
@@ -5084,7 +5044,7 @@ function renderPeople(){
     return;
   }
   el.innerHTML = track(add + list.map(p => `<button class="pp" data-uid="${esc(p.uid)}" data-mode="${_eff}">
-    <div class="av">${avatarHtml(p.name, p.photo)}${isActiveNow(p.uid) ? '<span class="on-dot"></span>' : ''}</div>
+    <div class="av">${avatarHtml(p.name, p.photo)}${isActiveNow(peopleAct[p.uid]) ? '<span class="on-dot"></span>' : ''}</div>
     <div class="pp-name">${esc(firstName(p.name))}</div>${_eff === 'suggest' ? '<div class="pp-sub">Creator</div>' : ''}</button>`).join(''));
 }
 $('people').addEventListener('click', e => {
@@ -5098,7 +5058,7 @@ function savePeopleCache(extra){
   try{
     const prev = JSON.parse(localStorage.getItem(PEOPLE_KEY(me.uid))) || {};
     localStorage.setItem(PEOPLE_KEY(me.uid), JSON.stringify({ t:prev.t || Date.now(), actT:prev.actT || 0, ...extra,
-      mode:peopleMode, people, following:[...followingIds], act:peopleAct, on:peopleOn }));
+      mode:peopleMode, people, following:[...followingIds], act:peopleAct }));
   }catch(e){}
 }
 async function fetchProfiles(ids){
@@ -5110,7 +5070,7 @@ async function loadPeople(){
   let cache = null;
   try{ cache = JSON.parse(localStorage.getItem(PEOPLE_KEY(me.uid))); }catch(e){}
   const listFresh = cache && cache.people && cache.people.length && Date.now() - cache.t < 30 * 60000;
-  if(cache && cache.people && cache.people.length){ people = cache.people; peopleMode = cache.mode || 'follow'; followingIds = new Set(cache.following || []); peopleAct = cache.act || {}; peopleOn = cache.on || {}; peopleActT = cache.actT || 0; peopleState = 'ready'; renderPeople(); refreshNewList(); }
+  if(cache && cache.people && cache.people.length){ people = cache.people; peopleMode = cache.mode || 'follow'; followingIds = new Set(cache.following || []); peopleAct = cache.act || {}; peopleState = 'ready'; renderPeople(); refreshNewList(); }
   else { peopleState = 'loading'; renderPeople(); }
   try{
     let t = cache && cache.t, actT = cache && cache.actT;
@@ -5125,16 +5085,15 @@ async function loadPeople(){
         peopleMode = 'suggest';
         people = await fetchSuggestions();
       }
-      t = Date.now(); actT = 0; peopleAct = {}; peopleOn = {};
+      t = Date.now(); actT = 0; peopleAct = {};
     }
     // last-active times for the people shown (refreshed at most every 5 minutes)
-    if(settings.showActivity && peopleMode === 'follow' && people.length && (!actT || Date.now() - actT > 120000)){
+    if(settings.showActivity && peopleMode === 'follow' && people.length && (!actT || Date.now() - actT > 300000)){
       const ids = people.map(p => p.uid).slice(0, 30);
       const ps = await getDocs(query(collection(db,'presence'), where(documentId(), 'in', ids)));
-      peopleAct = {}; peopleOn = {}; ps.docs.forEach(d => { peopleAct[d.id] = ms(d.data().lastActive); peopleOn[d.id] = d.data().online === true; });
+      peopleAct = {}; ps.docs.forEach(d => { peopleAct[d.id] = ms(d.data().lastActive); });
       actT = Date.now();
     }
-    peopleActT = actT || 0;
     peopleState = 'ready'; _peopleTry = 0;
     if(people.length) savePeopleCache({ t:t || Date.now(), actT:actT || 0 });
     renderPeople(); refreshNewList();
@@ -5283,7 +5242,7 @@ function earlyPaint(){
     if(rows && rows.length){ threads = rows; show('list'); renderList(); }
     try{
       const pc = JSON.parse(localStorage.getItem(PEOPLE_KEY(uid)));
-      if(pc && pc.people && pc.people.length){ people = pc.people; peopleMode = pc.mode || 'follow'; followingIds = new Set(pc.following || []); peopleAct = pc.act || {}; peopleOn = pc.on || {}; peopleActT = pc.actT || 0; peopleState = 'ready'; renderPeople(); }
+      if(pc && pc.people && pc.people.length){ people = pc.people; peopleMode = pc.mode || 'follow'; followingIds = new Set(pc.following || []); peopleAct = pc.act || {}; peopleState = 'ready'; renderPeople(); }
     }catch(e){}
   }
 }
@@ -5346,5 +5305,6 @@ import('/new-badge.js').then(function(m){
   if(slot && m.isNewActive()) slot.appendChild(m.makeNewPill());
 }).catch(function(){});
 </script>
+<script src="/creator-badge.js" defer></script>
 </body>
 </html>
