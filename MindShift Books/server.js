@@ -709,6 +709,47 @@ async function sweepOnceMedia() {
 }
 setInterval(sweepOnceMedia, 10 * 60 * 1000).unref();
 
+// ---------------- Creator badge list (feeds /creator-badge.js, the one script that draws the badge everywhere) ----------------
+// The browser never reads users/{uid} just to decide whether to show a badge. The server keeps the list of people whose Creator
+// badge is currently ACTIVE (the same rule the profile page uses: faded = hidden from visitors, lost = gone) in memory, saves it in
+// meta/creatorBadgeList so a restart costs one read, and serves it from GET /api/creator-badges with a 5-minute public cache.
+let CREATOR_BADGE_UIDS = [], CREATOR_BADGE_AT = 0, _cbSyncTimer = null;
+async function syncCreatorBadgeList() {
+  if (!db) return;
+  try {
+    const [a, b] = await Promise.all([
+      db.collection('users').where('creatorBadge.status', '==', 'active').select().get(),
+      db.collection('users').where('foundingCreator.status', '==', 'active').select().get()     // old field name, kept as a safety net
+    ]);
+    const set = new Set();
+    a.docs.forEach(d => set.add(d.id)); b.docs.forEach(d => set.add(d.id));
+    CREATOR_BADGE_UIDS = Array.from(set).sort(); CREATOR_BADGE_AT = Date.now();
+    await db.collection('meta').doc('creatorBadgeList').set({ uids: CREATOR_BADGE_UIDS, at: admin.firestore.Timestamp.now() });
+  } catch (e) { console.warn('[creator-badges] sync failed', e && e.message || e); }
+}
+function queueCreatorBadgeSync() {            // call after anything that changes a badge's status; bursts become one sync
+  if (_cbSyncTimer) return;
+  _cbSyncTimer = setTimeout(() => { _cbSyncTimer = null; syncCreatorBadgeList(); }, 20000);
+  if (_cbSyncTimer.unref) _cbSyncTimer.unref();
+}
+async function loadCreatorBadgeList() {
+  if (!db) return;
+  try {
+    const snap = await db.collection('meta').doc('creatorBadgeList').get();
+    if (snap.exists && Array.isArray(snap.get('uids'))) {
+      CREATOR_BADGE_UIDS = snap.get('uids'); const at = snap.get('at'); CREATOR_BADGE_AT = at && at.toMillis ? at.toMillis() : Date.now();
+      return;
+    }
+  } catch (e) {}
+  await syncCreatorBadgeList();                // first ever run (or the doc is missing)
+}
+setTimeout(loadCreatorBadgeList, 4000).unref();
+setInterval(syncCreatorBadgeList, 6 * 60 * 60 * 1000).unref();   // safety net for any status change that didn't call queueCreatorBadgeSync()
+app.get('/api/creator-badges', (req, res) => {
+  res.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
+  res.json({ uids: CREATOR_BADGE_UIDS, at: CREATOR_BADGE_AT });
+});
+
 // Admin-dashboard twin of the above. The admin panel authenticates with its
 // own password-based session cookie (requireAdminApi / hasValidAdminSession)
 // rather than a Firebase customer account, so it has no ID token to satisfy
@@ -2141,6 +2182,7 @@ async function maybeRunFoundingCreatorCheck() {
     const result = await runFoundingCreatorWeeklyCycle();
     if (result.checked) {
       seoForget('all');   // badges just changed status for many people
+      queueCreatorBadgeSync();
       await db.collection('meta').doc('foundingCreatorSchedule').set({ lastRunAt: admin.firestore.Timestamp.now(), lastRunResult: result }, { merge: true });
       console.log('[founding-creator] per-creator Monday run:', result);
     }
@@ -2922,6 +2964,7 @@ async function grantFoundingCreatorIfNeeded(uid, userRef, userData) {
   const foundingCreator = await buildFoundingCreatorRecord(uid, lagosNow());
   await userRef.set({ creatorBadge: foundingCreator }, { merge: true });
   seoForget('profile', uid);
+  queueCreatorBadgeSync();
   return foundingCreator;
 }
 app.post('/api/rewards/claim-profile-voucher', requireUser, async (req, res) => {
