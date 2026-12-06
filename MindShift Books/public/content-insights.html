@@ -141,6 +141,130 @@ body{font-family:'Segoe UI',system-ui,sans-serif;color:var(--txt);min-height:100
 .skel-line{height:13px;border-radius:6px;margin-bottom:8px}
 
 .bottom-pad{height:24px}
+
+/* ══ CLEAN WHITE REDESIGN ══
+   Flat white page, hairline-bordered cards instead of tinted shadows, soft tinted icon chips, calmer type.
+   Colours come from the same variables, so dark mode (theme.css) still wins automatically. */
+:root{--bg:#ffffff;--border2:#eaedf2;--shadow:none;--shadow-sm:none;--radius:18px}
+body{background:var(--bg)!important;background-attachment:scroll!important;-webkit-font-smoothing:antialiased}
+.sticky-header-stack header:first-child{box-shadow:none!important;border-bottom:1px solid var(--border2)}
+.hdr{background:rgba(255,255,255,.94)}
+
+.rings-card,.trend-card,.stat-card,.analytics-box,.best-card,.breakdown-card,.perf-row,.cm-center-card,
+.card-empty,.preview-card,.metric-list,.cm-link-card{
+  background:var(--card)!important;border:1px solid var(--border2)!important;box-shadow:none!important}
+.rings-card:active,.perf-row:active,.preview-card:active{background:var(--c-surface,#f7f8fa)!important}
+
+/* sections */
+.section{padding:28px 16px 0}
+.section-title{font-size:17px;font-weight:800;letter-spacing:-.2px}
+.section-sub{font-size:13px;color:var(--sub);margin-bottom:14px}
+
+/* profile row */
+.profile-row{padding:18px 16px 6px;gap:14px}
+.pr-avatar{width:54px;height:54px;border:1px solid var(--border2)}
+.pr-name{font-size:17px;font-weight:800;letter-spacing:-.2px}
+.pr-followers{font-size:13px;color:var(--sub)}
+
+/* comment centre */
+.cm-center-card{margin:14px 16px 0;padding:14px 16px;border-radius:var(--radius)}
+.cm-center-icon{background:var(--c-warn-bg,#fff7e6);border-radius:12px}
+.cm-center-lbl{font-size:11px;letter-spacing:.6px;color:var(--sub)}
+
+/* day pills */
+.day-pills{gap:6px;margin-bottom:14px}
+.day-pill{padding:8px 16px;border:1px solid var(--border2);font-size:13px;font-weight:700}
+.day-pill.active{box-shadow:none}
+
+/* analytics boxes */
+.analytics-grid{gap:8px}
+.analytics-box{border-radius:14px;padding:14px 12px}
+.ab-label{font-size:11px;letter-spacing:.2px;color:var(--sub)}
+.ab-value{font-size:20px;font-weight:800;letter-spacing:-.4px}
+
+/* trend card */
+.trend-card{padding:20px 18px}
+.trend-legend{border-top:1px solid var(--border2)}
+
+/* stats grid */
+.stats-grid{gap:10px;padding:2px 16px 0}
+.stat-card{border-radius:16px;padding:16px;gap:12px}
+.stat-icon{border:none!important;border-radius:12px;width:38px;height:38px}
+.stat-icon.views{background:rgba(37,99,235,.09);color:#2563eb}
+.stat-icon.followers{background:rgba(139,92,246,.10);color:#7c3aed}
+.stat-icon.articles{background:rgba(6,182,212,.11);color:#0891b2}
+.stat-icon.engagement{background:rgba(236,72,153,.10);color:#db2777}
+.stat-value{font-size:25px;font-weight:800;letter-spacing:-.6px;line-height:1.1}
+.stat-label{font-size:12.5px;color:var(--sub);font-weight:600}
+
+/* top content */
+.best-card{padding:16px;border-radius:var(--radius)}
+.best-badge{background:var(--c-tonal,#eef2ff)!important;color:var(--p)!important;top:12px;left:12px;font-size:10px;letter-spacing:.6px}
+.best-badge svg{stroke:var(--p)}
+.best-thumb{border-radius:14px}
+.best-title{font-size:14.5px}
+
+/* breakdown */
+.breakdown-card{padding:20px;border-radius:var(--radius)}
+.legend-dot{border-radius:50%}
+
+/* ranked rows */
+.perf-row{border-radius:14px;padding:14px}
+.perf-rank{background:var(--c-surface,#f3f4f8)!important;color:var(--txt);font-weight:800}
+
+/* activity */
+.activity-row{border-bottom:1px solid var(--border2)}
+
+/* content-insights extras */
+.preview-card{border-radius:var(--radius)}
+.metric-list{border-radius:var(--radius)}
+
+/* alignment fixes: stat cards were inset twice (section padding + grid padding); badge no longer sits on the thumbnail */
+.stats-grid{padding:2px 0 0!important}
+.best-card{flex-wrap:wrap;row-gap:12px}
+.best-badge{position:static!important;flex:0 0 auto;width:fit-content}
+.best-thumb{width:72px;height:72px}
+
+/* ══ SOCIAL-APP LOOK + HELP TIPS (Instagram / TikTok / Facebook feel) ══ */
+.pr-avatar{padding:3px;background:conic-gradient(from 210deg,#f59e0b,#ec4899,#8b5cf6,#3b82f6,#06b6d4,#f59e0b)!important;border:none!important;box-sizing:border-box;width:58px;height:58px}
+/* TikTok-style underline tabs for the day range */
+.day-pills{gap:0;border-bottom:1px solid var(--border2);margin:0 -16px 14px;padding:0 10px}
+.day-pill{border:none!important;background:transparent!important;border-radius:0;padding:11px 14px;color:var(--mute);position:relative;font-size:14px}
+.day-pill.active{color:var(--txt)!important}
+.day-pill.active::after{content:'';position:absolute;left:14px;right:14px;bottom:-1px;height:3px;border-radius:3px;background:var(--txt)}
+.stat-card:active,.analytics-box:active{background:var(--c-surface,#f7f8fa)!important}
+
+/* suggested-for-you cards (Facebook style) */
+.it-sugg{display:flex;flex-direction:column;gap:10px}
+.it-card{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--border2);border-radius:16px;padding:14px}
+.it-ic{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#fff}
+.it-ic svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.it-b{flex:1;min-width:0}
+.it-t{font-size:14px;font-weight:800;line-height:1.3;color:var(--txt)}
+.it-d{font-size:12.5px;color:var(--sub);line-height:1.5;margin-top:3px}
+.it-a{display:inline-block;margin-top:10px;font:inherit;font-size:12.5px;font-weight:800;color:#fff;background:var(--p);padding:8px 16px;border-radius:8px;border:none;cursor:pointer;text-decoration:none}
+
+/* learn-more accordion (Instagram insights style) */
+.it-acc{background:var(--card);border:1px solid var(--border2);border-radius:16px;overflow:hidden}
+.it-acc details{border-bottom:1px solid var(--border2)}
+.it-acc details:last-child{border-bottom:none}
+.it-acc summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;font-size:14px;font-weight:700;color:var(--txt)}
+.it-acc summary::-webkit-details-marker{display:none}
+.it-acc summary::after{content:'';width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .2s;flex-shrink:0;margin-right:4px}
+.it-acc details[open] summary::after{transform:rotate(-135deg)}
+.it-acc p{padding:0 16px 14px;font-size:13px;color:var(--sub);line-height:1.6}
+
+/* tip chips + lesson cards (TikTok Creator Academy feel) */
+.it-chips{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 12px;padding:0 16px;scrollbar-width:none}
+.it-chips::-webkit-scrollbar{display:none}
+.it-chip{flex:0 0 auto;border:1px solid var(--border2);background:var(--card);color:var(--txt);font:inherit;font-size:13px;font-weight:700;padding:8px 15px;border-radius:99px;cursor:pointer}
+.it-chip.on{background:var(--txt);color:var(--bg,#fff);border-color:var(--txt)}
+.it-tips{display:flex;flex-direction:column;gap:10px}
+.it-tip{display:flex;gap:12px;background:var(--card);border:1px solid var(--border2);border-radius:16px;padding:14px}
+.it-tip .it-ic{border-radius:12px}
+.it-tag{font-size:10.5px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;color:var(--mute)}
+.it-try{font-size:12.5px;line-height:1.5;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--c-tonal,#eef2ff);color:var(--txt)}
+.it-try b{color:var(--p)}
 </style>
 <link rel="stylesheet" href="/theme.css?v=1">
 <link rel="stylesheet" href="/shell.css?v=1" media="(min-width:720px)">
@@ -235,6 +359,31 @@ body{font-family:'Segoe UI',system-ui,sans-serif;color:var(--txt);min-height:100
     <div class="metric-list" id="pulseList"></div>
   </div>
 
+
+  <!-- HELP TIPS (added) -->
+  <div class="section">
+    <div class="section-title">Improve this post</div>
+    <div class="section-sub">Simple ideas based on how it is doing</div>
+    <div class="it-tips">
+    <div class="it-tip" data-cat="Hook"><div class="it-ic" style="background:linear-gradient(135deg,#fb923c,#ea580c)"><svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div><div class="it-b"><div class="it-tag">Hook</div><div class="it-t">Strengthen the opening line</div><div class="it-d">If views are high but likes are low, the start may be pulling people in but not paying off. Make the first line promise something specific.</div><div class="it-try"><b>Try this:</b> Open with the result or the surprise, then explain.</div></div></div>
+    <div class="it-tip" data-cat="Reach"><div class="it-ic" style="background:linear-gradient(135deg,#60a5fa,#2563eb)"><svg viewBox="0 0 24 24"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg></div><div class="it-b"><div class="it-tag">Reach</div><div class="it-t">Share the link again</div><div class="it-d">Posts keep earning views when you remind people they exist. Send it to someone who would find it useful.</div><div class="it-try"><b>Try this:</b> Share it in a group chat or on your WhatsApp status.</div></div></div>
+    <div class="it-tip" data-cat="Engagement"><div class="it-ic" style="background:linear-gradient(135deg,#818cf8,#4f46e5)"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></div><div class="it-b"><div class="it-tag">Engagement</div><div class="it-t">Invite a reply</div><div class="it-d">Comments rarely appear on their own. End with a question that is easy to answer in a sentence.</div><div class="it-try"><b>Try this:</b> Add "What is your take?" to the end.</div></div></div>
+    <div class="it-tip" data-cat="Engagement"><div class="it-ic" style="background:linear-gradient(135deg,#f472b6,#db2777)"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 000-7.8z"/></svg></div><div class="it-b"><div class="it-tag">Engagement</div><div class="it-t">Reply to every comment</div><div class="it-d">Replies keep the conversation alive and bring people back to this post.</div><div class="it-try"><b>Try this:</b> Answer new comments within a couple of hours.</div></div></div>
+    <div class="it-tip" data-cat="Follow-up"><div class="it-ic" style="background:linear-gradient(135deg,#a78bfa,#6d28d9)"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></div><div class="it-b"><div class="it-tag">Follow-up</div><div class="it-t">Write a follow-up</div><div class="it-d">If this one is doing well, readers want more. A follow-up lets you reuse what worked.</div><div class="it-try"><b>Try this:</b> Turn the most-liked point into its own post.</div></div></div>
+    <div class="it-tip" data-cat="Follow-up"><div class="it-ic" style="background:linear-gradient(135deg,#34d399,#059669)"><svg viewBox="0 0 24 24"><path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></svg></div><div class="it-b"><div class="it-tag">Follow-up</div><div class="it-t">Compare with your top content</div><div class="it-d">Check how this post stacks up against your best. The gap shows what to adjust next time.</div><div class="it-try"><b>Try this:</b> Open Insights and compare the hook and format.</div></div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Understand these numbers</div>
+    <div class="section-sub">Tap a question to learn more</div>
+    <div class="it-acc">
+    <details><summary>What are Views?</summary><p>How many times this was opened. Each person is counted once per day.</p></details>
+    <details><summary>What are Likes, Comments and Reposts?</summary><p>Likes are quick reactions, comments are conversations, and reposts mean someone wanted to share it with their own followers. Reposts and comments are the strongest signals.</p></details>
+    <details><summary>Why are views high but likes low?</summary><p>The hook is getting attention, but the content may not be delivering what it promised. Tighten the middle and add a clear takeaway.</p></details>
+    <details><summary>Why are likes high but views low?</summary><p>People who saw it loved it, but not enough saw it. Share the link and post at your best times to widen the reach.</p></details>
+    </div>
+  </div>
   <div class="bottom-pad"></div>
 </div>
 

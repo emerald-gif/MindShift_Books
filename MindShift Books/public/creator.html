@@ -14,7 +14,7 @@
   --p:#4f46e5;--p2:#06b6d4;--g:linear-gradient(90deg,#4f46e5,#06b6d4);
   --fg:linear-gradient(90deg,#1d4ed8,#3b82f6);
   --txt:#0f172a;--sub:#6b7280;--mute:#9ca3af;
-  --bg:#f8fafc;--card:#fff;--border:#e5e7eb;--border2:#e2e8f0;
+  --bg:#ffffff;--card:#fff;--border:#eaedf2;--border2:#eaedf2;
   --green:#10b981;--amber:#f59e0b;--red:#ef4444;--radius:18px;
   --pink:#ec4899;--blue:#3b82f6;--violet:#8b5cf6;--orange:#f97316;--cyan:#06b6d4;
 }
@@ -125,6 +125,38 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--
 .tip b{display:block;font-size:13.5px;margin-bottom:4px}
 .tip p{font-size:12.5px;color:var(--sub);line-height:1.5}
 
+
+/* quick actions (Instagram-style profile buttons) */
+.qa{display:flex;gap:8px;margin-top:16px}
+.qa a{flex:1;text-align:center;text-decoration:none;font-size:13px;font-weight:800;color:var(--txt);background:var(--c-surface,#f1f3f6);padding:10px 8px;border-radius:10px}
+.qa a.pri{background:var(--p);color:#fff}
+.qa a:active{opacity:.8}
+
+/* suggested for you (Facebook-style) */
+.sugg-list{display:flex;flex-direction:column;gap:10px;margin:12px 16px 0}
+.sugg{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px}
+.sugg-ic{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sugg-ic svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sugg-b{flex:1;min-width:0}
+.sugg-t{font-size:14px;font-weight:800;line-height:1.3}
+.sugg-d{font-size:12.5px;color:var(--sub);line-height:1.5;margin-top:3px}
+.sugg-a{display:inline-block;margin-top:10px;text-decoration:none;font-size:12.5px;font-weight:800;color:#fff;background:var(--p);padding:8px 16px;border-radius:8px}
+
+/* creator tips: filter chips + lesson cards (TikTok Creator Academy / IG tips feel) */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chipb{flex:0 0 auto;border:1px solid var(--border);background:var(--card);color:var(--txt);font:inherit;font-size:13px;font-weight:700;padding:8px 15px;border-radius:99px;cursor:pointer}
+.chipb.on{background:var(--txt);color:var(--bg,#fff);border-color:var(--txt)}
+.tip-list{display:flex;flex-direction:column;gap:10px;margin:12px 16px 0}
+.tipc{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px;display:flex;gap:12px}
+.tipc-ic{width:40px;height:40px;border-radius:12px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.tipc-ic svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tipc-b{flex:1;min-width:0}
+.tipc-tag{font-size:10.5px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;color:var(--mute)}
+.tipc-t{font-size:14.5px;font-weight:800;line-height:1.3;margin-top:2px}
+.tipc-d{font-size:13px;color:var(--sub);line-height:1.55;margin-top:4px}
+.tipc-try{font-size:12.5px;line-height:1.5;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--c-tonal,#eef2ff);color:var(--txt)}
+.tipc-try b{color:var(--p)}
 .note{margin:14px 20px 0;font-size:12px;color:var(--sub);line-height:1.55;text-align:center}
 .empty{margin:60px 20px;text-align:center;color:var(--sub);font-size:13.5px;line-height:1.6}
 .empty a{color:var(--p);font-weight:800;text-decoration:none}
@@ -141,7 +173,7 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--
     <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
   </button>
   <div class="hdr-title">Creator Studio</div>
-  <a class="hdr-link" href="/content-insights">Content insights</a>
+  <a class="hdr-link" href="/insights">Insights</a>
 </header>
 
 <div class="wrap" id="content">
@@ -186,11 +218,23 @@ const BG = {
 };
 
 const TIPS = [
-  { icon: ic.clock, title: 'Post on a rhythm', body: "Three pieces a week is easiest spread out — aim for every couple of days instead of saving it all for one day." },
-  { icon: ic.repost, title: 'Engage to earn engagement', body: 'Liking and commenting on others\u2019 posts puts your name in front of people who follow back and engage on yours.' },
-  { icon: ic.eye, title: 'Lead with a strong hook', body: 'The first line or image is what earns the view — make it worth stopping for.' },
-  { icon: ic.bolt, title: "Don't wait for Sunday", body: "Check your progress mid-week so you're not scrambling to hit the target on the last day." }
+  { cat:'Posting', ico:'clock', bg:'indigo', title:'Post on a rhythm', body:'Three pieces a week is easiest spread out \u2014 aim for every couple of days instead of saving it all for one day.', tryit:'Pick 3 fixed days (e.g. Mon, Wed, Fri) and treat them like appointments.' },
+  { cat:'Posting', ico:'edit', bg:'violet', title:'Batch your ideas', body:'Writing one idea at a time is slow. Sit down once and jot down five, then post one every couple of days.', tryit:'Keep a notes list on your phone and add to it whenever something sparks.' },
+  { cat:'Posting', ico:'doc', bg:'sky', title:'Mix up your formats', body:'Short posts, longer articles and quick videos reach different people. Rotating them keeps your page fresh.', tryit:'Try one short post, one article and one video in the same week.' },
+  { cat:'Posting', ico:'trend', bg:'green', title:'Learn your best days', body:'Your Insights chart shows when views go up. Posting just before those spikes gives new posts a stronger start.', tryit:'Open Insights \u2192 Analytics \u2192 28 days and note your two highest days.' },
+  { cat:'Hooks', ico:'eye', bg:'orange', title:'Lead with a strong hook', body:'The first line or image is what earns the view. Make it worth stopping for \u2014 a bold claim, a question, or a surprising number.', tryit:'Rewrite your first line three ways and keep the sharpest one.' },
+  { cat:'Hooks', ico:'bolt', bg:'pink', title:'One idea per post', body:'Posts that make a single clear point are easier to like, share and remember than ones that try to say everything.', tryit:'If you have two ideas, make two posts.' },
+  { cat:'Hooks', ico:'book', bg:'cyan', title:'Give articles a clear cover', body:'A clean, readable cover image and a specific title do most of the work of getting someone to tap.', tryit:'Put the main benefit in the title: what will the reader walk away with?' },
+  { cat:'Engage', ico:'repost', bg:'blue', title:'Engage to earn engagement', body:'Liking and commenting on others\u2019 posts puts your name in front of people who follow back and engage on yours.', tryit:'Spend 10 minutes a day leaving thoughtful comments on posts in your niche.' },
+  { cat:'Engage', ico:'chat', bg:'violet', title:'End with a question', body:'People comment when they\u2019re invited to. A simple question at the end gives them an easy way in.', tryit:'Try \u201cWhat would you add?\u201d or \u201cHave you tried this?\u201d' },
+  { cat:'Engage', ico:'heart', bg:'pink', title:'Reply to your comments', body:'Replying shows readers you\u2019re listening and gives them a reason to come back to the conversation.', tryit:'Reply to new comments within the first hour or two of posting.' },
+  { cat:'Engage', ico:'repost', bg:'green', title:'Share your post link', body:'Many of your first views will come from people who already know you. Send them the link directly.', tryit:'Share it on your WhatsApp status, Instagram bio or Facebook page.' },
+  { cat:'Grow', ico:'bolt', bg:'orange', title:'Don\u2019t wait for Sunday', body:'Check your progress mid-week so you\u2019re not scrambling to hit the target on the last day.', tryit:'Look at this screen on Wednesday and plan what\u2019s left.' },
+  { cat:'Grow', ico:'trend', bg:'indigo', title:'Double down on what works', body:'Your top post tells you what your readers want. Make more in that style, topic or format.', tryit:'Check \u201cTop performing\u201d below and write a follow-up to it.' },
+  { cat:'Grow', ico:'edit', bg:'sky', title:'Polish your profile', body:'A clear photo, a short bio and a cover help new visitors decide to follow you in a couple of seconds.', tryit:'Say who you help and how, in one line.' },
+  { cat:'Grow', ico:'heart', bg:'cyan', title:'Consistency beats perfection', body:'A good post that goes out beats a perfect one that never does. Small steady effort adds up faster than occasional big pushes.', tryit:'Set a timer for 20 minutes and publish what you have.' }
 ];
+const TIP_CATS = ['All','Posting','Hooks','Engage','Grow'];
 
 function fmt(n){
   n = Math.round(Number(n) || 0);
@@ -226,6 +270,7 @@ function heroHtml(user, state, sub, stats){
         <div><div class="s3-n" data-count="${stats[1]}">0</div><div class="s3-l">Views</div></div>
         <div><div class="s3-n" data-count="${stats[2]}">0</div><div class="s3-l">Engagement</div></div>
       </div>` : ''}
+      <div class="qa"><a class="pri" href="/create-post">Create</a><a href="/insights">Insights</a><a href="/profile">My profile</a></div>
     </div>
   </div>`;
 }
@@ -327,10 +372,46 @@ function topCard(top){
   </a>`;
 }
 
-function tipsHtml(){
+function tipCard(t){
+  return `<div class="tipc" data-cat="${t.cat}">
+    <div class="tipc-ic" style="background:${BG[t.bg]}">${ic[t.ico]}</div>
+    <div class="tipc-b"><div class="tipc-tag">${t.cat}</div><div class="tipc-t">${t.title}</div>
+      <div class="tipc-d">${t.body}</div><div class="tipc-try"><b>Try this:</b> ${t.tryit}</div></div>
+  </div>`;
+}
+
+function suggestionsHtml(ctx){
+  if (!ctx || !ctx.progress) return '';
+  const { progress:p, t, left } = ctx, items = [];
+  const needC = Math.max(0, t.content - p.content), needV = Math.max(0, t.views - p.views), needE = Math.max(0, t.engagement - p.engagement);
+  if (needC) items.push({ bg:BG.indigo, ico:ic.edit, title:`Post ${needC} more ${needC === 1 ? 'piece' : 'pieces'} this week`,
+    d:`You\u2019re at ${p.content} of ${t.content}. ${left > 1 ? 'Spread them out over the days you have left.' : 'Today is your last day \u2014 post now to stay on track.'}`, cta:'Create a post', href:'/create-post' });
+  if (needV) items.push({ bg:BG.sky, ico:ic.eye, title:`Get ${fmt(needV)} more ${needV === 1 ? 'view' : 'views'}`,
+    d:'Send your latest post to friends on WhatsApp, Instagram or Facebook \u2014 your first views usually come from people who know you.', cta:'Open my posts', href:'/profile' });
+  if (needE) items.push({ bg:BG.orange, ico:ic.flame, title:`Earn ${fmt(needE)} more engagement ${needE === 1 ? 'point' : 'points'}`,
+    d:'Reply to comments on your posts and leave a few thoughtful comments on others\u2019 \u2014 people tend to return the favor.', cta:'Open the feed', href:'/' });
+  if (!items.length) items.push({ bg:BG.green, ico:ic.trend, title:'You\u2019re ahead this week \ud83c\udf89',
+    d:'All three targets are done. Keep the momentum \u2014 one more post now makes next week easier.', cta:'Create a post', href:'/create-post' });
   return `
-  <div class="sec-h"><div class="sec-t">Grow faster</div></div>
-  <div class="tips">${TIPS.map(t => `<div class="tip"><div class="tip-icon">${t.icon}</div><b>${t.title}</b><p>${t.body}</p></div>`).join('')}</div>`;
+  <div class="sec-h"><div class="sec-t">Suggested for you</div></div>
+  <div class="sugg-list">${items.slice(0,3).map(i => `<div class="sugg"><div class="sugg-ic" style="background:${i.bg}">${i.ico}</div>
+    <div class="sugg-b"><div class="sugg-t">${i.title}</div><div class="sugg-d">${i.d}</div><a class="sugg-a" href="${i.href}">${i.cta}</a></div></div>`).join('')}</div>`;
+}
+
+function tipsHtml(ctx){
+  return suggestionsHtml(ctx) + `
+  <div class="sec-h"><div class="sec-t">Creator tips</div></div>
+  <div class="chips" id="tipChips">${TIP_CATS.map((c,i) => `<button class="chipb${i?'':' on'}" data-c="${c}">${c}</button>`).join('')}</div>
+  <div class="tip-list" id="tipList">${TIPS.map(tipCard).join('')}</div>`;
+}
+
+function wireTips(root){
+  const chips = root.querySelector('#tipChips'); if (!chips) return;
+  chips.addEventListener('click', e => {
+    const b = e.target.closest('.chipb'); if (!b) return;
+    chips.querySelectorAll('.chipb').forEach(x => x.classList.toggle('on', x === b));
+    root.querySelectorAll('#tipList .tipc').forEach(c => c.style.display = (b.dataset.c === 'All' || c.dataset.cat === b.dataset.c) ? '' : 'none');
+  });
 }
 
 /* ── animation ── */
@@ -375,7 +456,7 @@ function render(data, user){
           `Since this week is almost over, the days already gone won\u2019t count against you \u2014 your goal starts on ${startDate}.`,
           0, '#4f46e5', '', rows)
       + tipsHtml();
-    animate(el);
+    animate(el); wireTips(el);
     return;
   }
 
@@ -412,9 +493,9 @@ function render(data, user){
       <div class="seg" id="seg"><button class="on" data-v="week">This week</button><button data-v="all">All time</button></div></div>
     <div class="kpis" id="kpis">${weekKpis(progress, t)}</div>` : '';
 
-  el.innerHTML = hero + goal + note + overview + (L ? mixCard(L) + topCard(data.top) : '') + (status !== 'lost' ? tipsHtml() : '')
+  el.innerHTML = hero + goal + note + overview + (L ? mixCard(L) + topCard(data.top) : '') + (status !== 'lost' ? tipsHtml({ progress, t, left }) : tipsHtml())
     + `<div class="note">Stats refresh every time you open this screen. The week runs Monday to Sunday.</div>`;
-  animate(el);
+  animate(el); wireTips(el);
 
   const seg = document.getElementById('seg');
   if (seg) seg.addEventListener('click', e => {
