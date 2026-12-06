@@ -895,6 +895,7 @@ main{max-width:1100px;margin:0 auto}
 <script src="/sidebar-nav.js?v=3"></script>
 <script type="module" src="/messages-nav.js?v=3"></script>
 <script src="/author-live.js"></script>
+<script src="/creator-badge.js" defer></script>
 <script src="/share-image.js"></script>
 <script>
 </script>
@@ -5042,7 +5043,7 @@ function renderXAccounts(users, container){
     return `<div class="xacc-row" onclick="closeSearchScreen();goAuthor('${u.uid}',${!!u.isMindshift})">
       <div class="xacc-av">${ph?`<img src="${ph}" style="width:100%;height:100%;border-radius:50%;object-fit:cover" onerror="this.parentElement.textContent='${ini}'">`:ini}</div>
       <div class="xacc-info">
-        <div class="xacc-name">${hl(u.name||u.displayName||'MindShift Books User')}${u.isMindshift?` <span class="vbadge"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>`:''}</div>
+        <div class="xacc-name"><span data-badge-uid="${u.uid}">${hl(u.name||u.displayName||'MindShift Books User')}</span>${u.isMindshift?` <span class="vbadge"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>`:''}</div>
         <div class="xacc-sub">${esc(u.jobTitle||u.category||'MindShift Books member')}</div>
       </div>
     </div>`;
