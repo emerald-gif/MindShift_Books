@@ -3202,7 +3202,7 @@ app.get('/api/founding-creator/status', requireUser, async (req, res) => {
 // send the same email twice. The Friday nudges are queued for everyone and the
 // flush works out who's actually behind, using fresh numbers, so nobody who
 // caught up in the meantime gets nagged.
-const FC_EMAIL_STAGES = ['live', 'newWeek', 'atRisk', 'faded', 'finalWarning', 'removed', 'welcomeBack', 'winBack', 'regained'];
+const FC_EMAIL_STAGES = ['live', 'newWeek', 'atRisk', 'faded', 'finalWarning', 'removed', 'welcomeBack', 'winBack', 'regained', 'winBackLaunch'];
 const FC_EMAIL_START_HOUR = 10;   // Lagos-shifted clock, same convention as the digest
 const FC_EMAIL_END_HOUR = 21;
 const FC_NUDGE_MIN_WEEKDAY = 5;   // Friday (Sun=0). Saturday still catches up if Friday was missed; Sunday never nudges.
@@ -3286,6 +3286,7 @@ const FC_EMAIL_COPY = {
   removed:      { accent: '#64748b', faded: true,  subject: () => 'Your Creator badge was removed — you can win it back',   preview: () => 'Hit one full week’s target and it comes back automatically.' },
   welcomeBack:  { accent: '#10b981', faded: false, subject: (n) => `🎉 Welcome back, ${n} — your badge is active again`,     preview: () => 'You hit the target. Your badge is visible to everyone again.' },
   winBack:      { accent: '#7c3aed', faded: true,  subject: (n) => `${n}, your Creator badge is waiting for you`,             preview: (d) => `${d} day${d === 1 ? '' : 's'} left this week — hit the target and it comes back automatically.` },
+  winBackLaunch:{ accent: '#6d28d9', faded: true,  subject: (n) => `🎉 Good news, ${n} — you can win your Creator badge back`, preview: () => 'Hit this week’s challenge and your badge returns automatically. Plus: meet Creator Studio.' },
   regained:     { accent: '#10b981', faded: false, subject: (n) => `🏅 You’re back, ${n} — your Creator badge is restored`,   preview: () => 'You hit the target and won your badge back.' }
 };
 
@@ -3323,6 +3324,7 @@ async function sendFoundingCreatorEmail(user, stage, { progress } = {}) {
           isRemoved: stage === 'removed',
           isWelcomeBack: stage === 'welcomeBack',
           isWinBack: stage === 'winBack',
+          isWinBackLaunch: stage === 'winBackLaunch',
           isRegained: stage === 'regained',
           progress_pct: progress ? Math.round(([progress.content / T.content, progress.views / T.views, progress.engagement / T.engagement].map(x => Math.min(1, x)).reduce((a, b) => a + b, 0) / 3) * 100) : 0,
           accent_color: copy.accent,
@@ -3450,6 +3452,44 @@ async function queueFoundingCreatorNudges(now) {
   return queued;
 }
 
+// One-time announcement, queued the first time this code runs after deploy: everyone who
+// ALREADY lost their badge is told it can now be won back, and gets introduced to Creator
+// Studio. Their win-back week starts now (fresh snapshot, judged on their next Monday).
+// Guarded by a Firestore flag so a restart can never send it twice; the hourly flush then
+// delivers it during each person's own daytime. They skip the Friday win-back reminder
+// this week (winBackNudged) so nobody gets two emails about it.
+async function queueWinBackLaunchEmails() {
+  const flagRef = db.collection('meta').doc('creatorBadgeWinBackLaunch');
+  const flag = await flagRef.get();
+  if (flag.exists && flag.data().done) return 0;
+  const nowMs = Date.now();
+  const snap = await db.collection('users').where('creatorBadge.status', '==', 'lost').get();
+  let queued = 0;
+  for (const doc of snap.docs) {
+    const u = doc.data(), fc = u.creatorBadge;
+    if (!fc || fc.winBackAnnounced) continue;
+    try {
+      const tz = fcUserTz(u);
+      const upd = {
+        'creatorBadge.emailQueue': fcQueuedEmail('winBackLaunch'),
+        'creatorBadge.winBackAnnounced': true,
+        'creatorBadge.winBackNudged': true
+      };
+      if (!fc.nextEvalAt) {
+        upd['creatorBadge.snapshot'] = await currentContentTotals(doc.id);
+        upd['creatorBadge.weekStart'] = admin.firestore.Timestamp.fromMillis(localMondayStartMs(tz, nowMs));
+        upd['creatorBadge.lastCheckedWeek'] = localWeekKey(tz, nowMs);
+        upd['creatorBadge.nextEvalAt'] = admin.firestore.Timestamp.fromMillis(nextLocalMondayMs(tz, nowMs));
+      }
+      await doc.ref.update(upd);
+      queued++;
+    } catch (err) { console.error('[creator-badge] win-back launch queue failed for', doc.id, err); }
+  }
+  await flagRef.set({ done: true, at: admin.firestore.Timestamp.now(), queued }, { merge: true });
+  console.log('[creator-badge] win-back launch emails queued:', queued);
+  return queued;
+}
+
 async function flushFoundingCreatorEmails() {
   const snap = await db.collection('users').where('creatorBadge.emailQueue.stage', 'in', FC_EMAIL_STAGES).get();
   let sent = 0, failed = 0, skipped = 0, deferred = 0;
@@ -3490,10 +3530,11 @@ async function flushFoundingCreatorEmails() {
         stage = fc.status === 'lost' ? 'winBack' : fc.status === 'faded' ? 'finalWarning' : 'atRisk';
       }
 
+      if (stage === 'winBackLaunch' && fc.status !== 'lost') { skipped++; continue; }   // already won it back
       const result = await sendFoundingCreatorEmail(user, stage, { progress });
       if (result.ok) {
         sent++;
-        await ref.update({ 'creatorBadge.lastEmail': { stage, at: admin.firestore.Timestamp.now() }, ...(stage === 'winBack' ? { 'creatorBadge.winBackNudged': true } : {}) }).catch(() => null);
+        await ref.update({ 'creatorBadge.lastEmail': { stage, at: admin.firestore.Timestamp.now() }, ...(stage === 'winBack' || stage === 'winBackLaunch' ? { 'creatorBadge.winBackNudged': true } : {}) }).catch(() => null);
       } else {
         failed++;
         const attempts = (queue.attempts || 0) + 1;
@@ -3522,6 +3563,7 @@ async function maybeRunFoundingCreatorEmails() {
     // own daytime (see flushFoundingCreatorEmails), so people abroad aren't
     // woken up and people in far timezones aren't starved by the Lagos window.
     const inLagosWindow = hour >= FC_EMAIL_START_HOUR && hour < FC_EMAIL_END_HOUR;
+    await queueWinBackLaunchEmails();
     if (inLagosWindow) {
     await queueFoundingCreatorLiveEmails(now);
     await queueFoundingCreatorLiveResend(now);
