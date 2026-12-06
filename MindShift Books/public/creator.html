@@ -5,70 +5,130 @@
 <script src="/theme.js" defer></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Creator · MindShift Books</title>
+<title>Creator Studio · MindShift Books</title>
 <meta name="robots" content="noindex, nofollow"/>
 <link rel="icon" href="/MINDSHIFT.jpg">
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{
   --p:#4f46e5;--p2:#06b6d4;--g:linear-gradient(90deg,#4f46e5,#06b6d4);
   --fg:linear-gradient(90deg,#1d4ed8,#3b82f6);
   --txt:#0f172a;--sub:#6b7280;--mute:#9ca3af;
   --bg:#f8fafc;--card:#fff;--border:#e5e7eb;--border2:#e2e8f0;
-  --green:#10b981;--amber:#f59e0b;--red:#ef4444;--radius:16px;
+  --green:#10b981;--amber:#f59e0b;--red:#ef4444;--radius:18px;
+  --pink:#ec4899;--blue:#3b82f6;--violet:#8b5cf6;--orange:#f97316;--cyan:#06b6d4;
 }
-body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;padding-bottom:50px}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;padding-bottom:60px}
+.wrap{max-width:560px;margin:0 auto}
 
-.hdr{position:sticky;top:0;z-index:100;background:rgba(var(--glass-rgb,248,247,255),.92);backdrop-filter:blur(12px);
-  border-bottom:1px solid var(--border);padding:0 16px;height:56px;
-  display:flex;align-items:center;gap:12px}
-.btn-back{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--border);
-  background:var(--card);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--txt);flex-shrink:0}
+/* header */
+.hdr{position:sticky;top:0;z-index:100;background:rgba(var(--glass-rgb,248,247,255),.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);padding:0 16px;height:56px;display:flex;align-items:center;gap:12px}
+.btn-back{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--border);background:var(--card);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--txt);flex-shrink:0}
 .btn-back svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
-.hdr-title{font-size:17px;font-weight:900;color:var(--txt)}
+.hdr-title{font-size:17px;font-weight:900;color:var(--txt);flex:1}
+.hdr-link{font-size:12.5px;font-weight:800;color:var(--p);text-decoration:none;padding:7px 12px;border-radius:99px;background:var(--c-tonal,#eef2ff)}
 
-.fc-card{margin:20px 16px 0;padding:16px;border-radius:var(--radius);background:var(--card);
-  border:1.5px solid var(--border)}
-.fc-row{display:flex;align-items:center;gap:12px}
-.fc-badge-img{width:52px;height:52px;border-radius:50%;object-fit:cover;flex-shrink:0}
-.fc-badge-img.faded{filter:grayscale(1);opacity:.55}
-.fc-info{flex:1;min-width:0}
-.fc-name{font-size:15.5px;font-weight:900;color:var(--txt)}
-.fc-meta{font-size:12.5px;font-weight:700;margin-top:2px}
-.fc-meta.ok{color:var(--green)}
-.fc-meta.warn{color:var(--amber)}
-.fc-meta.muted{color:var(--sub)}
-.fc-msg{font-size:12.5px;color:var(--sub);line-height:1.5;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+/* hero — profile-style header like IG / TikTok Studio */
+.hero{margin:14px 16px 0;border-radius:24px;overflow:hidden;background:var(--card);border:1.5px solid var(--border);position:relative}
+.hero-body{padding:22px 18px 18px;text-align:center}
+.ring{width:84px;height:84px;border-radius:50%;padding:3px;margin:0 auto;background:conic-gradient(from 210deg,#f59e0b,#ec4899,#8b5cf6,#3b82f6,#06b6d4,#f59e0b);display:flex}
+.hero.off .ring{background:var(--border)}
+.ring-in{flex:1;border-radius:50%;background:var(--card);padding:3px;display:flex}
+.ring-in img,.ring-in .ph{flex:1;border-radius:50%;width:100%;height:100%;object-fit:cover;background:var(--g);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:26px}
+.hero-name{margin-top:10px;font-size:17px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+.hero-name img{height:17px;width:auto}
+.hero.off .hero-name img{filter:grayscale(1);opacity:.55}
+.hero-sub{font-size:12px;color:var(--sub);margin-top:3px}
+.pill{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:6px 12px;border-radius:99px;font-size:12px;font-weight:800}
+.pill i{width:7px;height:7px;border-radius:50%;background:currentColor;display:block}
+.pill.ok{background:var(--c-ok-bg,#ecfdf5);color:var(--c-ok-txt,#059669)}
+.pill.ok i{animation:pulse 1.8s infinite}
+.pill.warn{background:var(--c-warn-bg,#fffbeb);color:var(--c-warn-txt,#b45309)}
+.pill.red{background:var(--c-red-bg,#fef2f2);color:var(--c-red-txt,#dc2626)}
+.pill.muted{background:var(--c-surface,#f1f5f9);color:var(--sub)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(16,185,129,.5)}70%{box-shadow:0 0 0 7px rgba(16,185,129,0)}100%{box-shadow:0 0 0 0 rgba(16,185,129,0)}}
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
+.stats3>div+div{border-left:1px solid var(--border)}
+.s3-n{font-size:19px;font-weight:900;letter-spacing:-.3px}
+.s3-l{font-size:11.5px;color:var(--sub);font-weight:600;margin-top:1px}
 
-.section{padding:22px 20px 0}
-.section-title{font-size:14.5px;font-weight:900;color:var(--txt);margin-bottom:4px}
-.section-sub{font-size:12.5px;color:var(--sub);margin-bottom:14px;line-height:1.5}
+/* weekly goal */
+.card{margin:14px 16px 0;background:var(--card);border:1.5px solid var(--border);border-radius:var(--radius);padding:16px}
+.goal-top{display:flex;align-items:center;gap:16px}
+.goal-ring{position:relative;width:104px;height:104px;flex-shrink:0}
+.goal-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.goal-ring .trk{stroke:var(--border);fill:none}
+.goal-ring .bar{fill:none;stroke-linecap:round;transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)}
+.goal-ring .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.goal-ring .mid b{font-size:24px;font-weight:900;letter-spacing:-.5px;line-height:1}
+.goal-ring .mid span{font-size:10.5px;color:var(--sub);font-weight:700;margin-top:3px;text-transform:uppercase;letter-spacing:.5px}
+.goal-info{flex:1;min-width:0}
+.goal-h{font-size:15px;font-weight:900}
+.goal-d{font-size:12.5px;color:var(--sub);line-height:1.5;margin-top:4px}
+.chip{display:inline-flex;align-items:center;gap:5px;margin-top:9px;padding:5px 10px;border-radius:99px;font-size:11.5px;font-weight:800;background:var(--c-tonal,#eef2ff);color:var(--p)}
+.chip svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.reqs{margin-top:16px;display:flex;flex-direction:column;gap:14px;padding-top:16px;border-top:1px solid var(--border)}
+.rq{display:flex;align-items:center;gap:12px}
+.rq-ic{width:38px;height:38px;border-radius:12px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.rq-ic svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rq-mid{flex:1;min-width:0}
+.rq-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.rq-l{font-size:13px;font-weight:700}
+.rq-n{font-size:13px;font-weight:900;color:var(--sub);white-space:nowrap}
+.rq-n.met{color:var(--green)}
+.rq-bar{height:8px;border-radius:99px;background:var(--border);overflow:hidden}
+.rq-fill{height:100%;border-radius:99px;width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.rq-hint{font-size:11.5px;color:var(--mute);margin-top:5px;font-weight:600}
+.rq-hint.met{color:var(--green)}
 
-.req-list{display:flex;flex-direction:column;gap:12px}
-.req-card{background:var(--card);border:1.5px solid var(--border);border-radius:var(--radius);padding:14px 16px}
-.req-top{display:flex;align-items:center;gap:12px}
-.req-icon{width:38px;height:38px;border-radius:11px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
-.req-icon svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.req-label-col{flex:1;min-width:0}
-.req-label{font-size:13px;font-weight:700;color:var(--txt);margin-bottom:6px}
-.req-nums{font-size:13px;font-weight:800;color:var(--sub);flex-shrink:0}
-.req-nums.met{color:var(--green)}
-.req-bar{height:7px;border-radius:99px;background:var(--border);overflow:hidden}
-.req-bar-fill{height:100%;border-radius:99px;background:var(--fg);transition:width .4s ease}
-.req-bar-fill.met{background:var(--green)}
+/* section heads + segmented control (TikTok Studio style) */
+.sec-h{display:flex;align-items:center;justify-content:space-between;margin:24px 20px 0}
+.sec-t{font-size:15px;font-weight:900}
+.seg{display:inline-flex;background:var(--c-surface,#eef1f6);border-radius:99px;padding:3px}
+.seg button{border:0;background:transparent;font:inherit;font-size:12px;font-weight:800;color:var(--sub);padding:6px 13px;border-radius:99px;cursor:pointer}
+.seg button.on{background:var(--card);color:var(--txt);box-shadow:0 1px 4px rgba(0,0,0,.12)}
 
-.tips-list{display:flex;flex-direction:column;gap:10px}
-.tip{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1.5px solid var(--border);border-radius:var(--radius);padding:14px}
-.tip-icon{width:34px;height:34px;border-radius:10px;background:var(--c-tonal,#eef2ff);flex-shrink:0;display:flex;align-items:center;justify-content:center}
-.tip-icon svg{width:17px;height:17px;fill:none;stroke:var(--p);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.tip-txt{font-size:13px;color:var(--txt);line-height:1.5;padding-top:2px}
-.tip-txt b{display:block;font-size:13.5px;margin-bottom:2px}
+/* KPI grid */
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 16px 0}
+.kpi{background:var(--card);border:1.5px solid var(--border);border-radius:16px;padding:14px;position:relative;overflow:hidden}
+.kpi-top{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--sub)}
+.kpi-ic{width:24px;height:24px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.kpi-ic svg{width:13px;height:13px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.kpi-n{font-size:26px;font-weight:900;letter-spacing:-.8px;margin-top:8px;line-height:1.05}
+.kpi-s{font-size:11.5px;color:var(--mute);font-weight:600;margin-top:4px}
+.kpi.wide{grid-column:span 2}
+.kpi-glow{position:absolute;right:-18px;top:-18px;width:70px;height:70px;border-radius:50%;opacity:.12}
 
+/* engagement mix */
+.mix-bar{display:flex;height:12px;border-radius:99px;overflow:hidden;gap:2px;margin-top:12px;background:var(--border)}
+.mix-bar span{display:block;height:100%;min-width:0;transition:width .9s ease}
+.mix-leg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.mix-leg div{font-size:11.5px;color:var(--sub);font-weight:700}
+.mix-leg b{display:block;font-size:16px;color:var(--txt);font-weight:900;margin-top:2px}
+.mix-leg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+
+/* top post */
+.top{display:block;text-decoration:none;color:inherit}
+.top-tag{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;color:#fff;background:linear-gradient(90deg,#f97316,#ec4899);padding:4px 9px;border-radius:99px}
+.top-txt{font-size:14.5px;font-weight:700;line-height:1.45;margin-top:10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.top-stats{display:flex;gap:16px;margin-top:12px;font-size:12.5px;font-weight:800;color:var(--sub);flex-wrap:wrap}
+.top-stats span{display:inline-flex;align-items:center;gap:5px}
+.top-stats svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* tips carousel */
+.tips{display:flex;gap:10px;overflow-x:auto;padding:12px 16px 4px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.tips::-webkit-scrollbar{display:none}
+.tip{flex:0 0 78%;max-width:300px;scroll-snap-align:start;background:var(--card);border:1.5px solid var(--border);border-radius:var(--radius);padding:14px}
+.tip-icon{width:36px;height:36px;border-radius:11px;background:var(--c-tonal,#eef2ff);display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+.tip-icon svg{width:18px;height:18px;fill:none;stroke:var(--p);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tip b{display:block;font-size:13.5px;margin-bottom:4px}
+.tip p{font-size:12.5px;color:var(--sub);line-height:1.5}
+
+.note{margin:14px 20px 0;font-size:12px;color:var(--sub);line-height:1.55;text-align:center}
 .empty{margin:60px 20px;text-align:center;color:var(--sub);font-size:13.5px;line-height:1.6}
 .empty a{color:var(--p);font-weight:800;text-decoration:none}
-
-.skel{background:linear-gradient(90deg,var(--c-surface,#f0f0f0) 25%,var(--c-surface,#e0e0e0) 50%,var(--c-surface,#f0f0f0) 75%);
-  background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:8px}
+.skel{background:linear-gradient(90deg,var(--c-surface,#f0f0f0) 25%,var(--c-surface,#e0e0e0) 50%,var(--c-surface,#f0f0f0) 75%);background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:12px}
 @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 </style>
 <script src="/currency.js?v=5"></script>
@@ -80,16 +140,13 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
   <button class="btn-back" onclick="history.length>1?history.back():location.href='/profile'" aria-label="Back">
     <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
   </button>
-  <div class="hdr-title">Creator</div>
+  <div class="hdr-title">Creator Studio</div>
+  <a class="hdr-link" href="/content-insights">Content insights</a>
 </header>
 
-<div id="content">
-  <div class="fc-card">
-    <div class="fc-row">
-      <div class="skel" style="width:52px;height:52px;border-radius:50%"></div>
-      <div style="flex:1"><div class="skel" style="height:14px;width:60%"></div></div>
-    </div>
-  </div>
+<div class="wrap" id="content">
+  <div class="hero"><div class="hero-body"><div class="skel" style="width:84px;height:84px;border-radius:50%;margin:0 auto"></div><div class="skel" style="height:16px;width:50%;margin:14px auto 0"></div></div></div>
+  <div class="card"><div class="skel" style="height:104px"></div></div>
 </div>
 
 <script type="module">
@@ -107,158 +164,278 @@ const fbApp = initializeApp({
 });
 const auth = getAuth(fbApp);
 
-const TIPS = [
-  { icon: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>', title: 'Post on a rhythm', body: "Three pieces a week is easiest spread out — aim for every couple of days rather than saving it all for one day." },
-  { icon: '<svg viewBox="0 0 24 24"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg>', title: 'Engage to earn engagement', body: 'Liking and commenting on others\u2019 posts puts your name in front of people who follow back and engage on yours.' },
-  { icon: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>', title: 'Lead with a strong cover or hook', body: 'The first line or image is what earns the view — make it worth stopping for.' },
-  { icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>', title: "Don't wait for Sunday", body: "Check your progress mid-week so you're not scrambling to hit the target on the last day." }
-];
-
-const REQ_ICONS = {
-  content: { svg: '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>', bg: 'linear-gradient(135deg,#818cf8,#4f46e5)' },
-  views: { svg: '<svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>', bg: 'linear-gradient(135deg,#38bdf8,#0284c7)' },
-  engagement: { svg: '<svg viewBox="0 0 24 24" style="fill:#fff;stroke:none"><path d="M12 22c4.418 0 8-3.134 8-7 0-3-2-5-3-7-.5 2-2 3-2 3 .5-3-1-6-3-8-1 3 0 5-2 7-2 2-3 3-3 5 0 3.582 2.239 7 5 7z"/></svg>', bg: 'linear-gradient(135deg,#fb923c,#ea580c)' }
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ic = {
+  doc:   '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>',
+  eye:   '<svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
+  flame: '<svg viewBox="0 0 24 24" style="fill:#fff;stroke:none"><path d="M12 22c4.418 0 8-3.134 8-7 0-3-2-5-3-7-.5 2-2 3-2 3 .5-3-1-6-3-8-1 3 0 5-2 7-2 2-3 3-3 5 0 3.582 2.239 7 5 7z"/></svg>',
+  heart: '<svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 000-7.8z"/></svg>',
+  chat:  '<svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>',
+  repost:'<svg viewBox="0 0 24 24"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg>',
+  trend: '<svg viewBox="0 0 24 24"><path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></svg>',
+  bolt:  '<svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9z"/></svg>',
+  clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
+  book:  '<svg viewBox="0 0 24 24"><path d="M2 4h6a4 4 0 014 4v13a3 3 0 00-3-3H2z"/><path d="M22 4h-6a4 4 0 00-4 4v13a3 3 0 013-3h7z"/></svg>',
+  edit:  '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>'
+};
+const BG = {
+  violet:'linear-gradient(135deg,#a78bfa,#6d28d9)', sky:'linear-gradient(135deg,#38bdf8,#0284c7)',
+  orange:'linear-gradient(135deg,#fb923c,#ea580c)', pink:'linear-gradient(135deg,#f472b6,#db2777)',
+  blue:'linear-gradient(135deg,#60a5fa,#2563eb)', green:'linear-gradient(135deg,#34d399,#059669)',
+  cyan:'linear-gradient(135deg,#22d3ee,#0891b2)', indigo:'linear-gradient(135deg,#818cf8,#4f46e5)'
 };
 
-function daysLeft(weekEndsAt){
-  const ms = new Date(weekEndsAt).getTime() - Date.now();
-  return Math.max(0, Math.ceil(ms / (24*60*60*1000)));
+const TIPS = [
+  { icon: ic.clock, title: 'Post on a rhythm', body: "Three pieces a week is easiest spread out — aim for every couple of days instead of saving it all for one day." },
+  { icon: ic.repost, title: 'Engage to earn engagement', body: 'Liking and commenting on others\u2019 posts puts your name in front of people who follow back and engage on yours.' },
+  { icon: ic.eye, title: 'Lead with a strong hook', body: 'The first line or image is what earns the view — make it worth stopping for.' },
+  { icon: ic.bolt, title: "Don't wait for Sunday", body: "Check your progress mid-week so you're not scrambling to hit the target on the last day." }
+];
+
+function fmt(n){
+  n = Math.round(Number(n) || 0);
+  if (n >= 1e6) return (n/1e6).toFixed(n >= 1e7 ? 0 : 1).replace(/\.0$/,'') + 'M';
+  if (n >= 1e4) return (n/1e3).toFixed(n >= 1e5 ? 0 : 1).replace(/\.0$/,'') + 'K';
+  return n.toLocaleString('en-US');
+}
+function daysLeft(iso){ return Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 864e5)); }
+function fmtDate(iso){ return new Date(iso).toLocaleDateString('en-US', { weekday:'long', month:'short', day:'numeric', timeZone:'Africa/Lagos' }); }
+function fmtMonth(iso){ return new Date(iso).toLocaleDateString('en-US', { month:'short', year:'numeric', timeZone:'Africa/Lagos' }); }
+function pctOf(a, b){ return b ? Math.min(100, Math.round((a / b) * 100)) : 0; }
+function overallPct(p, t){
+  const r = [Math.min(1, p.content/t.content), Math.min(1, p.views/t.views), Math.min(1, p.engagement/t.engagement)];
+  return Math.round(r.reduce((a,b) => a+b, 0) / 3 * 100);
 }
 
-function fmtDate(iso){
-  return new Date(iso).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'Africa/Lagos' });
-}
-
-function completionPct(progress, target){
-  const ratios = [
-    Math.min(1, progress.content / target.content),
-    Math.min(1, progress.views / target.views),
-    Math.min(1, progress.engagement / target.engagement)
-  ];
-  return Math.round((ratios.reduce((a,b) => a+b, 0) / ratios.length) * 100);
-}
-
-function reqCard(kind, label, have, target, unit){
-  const met = have >= target;
-  const pct = Math.min(100, Math.round((have/target)*100));
-  const icon = REQ_ICONS[kind];
+/* ── pieces ── */
+function heroHtml(user, state, sub, stats){
+  const name = esc(user.displayName || 'Creator');
+  const av = user.photoURL ? `<img src="${esc(user.photoURL)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph',textContent:'${esc((user.displayName||'C')[0].toUpperCase())}'}))">`
+                           : `<div class="ph">${esc((user.displayName||'C')[0].toUpperCase())}</div>`;
+  const pillCls = { active:'ok', faded:'warn', lost:'red', pending:'muted' }[state.key];
   return `
-    <div class="req-card">
-      <div class="req-top">
-        <div class="req-icon" style="background:${icon.bg}">${icon.svg}</div>
-        <div class="req-label-col">
-          <div class="req-label">${label}</div>
-          <div class="req-bar"><div class="req-bar-fill${met?' met':''}" style="width:${pct}%"></div></div>
-        </div>
-        <div class="req-nums${met?' met':''}">${Math.min(have,target)}/${target}${unit?` ${unit}`:''}</div>
+  <div class="hero ${state.off ? 'off' : ''}">
+    
+    <div class="hero-body">
+      <div class="ring"><div class="ring-in">${av}</div></div>
+      <div class="hero-name">${name}<img src="/fcbadge-sm.png" alt="Creator"></div>
+      <div class="hero-sub">${sub}</div>
+      <span class="pill ${pillCls}"><i></i>${state.label}</span>
+      ${stats ? `<div class="stats3">
+        <div><div class="s3-n" data-count="${stats[0]}">0</div><div class="s3-l">Posts</div></div>
+        <div><div class="s3-n" data-count="${stats[1]}">0</div><div class="s3-l">Views</div></div>
+        <div><div class="s3-n" data-count="${stats[2]}">0</div><div class="s3-l">Engagement</div></div>
+      </div>` : ''}
+    </div>
+  </div>`;
+}
+
+function reqRow(kind, label, have, target, unit, ico, bg, color){
+  const met = have >= target, pct = pctOf(have, target), left = Math.max(0, target - have);
+  return `
+  <div class="rq">
+    <div class="rq-ic" style="background:${bg}">${ico}</div>
+    <div class="rq-mid">
+      <div class="rq-row"><span class="rq-l">${label}</span><span class="rq-n${met?' met':''}">${fmt(Math.min(have,target))}/${fmt(target)}${unit ? ' '+unit : ''}</span></div>
+      <div class="rq-bar"><div class="rq-fill" data-w="${pct}" style="background:${met ? 'var(--green)' : color}"></div></div>
+      <div class="rq-hint${met?' met':''}">${met ? 'Goal reached \u2713' : `${fmt(left)} to go`}</div>
+    </div>
+  </div>`;
+}
+
+function ringSvg(pct, color){
+  const r = 46, c = 2 * Math.PI * r;
+  return `<svg viewBox="0 0 110 110"><circle class="trk" cx="55" cy="55" r="${r}" stroke-width="10"/>
+    <circle class="bar" cx="55" cy="55" r="${r}" stroke-width="10" stroke="${color}" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${c.toFixed(2)}" data-off="${(c * (1 - pct/100)).toFixed(2)}"/></svg>`;
+}
+
+function goalCard(title, desc, pct, ringColor, chip, rows){
+  return `
+  <div class="card">
+    <div class="goal-top">
+      <div class="goal-ring">${ringSvg(pct, ringColor)}<div class="mid"><b data-count="${pct}" data-suffix="%">0%</b><span>done</span></div></div>
+      <div class="goal-info">
+        <div class="goal-h">${title}</div>
+        <div class="goal-d">${desc}</div>
+        ${chip ? `<span class="chip"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>${chip}</span>` : ''}
       </div>
-    </div>`;
+    </div>
+    <div class="reqs">${rows}</div>
+  </div>`;
+}
+
+function kpi(label, n, sub, ico, bg, glow, extra){
+  return `<div class="kpi ${extra||''}"><span class="kpi-glow" style="background:${glow}"></span>
+    <div class="kpi-top"><span class="kpi-ic" style="background:${bg}">${ico}</span>${label}</div>
+    <div class="kpi-n" ${typeof n === 'number' ? `data-count="${n}"` : ''}>${typeof n === 'number' ? '0' : n}</div>
+    ${sub ? `<div class="kpi-s">${sub}</div>` : ''}</div>`;
+}
+
+function weekKpis(p, t){
+  const eng = p.engagement, v = p.views;
+  const rate = v ? ((eng / v) * 100).toFixed(1) + '%' : '\u2014';
+  const avg = p.content ? fmt(v / p.content) : '\u2014';
+  return `
+    ${kpi('Posts this week', p.content, `Target ${t.content}`, ic.doc, BG.indigo, '#4f46e5')}
+    ${kpi('Views', p.views, `Target ${fmt(t.views)}`, ic.eye, BG.sky, '#0284c7')}
+    ${kpi('Engagement', p.engagement, `Target ${fmt(t.engagement)} pts`, ic.flame, BG.orange, '#ea580c')}
+    ${kpi('Engagement rate', rate, 'Engagement \u00f7 views', ic.trend, BG.green, '#059669')}
+    ${kpi('Avg. views per post', avg, 'This week', ic.bolt, BG.violet, '#6d28d9', 'wide')}`;
+}
+
+function lifeKpis(L){
+  const rate = L.views ? ((L.engagement / L.views) * 100).toFixed(1) + '%' : '\u2014';
+  const avg = L.content ? fmt(L.views / L.content) : '\u2014';
+  return `
+    ${kpi('Total views', L.views, 'All time', ic.eye, BG.sky, '#0284c7')}
+    ${kpi('Likes', L.likes, 'All time', ic.heart, BG.pink, '#db2777')}
+    ${kpi('Comments', L.comments, 'All time', ic.chat, BG.blue, '#2563eb')}
+    ${kpi('Reposts', L.reposts, 'All time', ic.repost, BG.green, '#059669')}
+    ${kpi('Posts', L.posts, 'Short posts', ic.edit, BG.indigo, '#4f46e5')}
+    ${kpi('Articles', L.articles, 'Long reads', ic.book, BG.cyan, '#0891b2')}
+    ${kpi('Engagement rate', rate, 'Engagement \u00f7 views', ic.trend, BG.orange, '#ea580c')}
+    ${kpi('Avg. views per post', avg, 'Across all content', ic.bolt, BG.violet, '#6d28d9')}`;
+}
+
+function mixCard(L){
+  const tot = L.likes + L.comments + L.reposts;
+  if (!tot) return '';
+  const p = n => Math.round(n / tot * 100);
+  const a = p(L.likes), b = p(L.comments), c = Math.max(0, 100 - a - b);
+  return `
+  <div class="sec-h"><div class="sec-t">Where your engagement comes from</div></div>
+  <div class="card">
+    <div class="mix-bar"><span style="width:${a}%;background:#ec4899"></span><span style="width:${b}%;background:#3b82f6"></span><span style="width:${c}%;background:#10b981"></span></div>
+    <div class="mix-leg">
+      <div><i style="background:#ec4899"></i>Likes<b>${a}%</b></div>
+      <div><i style="background:#3b82f6"></i>Comments<b>${b}%</b></div>
+      <div><i style="background:#10b981"></i>Reposts<b>${c}%</b></div>
+    </div>
+  </div>`;
+}
+
+function topCard(top){
+  if (!top || !top.views) return '';
+  const href = (top.kind === 'article' ? '/article-read?id=' : '/post-read?id=') + encodeURIComponent(top.id);
+  const mini = (svg, n) => `<span>${svg.replace('<svg ', '<svg ')}${fmt(n)}</span>`;
+  return `
+  <div class="sec-h"><div class="sec-t">Top performing</div></div>
+  <a class="card top" href="${href}">
+    <span class="top-tag">\ud83d\udd25 Most viewed \u00b7 ${top.kind === 'article' ? 'Article' : 'Post'}</span>
+    <div class="top-txt">${esc(top.title || (top.kind === 'article' ? 'Untitled article' : 'Untitled post'))}</div>
+    <div class="top-stats">${mini(ic.eye, top.views)}${mini(ic.heart, top.likes)}${mini(ic.chat, top.comments)}${mini(ic.repost, top.reposts)}</div>
+  </a>`;
 }
 
 function tipsHtml(){
   return `
-    <div class="section">
-      <div class="section-title">Tips to hit your target</div>
-      <div class="tips-list">
-        ${TIPS.map(t => `<div class="tip"><span class="tip-icon">${t.icon}</span><div class="tip-txt"><b>${t.title}</b>${t.body}</div></div>`).join('')}
-      </div>
-    </div>`;
+  <div class="sec-h"><div class="sec-t">Grow faster</div></div>
+  <div class="tips">${TIPS.map(t => `<div class="tip"><div class="tip-icon">${t.icon}</div><b>${t.title}</b><p>${t.body}</p></div>`).join('')}</div>`;
 }
 
-function render(data){
+/* ── animation ── */
+function animate(root){
+  root.querySelectorAll('[data-count]').forEach(el => {
+    const to = Number(el.getAttribute('data-count')) || 0, suf = el.getAttribute('data-suffix') || '';
+    if (!to) { el.textContent = fmt(0) + suf; return; }
+    const t0 = performance.now(), dur = 800;
+    (function step(t){
+      const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = fmt(to * e) + suf;
+      if (k < 1) requestAnimationFrame(step);
+    })(t0);
+  });
+  requestAnimationFrame(() => {
+    root.querySelectorAll('.rq-fill').forEach(el => el.style.width = el.getAttribute('data-w') + '%');
+    root.querySelectorAll('.goal-ring .bar').forEach(el => el.style.strokeDashoffset = el.getAttribute('data-off'));
+  });
+}
+
+/* ── render ── */
+function render(data, user){
   const el = document.getElementById('content');
 
-  if(!data.earned){
+  if (!data.earned){
     el.innerHTML = `<div class="empty">You haven't earned the Creator badge yet.<br><br>
-      Complete your profile setup to unlock it — plus a <span data-ngn="2000" data-voucher>${window.MSBCurrency ? window.MSBCurrency.fmt(2000, { voucher: true }) : '₦2,000'}</span> ebook voucher.<br><br>
-      <a href="/complete-profile">Finish your profile →</a></div>`;
+      Complete your profile setup to unlock it — plus a <span data-ngn="2000" data-voucher>${window.MSBCurrency ? window.MSBCurrency.fmt(2000, { voucher: true }) : '\u20a62,000'}</span> ebook voucher.<br><br>
+      <a href="/complete-profile">Finish your profile \u2192</a></div>`;
     return;
   }
 
-  // Launch grace period — real tracking hasn't started yet, nothing to
-  // show progress on. Just explain when it kicks in.
-  if(data.status === 'pending'){
+  const t = data.target;
+
+  // Launch grace period — nothing to track yet
+  if (data.status === 'pending'){
     const startDate = data.trackingStartsAt ? fmtDate(data.trackingStartsAt) : 'next week';
-    el.innerHTML = `
-      <div class="fc-card">
-        <div class="fc-row">
-          <img class="fc-badge-img" src="/fcbadge.jpg" alt="Creator badge">
-          <div class="fc-info">
-            <div class="fc-name">Creator</div>
-            <div class="fc-meta muted">Tracking starts ${startDate}</div>
-          </div>
-        </div>
-        <div class="fc-msg">Your badge is live and visible on your profile. Since this week is almost over, the days already gone won't count against you — your goal starts on ${startDate}. Here's what you'll need each week, so you know what's coming.</div>
-      </div>
-      <div class="section">
-        <div class="section-title">What you'll need each week</div>
-        <div class="req-list">
-          ${reqCard('content', 'Content posted', 0, data.target.content, '')}
-          ${reqCard('views', 'Views', 0, data.target.views, '')}
-          ${reqCard('engagement', 'Engagement (likes + comments + reposts)', 0, data.target.engagement, 'pts')}
-        </div>
-      </div>
-      ${tipsHtml()}
-    `;
+    const rows = reqRow('c','Content posted',0,t.content,'',ic.doc,BG.indigo,'#4f46e5')
+               + reqRow('v','Views',0,t.views,'',ic.eye,BG.sky,'#0284c7')
+               + reqRow('e','Engagement (likes + comments + reposts)',0,t.engagement,'pts',ic.flame,BG.orange,'#ea580c');
+    el.innerHTML = heroHtml(user, { key:'pending', label:`Tracking starts ${startDate}` }, 'Your badge is live on your profile', null)
+      + goalCard('What you\u2019ll need each week',
+          `Since this week is almost over, the days already gone won\u2019t count against you \u2014 your goal starts on ${startDate}.`,
+          0, '#4f46e5', '', rows)
+      + tipsHtml();
+    animate(el);
     return;
   }
 
-  const { status, target, progress, weekEndsAt } = data;
+  const { status, progress, weekEndsAt } = data;
+  const L = data.lifetime || null;
   const left = daysLeft(weekEndsAt);
-  const pct = completionPct(progress, target);
+  const pct = overallPct(progress, t);
+  const since = data.earnedAt ? `Creator since ${fmtMonth(data.earnedAt)}` : 'Creator';
+  const dl = `${left} day${left === 1 ? '' : 's'} left`;
 
-  let metaClass = '', metaText = '', msg = '', badgeClass = '';
-  if(status === 'active'){
-    metaClass = 'ok';
-    metaText = `${pct}% complete · ${left} day${left===1?'':'s'} left`;
-    msg = 'Hit this week\u2019s target to keep your badge in full color next week.';
-  } else if(status === 'faded'){
-    badgeClass = 'faded';
-    metaClass = 'warn';
-    metaText = `${pct}% complete · ${left} day${left===1?'':'s'} left to recover`;
-    msg = "You missed last week's target, so your badge faded and is hidden from other visitors. Hit this week's target and it's back to full color — miss it again and it's lost for good.";
+  const rows = reqRow('c','Content posted',progress.content,t.content,'',ic.doc,BG.indigo,'#4f46e5')
+             + reqRow('v','Views',progress.views,t.views,'',ic.eye,BG.sky,'#0284c7')
+             + reqRow('e','Engagement (likes + comments + reposts)',progress.engagement,t.engagement,'pts',ic.flame,BG.orange,'#ea580c');
+
+  let state, goal = '', note = '';
+  if (status === 'active'){
+    state = { key:'active', label:'Badge active' };
+    goal = goalCard(pct >= 100 ? 'Weekly goal complete \ud83c\udf89' : 'This week\u2019s goal',
+      pct >= 100 ? 'You\u2019ve hit all three targets \u2014 your badge stays in full color next week.' : 'Hit all three by the end of the week to keep your badge in full color next week.',
+      pct, pct >= 100 ? '#10b981' : '#4f46e5', dl, rows);
+  } else if (status === 'faded'){
+    state = { key:'faded', label:'Badge inactive \u00b7 recover it', off:true };
+    goal = goalCard('Win your badge back',
+      'You missed last week\u2019s target, so your badge faded and is hidden from visitors. Hit this week\u2019s target and it\u2019s back \u2014 miss it again and it\u2019s lost for good.',
+      pct, '#f59e0b', dl, rows);
   } else {
-    badgeClass = 'faded';
-    metaClass = 'muted';
-    metaText = 'Badge lost';
-    msg = 'You missed two weeks in a row, so the Creator badge was removed. It isn\u2019t re-earnable through this checklist again — reach out to us if you think this is a mistake.';
+    state = { key:'lost', label:'Badge lost', off:true };
+    note = '<div class="card"><div class="goal-d" style="margin:0">You missed two weeks in a row, so the Creator badge was removed. It isn\u2019t re-earnable through this checklist again \u2014 reach out to us if you think this is a mistake.</div></div>';
   }
 
-  el.innerHTML = `
-    <div class="fc-card">
-      <div class="fc-row">
-        <img class="fc-badge-img ${badgeClass}" src="/fcbadge.jpg" alt="Creator badge">
-        <div class="fc-info">
-          <div class="fc-name">Creator</div>
-          <div class="fc-meta ${metaClass}">${metaText}</div>
-        </div>
-      </div>
-      <div class="fc-msg">${msg}</div>
-    </div>
-    ${status !== 'lost' ? `
-    <div class="section">
-      <div class="section-title">This week's target</div>
-      <div class="section-sub">All three need to be met by the end of the week to keep your badge active.</div>
-      <div class="req-list">
-        ${reqCard('content', 'Content posted', progress.content, target.content, '')}
-        ${reqCard('views', 'Views', progress.views, target.views, '')}
-        ${reqCard('engagement', 'Engagement (likes + comments + reposts)', progress.engagement, target.engagement, 'pts')}
-      </div>
-    </div>` : ''}
-    ${tipsHtml()}
-  `;
+  const hero = heroHtml(user, state, since, L ? [L.content, L.views, L.engagement] : null);
+  const overview = L ? `
+    <div class="sec-h"><div class="sec-t">Overview</div>
+      <div class="seg" id="seg"><button class="on" data-v="week">This week</button><button data-v="all">All time</button></div></div>
+    <div class="kpis" id="kpis">${weekKpis(progress, t)}</div>` : '';
+
+  el.innerHTML = hero + goal + note + overview + (L ? mixCard(L) + topCard(data.top) : '') + (status !== 'lost' ? tipsHtml() : '')
+    + `<div class="note">Stats refresh every time you open this screen. The week runs Monday to Sunday.</div>`;
+  animate(el);
+
+  const seg = document.getElementById('seg');
+  if (seg) seg.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    const k = document.getElementById('kpis');
+    k.innerHTML = b.dataset.v === 'all' ? lifeKpis(L) : weekKpis(progress, t);
+    animate(k);
+  });
 }
 
 onAuthStateChanged(auth, async (user) => {
-  if(!user){ location.href = '/login'; return; }
+  if (!user){ location.href = '/login'; return; }
   try{
     const idToken = await user.getIdToken();
     const resp = await fetch('/api/founding-creator/status', { headers: { Authorization: `Bearer ${idToken}` } });
     const data = await resp.json();
-    if(!resp.ok) throw new Error(data.error || 'Failed to load');
-    render(data);
+    if (!resp.ok) throw new Error(data.error || 'Failed to load');
+    render(data, user);
   }catch(e){
-    console.error('founding-creator status error:', e);
+    console.error('creator status error:', e);
     document.getElementById('content').innerHTML = `<div class="empty">Couldn't load your badge status — check your connection and try again.</div>`;
   }
 });
