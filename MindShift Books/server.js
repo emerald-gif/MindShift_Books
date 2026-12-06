@@ -1890,16 +1890,16 @@ const NUDGE_COPY = {
     // Only this subject: it's the one that landed in Gmail's Inbox; the versions
     // with the ₦ amount, the 🎁 emoji or "free" in the subject went to Promotions.
     subjects: () => [
-      `You haven't claimed your Founding Creator badge`
+      `You haven't claimed your Creator badge`
     ],
     headlines: (first, amt) => [
       `You're leaving ${amt} on the table.`,
-      `Your Founding Creator badge is still unclaimed.`,
+      `Your Creator badge is still unclaimed.`,
       `${amt} free — you just haven't unlocked it yet.`
     ],
     previews: (amt) => [
       `Your profile isn't complete yet — here's what you're missing 👇`,
-      `${amt} + your Founding Creator badge are waiting`,
+      `${amt} + your Creator badge are waiting`,
       `Finish your profile to unlock both 🎁`
     ]
   },
@@ -2050,8 +2050,8 @@ async function runFoundingCreatorWeeklyCycle() {
   for (const doc of snap.docs) {
     const u = doc.data();
     const fc = u.creatorBadge;
-    if (!fc || (fc.status !== 'active' && fc.status !== 'faded')) {
-      // Nothing left to evaluate (lost / malformed) — stop scheduling it.
+    if (!fc || (fc.status !== 'active' && fc.status !== 'faded' && fc.status !== 'lost')) {
+      // Nothing left to evaluate (malformed) — stop scheduling it.
       await doc.ref.update({ 'creatorBadge.nextEvalAt': admin.firestore.FieldValue.delete() }).catch(() => null);
       continue;
     }
@@ -2104,9 +2104,13 @@ async function runFoundingCreatorWeeklyCycle() {
         // First miss → one grace week, faded and hidden from other users.
         newStatus = met ? 'active' : 'faded';
         missedAt = met ? null : thisWeekKey;
+      } else if (fc.status === 'lost') {
+        // Lost badges can be won back: hit a full week's target and it returns on its own.
+        newStatus = met ? 'active' : 'lost';
+        missedAt = met ? null : fc.missedAt;
       } else {
         // Already faded — meeting the target this week restores it;
-        // missing it a second week running loses it for good.
+        // missing it a second week running loses it (it can still be won back the same way).
         newStatus = met ? 'active' : 'lost';
         missedAt = met ? null : fc.missedAt;
       }
@@ -2119,18 +2123,15 @@ async function runFoundingCreatorWeeklyCycle() {
       // Emails ride along in the same write as the status change (queued, not
       // sent here — see the Founding Creator emails block further down; they go out
       // in the creator's own daytime).
-      if (fc.status === 'faded' && newStatus === 'active') update['creatorBadge.emailQueue'] = fcQueuedEmail('welcomeBack');
-      else if (newStatus === 'lost') update['creatorBadge.emailQueue'] = fcQueuedEmail('removed');
+      if (fc.status === 'lost' && newStatus === 'active') { update['creatorBadge.emailQueue'] = fcQueuedEmail('regained'); update['creatorBadge.winBackNudged'] = false; }
+      else if (fc.status === 'faded' && newStatus === 'active') update['creatorBadge.emailQueue'] = fcQueuedEmail('welcomeBack');
+      else if (fc.status !== 'lost' && newStatus === 'lost') update['creatorBadge.emailQueue'] = fcQueuedEmail('removed');
       else if (fc.status === 'active' && newStatus === 'faded') update['creatorBadge.emailQueue'] = fcQueuedEmail('faded');
       else if (fc.status === 'active' && newStatus === 'active') update['creatorBadge.emailQueue'] = fcQueuedEmail('newWeek');
-      // A lost badge stops being tracked and scheduled.
-      if (newStatus !== 'lost') {
-        update['creatorBadge.snapshot'] = totals;
-        update['creatorBadge.weekStart'] = weekStartTs;
-        update['creatorBadge.nextEvalAt'] = nextEvalTs;
-      } else {
-        update['creatorBadge.nextEvalAt'] = admin.firestore.FieldValue.delete();
-      }
+      // A lost badge keeps being tracked: a fresh weekly snapshot, judged again next Monday.
+      update['creatorBadge.snapshot'] = totals;
+      update['creatorBadge.weekStart'] = weekStartTs;
+      update['creatorBadge.nextEvalAt'] = nextEvalTs;
       await doc.ref.update(update);
       if (newStatus === 'active') active++; else if (newStatus === 'faded') faded++; else lost++;
     } catch (err) {
@@ -2152,7 +2153,7 @@ async function adoptFoundingCreatorSchedules() {
   const st = await stateRef.get();
   if (st.exists && st.data().lastSweepKey && st.data().lastSweepKey >= sweepKey) { fcAdoptSweepKey = sweepKey; return; }
   const nowMs = Date.now();
-  const snap = await db.collection('users').where('creatorBadge.status', 'in', ['active', 'faded']).get();
+  const snap = await db.collection('users').where('creatorBadge.status', 'in', ['active', 'faded', 'lost']).get();
   let adopted = 0;
   for (const doc of snap.docs) {
     const u = doc.data(), fc = u.creatorBadge;
@@ -2167,7 +2168,17 @@ async function adoptFoundingCreatorSchedules() {
       // Monday has already arrived and they're due now.
       ts = (fc.lastCheckedWeek && fc.lastCheckedWeek >= localWeekKey(tz, nowMs)) ? nextLocalMondayMs(tz, nowMs) : localMondayStartMs(tz, nowMs);
     }
-    try { await doc.ref.update({ 'creatorBadge.nextEvalAt': admin.firestore.Timestamp.fromMillis(ts) }); adopted++; }
+    try {
+      const upd = { 'creatorBadge.nextEvalAt': admin.firestore.Timestamp.fromMillis(ts) };
+      if (fc.status === 'lost') {
+        // Lost before win-back existed: start counting from now, judged on their next Monday.
+        upd['creatorBadge.snapshot'] = await currentContentTotals(doc.id);
+        upd['creatorBadge.weekStart'] = admin.firestore.Timestamp.fromMillis(localMondayStartMs(tz, nowMs));
+        upd['creatorBadge.lastCheckedWeek'] = localWeekKey(tz, nowMs);
+        upd['creatorBadge.nextEvalAt'] = admin.firestore.Timestamp.fromMillis(nextLocalMondayMs(tz, nowMs));
+      }
+      await doc.ref.update(upd); adopted++;
+    }
     catch (err) { console.error('[founding-creator] adopt schedule failed for', doc.id, err); }
   }
   await stateRef.set({ lastSweepKey: sweepKey, lastSweepAt: admin.firestore.Timestamp.now(), adopted }, { merge: true });
@@ -3174,10 +3185,12 @@ app.get('/api/founding-creator/status', requireUser, async (req, res) => {
 //   faded        — missed last week's target, badge just went inactive: what
 //                  happened, and the week they have to get it back.
 //   welcomeBack  — was inactive, hit the target: badge is active again.
-//   removed      — was inactive, missed again: badge is gone for good.
+//   removed      — was inactive, missed again: badge removed (it can be won back).
+//   regained     — badge was removed, hit a full week's target: restored automatically.
 // Fridays — only for users still short of this week's target:
 //   atRisk       — badge is active: hit it before the badge goes inactive.
-//   finalWarning — badge is already inactive: miss it and it's removed for good.
+//   finalWarning — badge is already inactive: miss it and it's removed.
+//   winBack      — badge was removed: one reminder, hit this week's target to get it back.
 //
 // Nothing in here sends inline. Anything that should email is first written to
 // users/{uid}.creatorBadge.emailQueue = { stage, queuedAt, attempts } — by
@@ -3189,7 +3202,7 @@ app.get('/api/founding-creator/status', requireUser, async (req, res) => {
 // send the same email twice. The Friday nudges are queued for everyone and the
 // flush works out who's actually behind, using fresh numbers, so nobody who
 // caught up in the meantime gets nagged.
-const FC_EMAIL_STAGES = ['live', 'newWeek', 'atRisk', 'faded', 'finalWarning', 'removed', 'welcomeBack'];
+const FC_EMAIL_STAGES = ['live', 'newWeek', 'atRisk', 'faded', 'finalWarning', 'removed', 'welcomeBack', 'winBack', 'regained'];
 const FC_EMAIL_START_HOUR = 10;   // Lagos-shifted clock, same convention as the digest
 const FC_EMAIL_END_HOUR = 21;
 const FC_NUDGE_MIN_WEEKDAY = 5;   // Friday (Sun=0). Saturday still catches up if Friday was missed; Sunday never nudges.
@@ -3265,13 +3278,15 @@ function fcRowsHtml(progress) {
 }
 
 const FC_EMAIL_COPY = {
-  live:         { accent: '#2563eb', faded: false, subject: (n) => `🏅 ${n}, your Founding Creator badge is live`,          preview: () => 'Tracking starts today — here’s what you need each week.' },
+  live:         { accent: '#2563eb', faded: false, subject: (n) => `🏅 ${n}, your Creator badge is live`,                      preview: () => 'Tracking starts today — here’s what you need each week.' },
   newWeek:      { accent: '#4f46e5', faded: false, subject: (n) => `📅 New week, ${n} — here’s your badge target`,     preview: () => 'A new tracked week starts today. Hit all three targets by Sunday to keep your badge active.' },
-  atRisk:       { accent: '#f59e0b', faded: false, subject: () => '⏳ Your Founding Creator badge is at risk this week',     preview: (d) => `${d} day${d === 1 ? '' : 's'} left to hit this week’s target and keep your badge active.` },
-  faded:        { accent: '#ef4444', faded: true,  subject: () => 'Your Founding Creator badge is now inactive',           preview: (d) => `You still have ${d} day${d === 1 ? '' : 's'} to get it back — here’s what to hit.` },
-  finalWarning: { accent: '#ef4444', faded: true,  subject: () => '⚠️ Last chance to save your Founding Creator badge',      preview: (d) => `${d} day${d === 1 ? '' : 's'} left — miss this week and the badge is removed for good.` },
-  removed:      { accent: '#64748b', faded: true,  subject: () => 'Your Founding Creator badge has been removed',            preview: () => 'Here’s what happened, and what you can do next.' },
-  welcomeBack:  { accent: '#10b981', faded: false, subject: (n) => `🎉 Welcome back, ${n} — your badge is active again`,     preview: () => 'You hit the target. Your badge is visible to everyone again.' }
+  atRisk:       { accent: '#f59e0b', faded: false, subject: () => '⏳ Your Creator badge is at risk this week',                preview: (d) => `${d} day${d === 1 ? '' : 's'} left to hit this week’s target and keep your badge active.` },
+  faded:        { accent: '#ef4444', faded: true,  subject: () => 'Your Creator badge is now inactive',                      preview: (d) => `You still have ${d} day${d === 1 ? '' : 's'} to get it back — here’s what to hit.` },
+  finalWarning: { accent: '#ef4444', faded: true,  subject: () => '⚠️ Last chance to save your Creator badge',                 preview: (d) => `${d} day${d === 1 ? '' : 's'} left — miss this week and the badge is removed.` },
+  removed:      { accent: '#64748b', faded: true,  subject: () => 'Your Creator badge was removed — you can win it back',   preview: () => 'Hit one full week’s target and it comes back automatically.' },
+  welcomeBack:  { accent: '#10b981', faded: false, subject: (n) => `🎉 Welcome back, ${n} — your badge is active again`,     preview: () => 'You hit the target. Your badge is visible to everyone again.' },
+  winBack:      { accent: '#7c3aed', faded: true,  subject: (n) => `${n}, your Creator badge is waiting for you`,             preview: (d) => `${d} day${d === 1 ? '' : 's'} left this week — hit the target and it comes back automatically.` },
+  regained:     { accent: '#10b981', faded: false, subject: (n) => `🏅 You’re back, ${n} — your Creator badge is restored`,   preview: () => 'You hit the target and won your badge back.' }
 };
 
 async function sendFoundingCreatorEmail(user, stage, { progress } = {}) {
@@ -3286,7 +3301,7 @@ async function sendFoundingCreatorEmail(user, stage, { progress } = {}) {
   const daysLeft = Math.max(1, Math.ceil((weekEndMs - nowMs) / FC_DAY_MS));
   const weekEndsLabel = new Date(weekEndMs - 12 * 60 * 60 * 1000).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: fcTz });  // the Sunday before
   const T = FOUNDING_CREATOR_TARGET;
-  const showBars = (stage === 'atRisk' || stage === 'finalWarning') && !!progress;
+  const showBars = (stage === 'atRisk' || stage === 'finalWarning' || stage === 'winBack') && !!progress;
 
   try {
     const res = await fetch('https://api.brevo.com/v3/smtp/email', {
@@ -3307,17 +3322,22 @@ async function sendFoundingCreatorEmail(user, stage, { progress } = {}) {
           isFinalWarning: stage === 'finalWarning',
           isRemoved: stage === 'removed',
           isWelcomeBack: stage === 'welcomeBack',
+          isWinBack: stage === 'winBack',
+          isRegained: stage === 'regained',
+          progress_pct: progress ? Math.round(([progress.content / T.content, progress.views / T.views, progress.engagement / T.engagement].map(x => Math.min(1, x)).reduce((a, b) => a + b, 0) / 3) * 100) : 0,
           accent_color: copy.accent,
           badge_image_url: `${PUBLIC_SITE_URL}/${copy.faded ? 'fcbadge-email-faded.jpg' : 'fcbadge-email.jpg'}`,
-          progress_html: stage === 'removed' ? '' : fcRowsHtml(showBars ? progress : null),
+          progress_html: stage === 'removed' || stage === 'regained' ? '' : fcRowsHtml(showBars ? progress : null),
           target_content: T.content,
           target_views: T.views,
           target_engagement: T.engagement,
           days_left: daysLeft,
           days_left_label: `${daysLeft} day${daysLeft === 1 ? '' : 's'}`,
           week_ends_label: weekEndsLabel,
-          status_url: `${PUBLIC_SITE_URL}/founding-creator`,
+          status_url: `${PUBLIC_SITE_URL}/creator`,
           create_url: `${PUBLIC_SITE_URL}/create-post`,
+          insights_url: `${PUBLIC_SITE_URL}/insights`,
+          year: String(new Date().getFullYear()),
           support_url: `${PUBLIC_SITE_URL}/support`
         }
       })
@@ -3411,14 +3431,15 @@ async function queueFoundingCreatorNudges(now) {
   const stateDoc = await stateRef.get();
   if (stateDoc.exists && stateDoc.data().lastRunWeek === thisWeekKey) return 0;
 
-  const snap = await db.collection('users').where('creatorBadge.status', 'in', ['active', 'faded']).get();
+  const snap = await db.collection('users').where('creatorBadge.status', 'in', ['active', 'faded', 'lost']).get();
   let queued = 0;
   for (const doc of snap.docs) {
     const fc = doc.data().creatorBadge;
     if (!fc || fc.pendingStart || fc.lastNudgeWeek === thisWeekKey) continue;
+    if (fc.status === 'lost' && fc.winBackNudged) continue;   // lost badges get one win-back reminder, not one every week
     try {
       await doc.ref.update({
-        'creatorBadge.emailQueue': fcQueuedEmail(fc.status === 'faded' ? 'finalWarning' : 'atRisk'),
+        'creatorBadge.emailQueue': fcQueuedEmail(fc.status === 'lost' ? 'winBack' : fc.status === 'faded' ? 'finalWarning' : 'atRisk'),
         'creatorBadge.lastNudgeWeek': thisWeekKey
       });
       queued++;
@@ -3460,19 +3481,19 @@ async function flushFoundingCreatorEmails() {
       let progress = null;
       if (!user.email) { skipped++; continue; }
 
-      if (stage === 'atRisk' || stage === 'finalWarning') {
+      if (stage === 'atRisk' || stage === 'finalWarning' || stage === 'winBack') {
         // State may have moved since it was queued — never warn about a badge
-        // that's gone / not tracking yet, never nag someone who's caught up.
-        if (fc.status === 'lost' || fc.pendingStart) { skipped++; continue; }
+        // that's not tracking yet, never nag someone who's caught up.
+        if (fc.pendingStart) { skipped++; continue; }
         progress = foundingCreatorProgress(fc, await currentContentTotals(doc.id));
         if (progress.met) { skipped++; continue; }
-        stage = fc.status === 'faded' ? 'finalWarning' : 'atRisk';
+        stage = fc.status === 'lost' ? 'winBack' : fc.status === 'faded' ? 'finalWarning' : 'atRisk';
       }
 
       const result = await sendFoundingCreatorEmail(user, stage, { progress });
       if (result.ok) {
         sent++;
-        await ref.update({ 'creatorBadge.lastEmail': { stage, at: admin.firestore.Timestamp.now() } }).catch(() => null);
+        await ref.update({ 'creatorBadge.lastEmail': { stage, at: admin.firestore.Timestamp.now() }, ...(stage === 'winBack' ? { 'creatorBadge.winBackNudged': true } : {}) }).catch(() => null);
       } else {
         failed++;
         const attempts = (queue.attempts || 0) + 1;
