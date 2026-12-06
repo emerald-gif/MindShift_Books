@@ -15,7 +15,7 @@
   var NAME_SEL = '[data-author-name],.acard-author-name,.xcard-author-name,.author-name,.c-name';
 
   var st = document.createElement('style');
-  st.textContent = '.msb-cb{display:inline-block;height:1.4em;width:auto;min-height:17px;max-height:22px;border-radius:0;object-fit:contain;vertical-align:-0.3em;margin-left:3px;flex:none;-webkit-user-select:none;user-select:none;pointer-events:none}';
+  st.textContent = '.msb-cb{display:inline-block;height:1.25em;width:auto;min-height:15px;max-height:17px;border-radius:0;object-fit:contain;vertical-align:-0.22em;margin-left:3px;flex:none;-webkit-user-select:none;user-select:none;pointer-events:none}';
   (document.head || document.documentElement).appendChild(st);
 
   function readCache() {
