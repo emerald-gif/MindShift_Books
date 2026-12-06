@@ -161,6 +161,13 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--
 .note{margin:14px 20px 0;font-size:12px;color:var(--sub);line-height:1.55;text-align:center}
 .empty{margin:60px 20px;text-align:center;color:var(--sub);font-size:13.5px;line-height:1.6}
 .empty a{color:var(--p);font-weight:800;text-decoration:none}
+.unlock{margin:16px 16px 0;padding:18px 16px;border-radius:var(--radius,18px);background:var(--card,#fff);box-shadow:var(--shadow,0 2px 12px rgba(15,23,42,.06));text-align:center}
+.unlock-t{font-size:16px;font-weight:900;color:var(--txt,#0f172a)}
+.unlock-d{margin-top:6px;font-size:13.5px;line-height:1.55;color:var(--sub,#6b7280)}
+.unlock-steps{margin:14px 0 0;padding:0;list-style:none;text-align:left;display:grid;gap:8px}
+.unlock-steps li{display:flex;gap:10px;align-items:center;font-size:13.5px;font-weight:700;color:var(--txt,#0f172a)}
+.unlock-steps li i{flex:none;width:22px;height:22px;border-radius:50%;background:var(--c-tonal,#eef0ff);color:var(--p,#4f46e5);font-style:normal;font-size:12px;font-weight:900;display:grid;place-items:center}
+.unlock-cta{display:block;margin-top:16px;padding:13px;border-radius:14px;background:var(--p,#4f46e5);color:#fff!important;font-weight:800;font-size:14.5px;text-decoration:none}
 .skel{background:linear-gradient(90deg,var(--c-surface,#f0f0f0) 25%,var(--c-surface,#e0e0e0) 50%,var(--c-surface,#f0f0f0) 75%);background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:12px}
 @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 
@@ -452,7 +459,7 @@ function studioMore(ctx, status){
     const met = (p.content >= t.content) + (p.views >= t.views) + (p.engagement >= t.engagement);
     rows.push({ ico:'flame', title:'Weekly goal', body:'Hit all three targets to keep your badge in full color.', meta:`${met} of 3 criteria met`, href:'/create-post' });
   }
-  rows.push({ ico:'shield', title:'Creator badge', body:'See how your badge shows on your profile and posts.', meta: status === 'active' ? 'Active' : status === 'faded' ? 'Inactive \u00b7 recover it' : status === 'lost' ? 'Removed' : 'Tracking starts soon', href:'/profile' });
+  rows.push({ ico:'shield', title:'Creator badge', body:'See how your badge shows on your profile and posts.', meta: status === 'active' ? 'Active' : status === 'faded' ? 'Inactive \u00b7 recover it' : status === 'lost' ? 'Removed' : status === 'locked' ? 'Finish your profile to unlock' : 'Tracking starts soon', href:'/profile' });
   rows.push({ ico:'share', title:'Affiliate programme', body:'Earn when people buy through your link.', meta:'Ready to set up', href:'/affiliate' });
   return S.programmes('Ways to grow & earn', rows) + S.updates('Updates', '/whats-new', [
     { id:'u-messages', ico:'chat', title:'Chat with your readers', body:'Messages is live \u2014 reply to people who follow your work.', href:'/messages' },
@@ -491,9 +498,20 @@ function render(data, user){
   const el = document.getElementById('content');
 
   if (!data.earned){
-    el.innerHTML = `<div class="empty">You haven't earned the Creator badge yet.<br><br>
-      Complete your profile setup to unlock it — plus a <span data-ngn="2000" data-voucher>${window.MSBCurrency ? window.MSBCurrency.fmt(2000, { voucher: true }) : '\u20a62,000'}</span> ebook voucher.<br><br>
-      <a href="/complete-profile">Finish your profile \u2192</a></div>`;
+    const v = window.MSBCurrency ? window.MSBCurrency.fmt(2000, { voucher: true }) : '\u20a62,000';
+    el.innerHTML = heroHtml(user, { key:'pending', label:'Not unlocked yet' }, 'Unlock your Creator badge', null)
+      + `<div class="unlock">
+          <div class="unlock-t">Unlock your Creator badge</div>
+          <div class="unlock-d">Finish your profile setup and get a <span data-ngn="2000" data-voucher>${v}</span> ebook voucher.</div>
+          <ul class="unlock-steps">
+            <li><i>1</i>Add your photo and a short bio</li>
+            <li><i>2</i>Complete your profile setup</li>
+            <li><i>3</i>Get your badge and ebook voucher</li>
+          </ul>
+          <a class="unlock-cta" href="/complete-profile">Finish your profile \u2192</a>
+        </div>`
+      + studioTop() + studioMore(null, 'locked') + tipsHtml();
+    wireTips(el);
     return;
   }
 
