@@ -145,6 +145,10 @@
 
     programmes: function (title, items) {
       return '<div class="ms-h"><b>' + esc(title) + '</b></div><div class="ms-prog">' + items.map(function (r) {
+        if (r.soon) {   /* not available yet: plain row, no link, no chevron */
+          return '<div class="ms-pr" style="cursor:default">' + ico(r.ico) + '<div><b>' + esc(r.title) + '</b><p>' + esc(r.body) + '</p>' +
+            (r.meta ? '<small>' + esc(r.meta) + '</small>' : '') + '</div></div>';
+        }
         return '<a class="ms-pr" href="' + esc(r.href) + '">' + ico(r.ico) + '<div><b>' + esc(r.title) + '</b><p>' + esc(r.body) + '</p>' +
           (r.meta ? '<small>' + esc(r.meta) + '</small>' : '') + '</div>' + P.chev + '</a>';
       }).join('') + '</div>';
