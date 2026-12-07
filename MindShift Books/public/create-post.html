@@ -366,6 +366,7 @@ const fbApp = initializeApp({
 const auth = getAuth(fbApp);
 // Tell the server this page just changed, so the next visitor gets the new version immediately instead of
 // after the 60-second saved-copy window (see server/seo.js). Never blocks for long and never throws.
+window.__cpToken = async function(){ const u = auth.currentUser; return u ? u.getIdToken() : null; };   // used by the schedule sheet
 async function seoRefresh(kind, id){
   try{
     const u = auth.currentUser; if(!u || !id) return;
@@ -1266,10 +1267,7 @@ function markMentionIntroSeen(){
   const btn = document.getElementById('atBtn'); if(btn) btn.classList.remove('fresh');
 }
 window.dismissMentionIntro = markMentionIntroSeen;
-if(!_mentionIntroSeen()){
-  document.getElementById('mentionIntro').classList.add('show');
-  document.getElementById('atBtn').classList.add('fresh');
-}
+/* the "NEW: mention creators" card and the highlighted @ button are retired: the @ button is a normal button now */
 // Tapping the @ button (or the intro card) types an "@" at the cursor and opens the suggestions.
 window.insertAtSymbol = function(){
   const t = _ta();
@@ -1463,7 +1461,7 @@ window.submitPost = async function(){
 
   const btn = document.getElementById('postBtn');
   btn.disabled = true;
-  btn.textContent = editId ? 'Saving…' : 'Posting…';
+  btn.textContent = editId ? 'Saving…' : (window.__schedAt ? 'Scheduling…' : 'Posting…');
   let mentions = [];
   try{ mentions = await resolveMentions(text); }catch(e){ mentions = []; }
   try{ await settleLink(); }catch(e){}
@@ -1480,6 +1478,32 @@ window.submitPost = async function(){
   } : { type: 'text', videoUrl: '', thumbnailUrl: '', duration: 0, cloudinaryPublicId: '' };
 
   try{
+    if(window.__schedAt && !editId){
+      // Scheduled: the server keeps it and publishes it at the chosen time (see /api/posts/schedule)
+      const tok = await currentUser.getIdToken();
+      const r = await fetch('/api/posts/schedule', {
+        method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + tok },
+        body: JSON.stringify({
+          text, mentions, images: urls,
+          video: hasVideo ? { url: video.url, thumbnailUrl: video.thumbnailUrl, duration: video.duration, publicId: video.publicId } : null,
+          linkPreview,
+          poll: pollField ? { options: pollField.options, days: pollField.days } : null,
+          publishAt: window.__schedAt
+        })
+      });
+      const j = await r.json().catch(() => ({}));
+      if(!r.ok) throw Object.assign(new Error('schedule failed'), { schedMsg: j.error || '' });
+      clearTimeout(_autosaveTimer);
+      _draftReady = false;
+      try{ localStorage.removeItem(DRAFT_KEY); }catch(e){}
+      images.forEach(i => { if(i.baseUrl && i.baseUrl !== i.url) discardUpload(i.baseUrl); });
+      flushDiscards(true);
+      const ov = document.getElementById('successOverlay');
+      ov.querySelector('h3').textContent = 'Post scheduled! ⏰';
+      ov.querySelector('p').textContent = 'It will go live on ' + new Date(window.__schedAt).toLocaleString([], { weekday:'short', day:'numeric', month:'short', hour:'numeric', minute:'2-digit' }) + '.';
+      ov.classList.add('show');
+      return;
+    }
     if(editId){
       // Editing an existing post — update in place, keep id/author/dates and
       // any commentsOff/hideLikeCount settings untouched.
@@ -1530,9 +1554,9 @@ window.submitPost = async function(){
     document.getElementById('successOverlay').classList.add('show');
   }catch(e){
     console.error(e);
-    showToast((editId?'Update':'Post')+' failed — try again');
+    showToast((e && e.schedMsg) || ((editId?'Update':(window.__schedAt?'Schedule':'Post'))+' failed — try again'));
     btn.disabled = false;
-    btn.textContent = editId ? 'Save' : 'Post';
+    btn.textContent = editId ? 'Save' : (window.__schedAt ? 'Schedule' : 'Post');
   }
 };
 
@@ -1585,7 +1609,7 @@ window.showToast = function(msg){
 .cp-bar .ta-btn svg{width:22px;height:22px}
 .cp-bar .ta-btn:disabled{opacity:.3}
 .cp-bar .char-count{margin-left:6px;padding-left:10px;border-left:1px solid var(--border);min-height:26px}
-body.has-poll .cp-bar .media-tile{display:none!important}
+body.has-poll .cp-bar .media-tile:not(.mt-sched){display:none!important}
 </style>
 <script>
 /* keep the media bar above the on-screen keyboard (iPhone keeps fixed bars at the bottom of the full page) */
@@ -1623,6 +1647,237 @@ body.has-poll .cp-bar .media-tile{display:none!important}
   }
   new MutationObserver(paint).observe(cc, { childList: true, characterData: true, subtree: true });
   paint();
+})();
+</script>
+<style id="cp-schedule-css">
+#mentionIntro{display:none!important}
+#atBtn.fresh{animation:none!important;box-shadow:none!important}
+.cp-sched-chip{display:none;align-items:center;gap:8px;margin:10px 18px 0;padding:8px 8px 8px 12px;border-radius:99px;background:rgba(79,70,229,.10);color:var(--p);font-size:13px;font-weight:700;width:fit-content;max-width:calc(100% - 36px)}
+.cp-sched-chip.on{display:flex}
+.cp-sched-chip svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cp-sched-chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-sched-chip button{border:none;background:rgba(79,70,229,.15);color:var(--p);width:22px;height:22px;border-radius:50%;font-size:14px;line-height:1;cursor:pointer;flex:none}
+.cp-bar .mt-sched.on .mt-ico{background:rgba(79,70,229,.14)}
+.cps-back{position:fixed;inset:0;z-index:300;background:rgba(15,23,42,.5);opacity:0;pointer-events:none;transition:opacity .2s}
+.cps-back.show{opacity:1;pointer-events:auto}
+.cps-sheet{position:fixed;left:0;right:0;bottom:0;z-index:301;max-width:640px;margin:0 auto;max-height:88vh;overflow-y:auto;background:var(--card,#fff);color:var(--txt,#0f172a);border-radius:22px 22px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom,0px));transform:translateY(105%);transition:transform .25s cubic-bezier(.2,.8,.2,1);box-shadow:0 -12px 40px rgba(0,0,0,.18)}
+.cps-sheet.show{transform:none}
+.cps-grab{width:40px;height:4px;border-radius:4px;background:var(--border,#e2e8f0);margin:0 auto 12px}
+.cps-sheet h3{margin:0;font-size:18px;font-weight:800}
+.cps-sheet .cps-sub{margin:4px 0 14px;font-size:13px;color:var(--sub,#64748b);line-height:1.5}
+.cps-quick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.cps-quick button{border:1.5px solid var(--border,#e2e8f0);background:var(--card,#fff);color:var(--txt,#0f172a);font:inherit;font-size:13px;font-weight:700;padding:8px 13px;border-radius:99px;cursor:pointer}
+.cps-quick button.sel{border-color:var(--p,#4f46e5);background:rgba(79,70,229,.10);color:var(--p,#4f46e5)}
+.cps-label{display:block;font-size:12px;font-weight:700;color:var(--sub,#64748b);margin:4px 0 6px}
+.cps-sheet input[type=datetime-local]{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--border,#e2e8f0);background:var(--bg,#f8fafc);color:var(--txt,#0f172a)}
+.cps-sum{min-height:20px;margin:12px 0;font-size:14px;font-weight:700;color:var(--p,#4f46e5)}
+.cps-sum.err{color:#dc2626}
+.cps-actions{display:flex;gap:10px}
+.cps-actions button{flex:1;font:inherit;font-size:15px;font-weight:800;padding:13px;border-radius:14px;border:none;cursor:pointer}
+.cps-ok{background:linear-gradient(135deg,#4f46e5,#06b6d4);color:#fff}
+.cps-ok:disabled{opacity:.4}
+.cps-clear{background:var(--bg,#f1f5f9);color:var(--txt,#0f172a)}
+.cps-list{margin-top:18px;border-top:1px solid var(--border,#e2e8f0);padding-top:12px}
+.cps-list h4{margin:0 0 8px;font-size:13px;font-weight:800;color:var(--sub,#64748b);text-transform:uppercase;letter-spacing:.4px}
+.cps-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border,#e2e8f0)}
+.cps-row:last-child{border-bottom:none}
+.cps-row .cps-t{flex:1;min-width:0}
+.cps-row .cps-t b{display:block;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cps-row .cps-t small{font-size:12px;color:var(--sub,#64748b)}
+.cps-row .cps-t small.bad{color:#dc2626}
+.cps-row button{border:none;background:var(--bg,#f1f5f9);color:var(--txt,#0f172a);font:inherit;font-size:12.5px;font-weight:700;padding:7px 11px;border-radius:99px;cursor:pointer}
+.cps-row button.danger{color:#dc2626}
+.cps-empty{font-size:13px;color:var(--sub,#64748b);padding:4px 0}
+</style>
+<script id="cp-schedule">
+/* ── Schedule a post ── the time is kept in window.__schedAt (ms). submitPost() sends it to /api/posts/schedule. */
+(function(){
+  if(new URLSearchParams(location.search).get('edit')) return;   // editing an existing post: nothing to schedule
+  var MIN_MS = 3 * 60 * 1000, MAX_MS = 365 * 24 * 3600 * 1000;
+  var $ = function(id){ return document.getElementById(id); };
+  var fmt = function(t){ return new Date(t).toLocaleString([], { weekday:'short', day:'numeric', month:'short', hour:'numeric', minute:'2-digit' }); };
+  var pad = function(n){ return String(n).padStart(2,'0'); };
+  var toLocalInput = function(t){ var d = new Date(t); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes()); };
+  var pending = 0;   // time picked inside the sheet, not yet confirmed
+
+  /* calendar button in the tool bar */
+  var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><line x1="3" y1="9.5" x2="21" y2="9.5"/><line x1="8" y1="2.5" x2="8" y2="6.5"/><line x1="16" y1="2.5" x2="16" y2="6.5"/><circle cx="12" cy="15" r="1.6" fill="currentColor"/></svg>';
+  var bar = $('cpBar');
+  var btn = document.createElement('button');
+  btn.type = 'button'; btn.id = 'schedBtn'; btn.className = 'media-tile mt-sched'; btn.setAttribute('aria-label', 'Schedule post');
+  btn.innerHTML = '<span class="mt-ico">' + ICON + '</span>';
+  var row = bar && bar.querySelector('.ta-row');
+  if(bar) bar.insertBefore(btn, row || null);
+  btn.onclick = openSheet;
+
+  /* chip under the text */
+  var chip = document.createElement('div'); chip.className = 'cp-sched-chip'; chip.id = 'schedChip';
+  chip.innerHTML = ICON + '<span id="schedChipTxt"></span><button type="button" aria-label="Remove schedule">×</button>';
+  var anchor = $('mentionIntro'); if(anchor && anchor.parentNode) anchor.parentNode.insertBefore(chip, anchor);
+  chip.querySelector('button').onclick = function(){ setSched(0); };
+  chip.querySelector('span').onclick = openSheet;
+
+  /* sheet */
+  var back = document.createElement('div'); back.className = 'cps-back'; back.onclick = closeSheet;
+  var sheet = document.createElement('div'); sheet.className = 'cps-sheet'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', 'Schedule post');
+  sheet.innerHTML =
+    '<div class="cps-grab"></div><h3>Schedule post</h3>' +
+    '<p class="cps-sub">Pick when it goes live. Times use your phone\'s time zone.</p>' +
+    '<div class="cps-quick" id="cpsQuick"></div>' +
+    '<label class="cps-label" for="cpsInput">Or choose a date and time</label>' +
+    '<input type="datetime-local" id="cpsInput">' +
+    '<div class="cps-sum" id="cpsSum"></div>' +
+    '<div class="cps-actions"><button type="button" class="cps-clear" id="cpsClear">Post now instead</button><button type="button" class="cps-ok" id="cpsOk" disabled>Confirm</button></div>' +
+    '<div class="cps-list"><h4>Your scheduled posts</h4><div id="cpsList"><div class="cps-empty">Loading…</div></div></div>';
+  document.body.appendChild(back); document.body.appendChild(sheet);
+
+  function setPostLabel(){
+    var b = $('postBtn'); if(!b || /…$/.test(b.textContent)) return;
+    b.textContent = window.__schedAt ? 'Schedule' : 'Post';
+  }
+  function setSched(t){
+    window.__schedAt = t || 0;
+    chip.classList.toggle('on', !!t);
+    btn.classList.toggle('on', !!t);
+    $('schedChipTxt').textContent = t ? 'Scheduled for ' + fmt(t) : '';
+    setPostLabel();
+  }
+  function check(t){
+    var now = Date.now();
+    if(!t) return 'Pick a time.';
+    if(t < now + MIN_MS) return 'Pick a time at least a few minutes from now.';
+    if(t > now + MAX_MS) return 'You can schedule up to a year ahead.';
+    return '';
+  }
+  function select(t, quickBtn){
+    pending = t;
+    $('cpsInput').value = t ? toLocalInput(t) : '';
+    var err = t ? check(t) : '';
+    $('cpsSum').className = 'cps-sum' + (err ? ' err' : '');
+    $('cpsSum').textContent = t ? (err || 'Goes live ' + fmt(t)) : '';
+    $('cpsOk').disabled = !t || !!err;
+    Array.prototype.forEach.call($('cpsQuick').children, function(c){ c.classList.toggle('sel', c === quickBtn); });
+  }
+  function buildQuick(){
+    var q = $('cpsQuick'); q.innerHTML = '';
+    var now = new Date(), opts = [];
+    opts.push(['In 1 hour', Date.now() + 3600 * 1000]);
+    var tonight = new Date(now); tonight.setHours(20, 0, 0, 0);
+    if(tonight.getTime() > Date.now() + MIN_MS) opts.push(['Tonight 8 PM', tonight.getTime()]);
+    [[8,'Tomorrow 8 AM'],[12,'Tomorrow 12 PM'],[18,'Tomorrow 6 PM']].forEach(function(h){
+      var d = new Date(now); d.setDate(d.getDate() + 1); d.setHours(h[0], 0, 0, 0); opts.push([h[1], d.getTime()]);
+    });
+    opts.forEach(function(o){
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = o[0];
+      b.onclick = function(){ select(o[1], b); };
+      q.appendChild(b);
+    });
+    $('cpsInput').min = toLocalInput(Date.now() + MIN_MS);
+  }
+  function openSheet(){
+    buildQuick();
+    select(window.__schedAt || 0, null);
+    $('cpsClear').style.display = window.__schedAt ? '' : 'none';
+    back.classList.add('show'); sheet.classList.add('show');
+    loadList();
+  }
+  function closeSheet(){ back.classList.remove('show'); sheet.classList.remove('show'); }
+  $('cpsInput').oninput = function(){ var v = this.value; select(v ? new Date(v).getTime() : 0, null); };
+  $('cpsOk').onclick = function(){ if(check(pending)) return; setSched(pending); closeSheet(); };
+  $('cpsClear').onclick = function(){ setSched(0); closeSheet(); };
+
+  async function api(method, path){
+    var t = await window.__cpToken(); if(!t) throw new Error('signed out');
+    var r = await fetch(path, { method: method, headers: { Authorization: 'Bearer ' + t } });
+    var j = await r.json().catch(function(){ return {}; });
+    if(!r.ok) throw new Error(j.error || 'Something went wrong');
+    return j;
+  }
+  async function loadList(){
+    var box = $('cpsList');
+    try{
+      var j = await api('GET', '/api/posts/scheduled');
+      box.innerHTML = '';
+      if(!j.items.length){ box.innerHTML = '<div class="cps-empty">Nothing scheduled yet.</div>'; return; }
+      j.items.forEach(function(it){
+        var r = document.createElement('div'); r.className = 'cps-row';
+        var t = document.createElement('div'); t.className = 'cps-t';
+        var b = document.createElement('b'); b.textContent = it.text ? it.text : (it.hasVideo ? 'Video post' : (it.images ? 'Photo post' : 'Post'));
+        var s = document.createElement('small');
+        if(it.status === 'failed'){ s.className = 'bad'; s.textContent = 'Could not be published'; } else { s.textContent = fmt(it.publishAt); }
+        t.appendChild(b); t.appendChild(s); r.appendChild(t);
+        if(it.status !== 'failed'){
+          var now = document.createElement('button'); now.type = 'button'; now.textContent = 'Post now';
+          now.onclick = async function(){ now.disabled = true; try{ await api('POST', '/api/posts/scheduled/' + encodeURIComponent(it.id) + '/publish-now'); loadList(); if(window.showToast) showToast('Posted'); }catch(e){ now.disabled = false; if(window.showToast) showToast(e.message); } };
+          r.appendChild(now);
+        }
+        var del = document.createElement('button'); del.type = 'button'; del.className = 'danger'; del.textContent = it.status === 'failed' ? 'Remove' : 'Cancel';
+        del.onclick = async function(){ del.disabled = true; try{ await api('DELETE', '/api/posts/scheduled/' + encodeURIComponent(it.id)); loadList(); }catch(e){ del.disabled = false; if(window.showToast) showToast(e.message); } };
+        r.appendChild(del);
+        box.appendChild(r);
+      });
+    }catch(e){ box.innerHTML = '<div class="cps-empty">Could not load your scheduled posts.</div>'; }
+  }
+})();
+</script>
+<style id="cp-tip-css">
+.cp-tip{position:absolute;bottom:calc(100% + 12px);left:0;max-width:250px;background:#0f172a;color:#fff;border-radius:14px;padding:11px 34px 11px 14px;font-size:13px;line-height:1.45;box-shadow:0 12px 30px rgba(15,23,42,.3);opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s;pointer-events:none;z-index:2}
+.cp-tip.show{opacity:1;transform:none;pointer-events:auto}
+.cp-tip b{display:block;font-size:13.5px;margin-bottom:2px}
+.cp-tip::after{content:"";position:absolute;top:100%;left:var(--tip-arrow,28px);margin-left:-7px;border:7px solid transparent;border-top-color:#0f172a}
+.cp-tip button{position:absolute;top:6px;right:6px;width:24px;height:24px;border:none;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:15px;line-height:1;cursor:pointer}
+</style>
+<script id="cp-keyboard-tip">
+/* 1) Photo / video: the phone's picker takes the keyboard away. When it closes, bring the keyboard back to the text. */
+(function(){
+  var ta = document.getElementById('postText'); if(!ta) return;
+  var armed = false;
+  function arm(){ armed = (document.activeElement === ta); }
+  ['imgHint','videoHint'].forEach(function(id){
+    var b = document.getElementById(id); if(!b) return;
+    b.addEventListener('pointerdown', arm, true);
+    b.addEventListener('mousedown', function(e){ e.preventDefault(); });   // desktop: don't blur the text on click
+  });
+  function back(){
+    if(!armed) return; armed = false;
+    setTimeout(function(){
+      var a = document.activeElement;
+      if(a && a !== document.body && a !== ta) return;          // the person moved elsewhere: leave it
+      try{ ta.focus({ preventScroll: true }); }catch(e){ ta.focus(); }
+    }, 80);
+  }
+  ['fileInput','videoInput'].forEach(function(id){
+    var i = document.getElementById(id); if(!i) return;
+    i.addEventListener('change', back); i.addEventListener('cancel', back);
+  });
+  window.addEventListener('focus', function(){ setTimeout(back, 350); });
+})();
+
+/* 2) One-time introduction to scheduling, pointing at the calendar button. */
+(function(){
+  if(new URLSearchParams(location.search).get('edit')) return;
+  var KEY = 'msb_sched_intro_v1';
+  try{ if(localStorage.getItem(KEY)) return; }catch(e){}
+  var btn = document.getElementById('schedBtn'), bar = document.getElementById('cpBar');
+  if(!btn || !bar) return;
+  var tip = document.createElement('div'); tip.className = 'cp-tip'; tip.setAttribute('role', 'status');
+  tip.innerHTML = '<b>Schedule your posts</b>Tap the calendar to pick a time and we\'ll post it for you.<button type="button" aria-label="Dismiss">×</button>';
+  bar.appendChild(tip);
+  function place(){
+    var b = btn.getBoundingClientRect(), r = bar.getBoundingClientRect();
+    var cx = b.left - r.left + b.width / 2, w = tip.offsetWidth || 250;
+    var left = Math.max(8, Math.min(cx - 28, r.width - w - 8));
+    tip.style.left = left + 'px'; tip.style.setProperty('--tip-arrow', (cx - left) + 'px');
+  }
+  function done(){
+    tip.classList.remove('show');
+    setTimeout(function(){ if(tip.parentNode) tip.parentNode.removeChild(tip); }, 300);
+    try{ localStorage.setItem(KEY, '1'); }catch(e){}
+  }
+  tip.querySelector('button').onclick = done;
+  btn.addEventListener('click', done);
+  setTimeout(function(){ place(); tip.classList.add('show'); }, 1200);
+  setTimeout(done, 12000);
 })();
 </script>
 </body>
