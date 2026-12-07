@@ -716,7 +716,7 @@ setInterval(sweepOnceMedia, 10 * 60 * 1000).unref();
 // The browser never reads users/{uid} just to decide whether to show a badge. The server keeps the list of people whose Creator
 // badge is currently ACTIVE (the same rule the profile page uses: faded = hidden from visitors, lost = gone) in memory, saves it in
 // meta/creatorBadgeList so a restart costs one read, and serves it from GET /api/creator-badges with a 5-minute public cache.
-let CREATOR_BADGE_UIDS = [], CREATOR_BADGE_AT = 0, _cbSyncTimer = null;
+let CREATOR_BADGE_UIDS = [], CREATOR_BADGE_AT = 0, _cbSyncTimer = null, CREATOR_BADGE_READY = false, _cbLoading = null;   // READY = the list has really been loaded since boot (an empty list before that is NOT 'nobody has a badge')
 async function syncCreatorBadgeList() {
   if (!db) return;
   try {
@@ -726,7 +726,7 @@ async function syncCreatorBadgeList() {
     ]);
     const set = new Set();
     a.docs.forEach(d => set.add(d.id)); b.docs.forEach(d => set.add(d.id));
-    CREATOR_BADGE_UIDS = Array.from(set).sort(); CREATOR_BADGE_AT = Date.now();
+    CREATOR_BADGE_UIDS = Array.from(set).sort(); CREATOR_BADGE_AT = Date.now(); CREATOR_BADGE_READY = true;
     await db.collection('meta').doc('creatorBadgeList').set({ uids: CREATOR_BADGE_UIDS, at: admin.firestore.Timestamp.now() });
   } catch (e) { console.warn('[creator-badges] sync failed', e && e.message || e); }
 }
@@ -740,7 +740,7 @@ async function loadCreatorBadgeList() {
   try {
     const snap = await db.collection('meta').doc('creatorBadgeList').get();
     if (snap.exists && Array.isArray(snap.get('uids'))) {
-      CREATOR_BADGE_UIDS = snap.get('uids'); const at = snap.get('at'); CREATOR_BADGE_AT = at && at.toMillis ? at.toMillis() : Date.now();
+      CREATOR_BADGE_UIDS = snap.get('uids'); const at = snap.get('at'); CREATOR_BADGE_AT = at && at.toMillis ? at.toMillis() : Date.now(); CREATOR_BADGE_READY = true;
       return;
     }
   } catch (e) {}
@@ -748,9 +748,18 @@ async function loadCreatorBadgeList() {
 }
 setTimeout(loadCreatorBadgeList, 4000).unref();
 setInterval(syncCreatorBadgeList, 6 * 60 * 60 * 1000).unref();   // safety net for any status change that didn't call queueCreatorBadgeSync()
-app.get('/api/creator-badges', (req, res) => {
+app.get('/api/creator-badges', async (req, res) => {
+  // Right after Render wakes up the list is still loading. Never hand out (or let anyone cache) an empty list as if it were the real one:
+  // wait for the load (max ~6s); if it still isn't ready, answer ready:false + no-store so the page retries instead of remembering "no badges".
+  if (!CREATOR_BADGE_READY) {
+    try {
+      if (!_cbLoading) _cbLoading = loadCreatorBadgeList().finally(() => { _cbLoading = null; });
+      await Promise.race([_cbLoading, new Promise(r => setTimeout(r, 6000))]);
+    } catch (e) {}
+  }
+  if (!CREATOR_BADGE_READY) { res.set('Cache-Control', 'no-store'); return res.json({ uids: [], at: 0, ready: false }); }
   res.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
-  res.json({ uids: CREATOR_BADGE_UIDS, at: CREATOR_BADGE_AT });
+  res.json({ uids: CREATOR_BADGE_UIDS, at: CREATOR_BADGE_AT, ready: true });
 });
 
 // Admin-dashboard twin of the above. The admin panel authenticates with its
