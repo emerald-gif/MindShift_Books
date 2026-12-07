@@ -31,9 +31,13 @@
     fetching = fetch('/api/creator-badges', { credentials: 'omit' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
-        if (j && Array.isArray(j.uids)) {
+        if (j && Array.isArray(j.uids) && j.ready !== false) {
           setList(j.uids);
           try { localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), u: j.uids })); } catch (e) {}
+        } else if (j && j.ready === false) {
+          // the server was still waking up and had no list yet: don't remember that as "no badges"; ask again shortly
+          try { localStorage.removeItem(KEY); } catch (e) {}
+          setTimeout(function () { load().then(function () { apply(document); }); }, 4000);
         }
       })
       .catch(function () {})
