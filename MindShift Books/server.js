@@ -492,6 +492,9 @@ function signCloudinaryParams(params) {
   return crypto.createHash('sha1').update(payload).digest('hex');
 }
 
+// Scheduled posts: save a post to go live later (see ./server/scheduled-posts.js)
+require('./server/scheduled-posts')(app, { db, admin, requireUser, pushNotif: pushRouter.pushNotif });
+
 app.post('/api/video/upload-signature', requireUser, async (req, res) => {
   try {
     if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
