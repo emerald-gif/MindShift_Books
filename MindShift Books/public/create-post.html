@@ -1880,5 +1880,32 @@ body.has-poll .cp-bar .media-tile:not(.mt-sched){display:none!important}
   setTimeout(done, 12000);
 })();
 </script>
+<style id="cp-tap-css">
+/* no 300ms tap delay / double-tap zoom on the bar, and no text selection or callout when pressing it */
+.cp-bar,.cp-bar button{touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+</style>
+<script id="cp-bar-taps">
+/* Tool bar above the keyboard: fire the button on finger-up, inside the touch itself.
+   With the keyboard open the page resizes/scrolls under the finger and the browser can drop the synthetic
+   click, so Photo / Video looked dead. Running it from touchend also keeps the file picker allowed (it needs a real tap). */
+(function(){
+  var bar = document.getElementById('cpBar'); if(!bar) return;
+  var down = null;
+  bar.addEventListener('touchstart', function(e){
+    var b = e.target.closest && e.target.closest('button');
+    if(!b || b.disabled || e.touches.length !== 1){ down = null; return; }
+    var t = e.touches[0]; down = { b: b, x: t.clientX, y: t.clientY };
+  }, { passive: true });
+  bar.addEventListener('touchend', function(e){
+    if(!down) return;
+    var d = down; down = null;
+    var t = e.changedTouches[0];
+    if(Math.abs(t.clientX - d.x) > 10 || Math.abs(t.clientY - d.y) > 10) return;   // it was a swipe
+    e.preventDefault();      // no delayed duplicate click, no focus change that would drop the keyboard
+    d.b.click();
+  });
+  bar.addEventListener('touchcancel', function(){ down = null; });
+})();
+</script>
 </body>
 </html>
