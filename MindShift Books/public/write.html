@@ -369,6 +369,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 115.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
     </a>
     <button class="btn-draft" onclick="saveDraft()">Save Draft</button>
+    <button class="btn-publish-hdr" id="hdrPublish" type="button" onclick="document.getElementById('submitBtn').click()">Publish</button>
   </div>
 </header>
 
@@ -1664,10 +1665,7 @@ function markMentionIntroSeen(){
   const btn = document.getElementById('atBtn'); if(btn) btn.classList.remove('fresh');
 }
 window.dismissMentionIntro = markMentionIntroSeen;
-if(!_mentionIntroSeen()){
-  document.getElementById('mentionIntro').classList.add('show');
-  document.getElementById('atBtn').classList.add('fresh');
-}
+/* the "NEW: mention creators" card and the highlighted @ button are retired: the @ button is a normal button now */
 window.insertAtSymbol = function(){
   const ed = _edEl();
   ed.focus();
@@ -1943,5 +1941,168 @@ window.showToast = function(msg){
 <script src="/photo-editor.js"></script>
 <script src="/upload-cleanup.js"></script>
 
+<style id="wr-polish">
+/* ── WRITE ARTICLE · cleaner, writing-first layout ── */
+#mentionIntro{display:none!important}
+.tb-new{display:none!important}
+.tb-at.fresh{color:var(--sub)}
+.hdr{border-bottom:none;box-shadow:0 1px 0 var(--border)}
+.btn-draft{border:none;background:transparent;color:var(--sub);padding:8px 6px;font-weight:700}
+.btn-draft:hover{background:transparent;color:var(--p)}
+.btn-publish-hdr{border:none;background:var(--g);color:#fff;font:inherit;font-size:14px;font-weight:800;padding:9px 20px;border-radius:99px;cursor:pointer;box-shadow:0 8px 18px rgba(79,70,229,.28);transition:transform .12s,opacity .15s}
+.btn-publish-hdr:active{transform:scale(.96)}
+.btn-publish-hdr:disabled{opacity:.5;box-shadow:none}
+/* full-width cover */
+.main{max-width:720px;padding:0 0 96px}
+.main>*:not(.cover-zone){margin-left:16px;margin-right:16px}
+.cover-zone{height:auto;aspect-ratio:16/9;max-height:300px;border:none;border-radius:0 0 26px 26px;margin-bottom:0;background:linear-gradient(135deg,rgba(79,70,229,.10),rgba(6,182,212,.12))}
+.cover-zone.has-img{border:none}
+/* title + summary: no boxes, just type */
+.wr-plain{background:none!important;border:none!important;border-radius:0!important;padding:0!important}
+.wr-plain .form-label{display:none}
+#titleInput{font-size:30px;font-weight:900;letter-spacing:-.7px;line-height:1.18}
+.wr-plain:first-of-type{margin-top:22px}
+.main>.form-section.wr-plain{margin-bottom:6px}
+#briefInput{font-size:17px;line-height:1.55;color:var(--sub)}
+#briefCount{margin-top:4px!important}
+/* category: a single row that opens a sheet */
+.wr-catpill{display:flex;align-items:center;gap:10px;width:calc(100% - 32px);box-sizing:border-box;margin-top:8px;margin-bottom:16px;padding:12px 14px;border:1.5px dashed var(--border);border-radius:14px;background:transparent;color:var(--txt);font:inherit;cursor:pointer;text-align:left}
+.wr-catpill.set{border-style:solid;border-color:rgba(79,70,229,.30);background:rgba(79,70,229,.07)}
+.wr-cp-ic{width:28px;height:28px;border-radius:9px;background:var(--g);color:#fff;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;flex:none}
+.wr-cp-tx{flex:1;min-width:0;font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wr-cp-req{font-size:11px;font-weight:800;color:var(--red);text-transform:uppercase;letter-spacing:.4px}
+.wr-catpill.set .wr-cp-req{display:none}
+.wr-catpill svg{width:16px;height:16px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* editor: like a page, not a form */
+.editor-wrap{background:none;border:none;border-radius:0;margin-bottom:8px}
+.editor-toolbar{border:1px solid var(--border);border-radius:14px;background:rgba(var(--glass-rgb,255,255,255),.96);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(15,23,42,.06)}
+.editor-body{padding:20px 2px 12px;min-height:55vh;font-size:17px;line-height:1.85}
+.editor-body h2{font-size:23px;line-height:1.3}
+.editor-body h3{font-size:19px}
+.word-count{border:none;background:none;border-radius:0;padding:6px 2px 0;font-size:12px}
+/* publish note (the button itself lives in the header) */
+.submit-card{background:none;border:none;padding:0;margin-bottom:4px}
+.submit-info{margin:0;background:none;border:none;padding:0}
+.submit-info svg{width:16px;height:16px}
+.submit-info-text{font-size:12.5px}
+.btn-submit{display:none}
+/* title + summary: one line until you type more (they used to reserve two empty lines each) */
+#titleInput,#briefInput{display:block;overflow:hidden;min-height:0}
+#titleInput::placeholder{color:var(--mute);opacity:.75}
+#briefInput::placeholder{color:var(--mute);opacity:.85}
+.editor-body:empty::before{color:var(--mute);opacity:.8}
+/* My Articles: a row that opens its own screen */
+.section-hd{display:none}
+.wr-my{display:flex;align-items:center;gap:12px;width:calc(100% - 32px);box-sizing:border-box;margin-top:14px;padding:14px 16px;border-radius:16px;background:var(--card);border:1.5px solid var(--border);color:var(--txt);font:inherit;text-align:left;cursor:pointer}
+.wr-my:active{transform:scale(.99)}
+.wr-my .ic{width:34px;height:34px;border-radius:11px;background:rgba(79,70,229,.10);color:var(--p);display:flex;align-items:center;justify-content:center;flex:none}
+.wr-my .ic svg,.wr-my .ch{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wr-my .ch{stroke:var(--mute);stroke-width:2.4;flex:none}
+.wr-my b{flex:1;font-size:15px;font-weight:800}
+.wr-my .n,.wr-myhd .n{background:var(--c-tonal2,#e0e7ff);color:var(--p);font-weight:800;font-size:12px;padding:3px 10px;border-radius:99px}
+.wr-myscr{position:fixed;inset:0;z-index:250;background:var(--bg);display:none;flex-direction:column}
+.wr-myscr.show{display:flex}
+.wr-myhd{height:60px;display:flex;align-items:center;gap:12px;padding:0 16px;flex:none;background:rgba(var(--glass-rgb,248,247,255),.95);box-shadow:0 1px 0 var(--border)}
+.wr-myhd .bk{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--border);background:var(--card);color:var(--txt);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.wr-myhd .bk svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.wr-myhd h2{flex:1;margin:0;font-size:18px;font-weight:800}
+.wr-mybody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px calc(24px + env(safe-area-inset-bottom,0px));max-width:720px;width:100%;margin:0 auto;box-sizing:border-box}
+/* category sheet */
+.wr-back{position:fixed;inset:0;z-index:300;background:rgba(15,23,42,.5);opacity:0;pointer-events:none;transition:opacity .2s}
+.wr-back.show{opacity:1;pointer-events:auto}
+.wr-sheet{position:fixed;left:0;right:0;bottom:0;z-index:301;max-width:720px;margin:0 auto;max-height:88vh;display:flex;flex-direction:column;background:var(--card);color:var(--txt);border-radius:22px 22px 0 0;transform:translateY(105%);transition:transform .25s cubic-bezier(.2,.8,.2,1);box-shadow:0 -12px 40px rgba(0,0,0,.18)}
+.wr-sheet.show{transform:none}
+.wr-sh-hd{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 8px}
+.wr-sh-hd h3{margin:0;font-size:18px;font-weight:800}
+.wr-sh-hd button{border:none;background:var(--g);color:#fff;font:inherit;font-size:14px;font-weight:800;padding:8px 18px;border-radius:99px;cursor:pointer}
+.wr-sh-body{overflow-y:auto;padding:4px 18px calc(18px + env(safe-area-inset-bottom,0px))}
+.wr-sheet .form-section{background:none;border:none;border-radius:0;padding:0;margin:0 0 14px}
+.wr-sheet .form-section .form-label{display:block}
+</style>
+<script id="wr-polish-js">
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var title = $('titleInput'), brief = $('briefInput'), cats = $('catPills'), sub = $('subCatSection'), submit = $('submitBtn');
+  if(!title || !brief || !cats || !submit) return;
+
+  /* title + summary start as one line each and grow as you type */
+  title.rows = 1; brief.rows = 1;
+  try{ if(window.autoResize){ autoResize(title); autoResize(brief); } }catch(e){}
+
+  /* My Articles opens on its own screen (the list itself is MOVED there; its ids and behaviour are unchanged) */
+  (function(){
+    var list = $('submissionsList'), count = $('subCount'); if(!list) return;
+    var host = document.querySelector('.submit-card') || document.querySelector('.main');
+    var row = document.createElement('button'); row.type = 'button'; row.className = 'wr-my';
+    row.innerHTML = '<span class="ic"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span><b>My Articles</b><span class="n" id="wrMyN">0</span><svg class="ch" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>';
+    host.parentNode.insertBefore(row, host.nextSibling);
+    var scr = document.createElement('div'); scr.className = 'wr-myscr'; scr.setAttribute('role', 'dialog'); scr.setAttribute('aria-label', 'My Articles');
+    scr.innerHTML = '<div class="wr-myhd"><button type="button" class="bk" aria-label="Back"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button><h2>My Articles</h2><span class="n" id="wrMyN2">0</span></div><div class="wr-mybody" id="wrMyBody"></div>';
+    document.body.appendChild(scr);
+    $('wrMyBody').appendChild(list);
+    function sync(){ var t = count ? count.textContent.trim() : '0'; $('wrMyN').textContent = t; $('wrMyN2').textContent = t; }
+    if(count) new MutationObserver(sync).observe(count, { childList: true, characterData: true, subtree: true });
+    sync();
+    function open(){ scr.classList.add('show'); document.body.style.overflow = 'hidden'; try{ history.pushState({ wrMy: 1 }, ''); }catch(e){} }
+    function close(fromPop){ scr.classList.remove('show'); document.body.style.overflow = ''; if(!fromPop && history.state && history.state.wrMy){ try{ history.back(); }catch(e){} } }
+    row.onclick = open;
+    scr.querySelector('.bk').onclick = function(){ close(false); };
+    window.addEventListener('popstate', function(){ if(scr.classList.contains('show')) close(true); });
+  })();
+
+  /* title + summary lose their boxes */
+  [title, brief].forEach(function(el){ var s = el.closest('.form-section'); if(s) s.classList.add('wr-plain'); });
+
+  /* category row (opens the sheet) */
+  var briefSec = brief.closest('.form-section');
+  var pill = document.createElement('button');
+  pill.type = 'button'; pill.id = 'wrCatPill'; pill.className = 'wr-catpill';
+  pill.innerHTML = '<span class="wr-cp-ic">#</span><span class="wr-cp-tx" id="wrCatTxt">Choose a category</span><span class="wr-cp-req">Required</span><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>';
+  briefSec.parentNode.insertBefore(pill, briefSec.nextSibling);
+
+  /* the sheet: the existing category + tag sections are MOVED in (ids and behaviour unchanged) */
+  var back = document.createElement('div'); back.className = 'wr-back';
+  var sheet = document.createElement('div'); sheet.className = 'wr-sheet'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', 'Category');
+  sheet.innerHTML = '<div class="wr-sh-hd"><h3>Category</h3><button type="button" id="wrSheetDone">Done</button></div><div class="wr-sh-body" id="wrSheetBody"></div>';
+  document.body.appendChild(back); document.body.appendChild(sheet);
+  var body = $('wrSheetBody');
+  var catSec = cats.closest('.form-section');
+  if(catSec) body.appendChild(catSec);
+  if(sub) body.appendChild(sub);
+
+  function openSheet(){ back.classList.add('show'); sheet.classList.add('show'); }
+  function closeSheet(){ back.classList.remove('show'); sheet.classList.remove('show'); }
+  pill.onclick = openSheet; back.onclick = closeSheet; $('wrSheetDone').onclick = closeSheet;
+
+  function sync(){
+    var sel = cats.querySelector('.cat-card.sel .cat-card-label');
+    var txt = sel ? sel.textContent.trim() : '';
+    var tag = document.querySelector('#subCatPills .sel, #subCatPills .active');
+    if(txt && tag) txt += ' · ' + tag.textContent.trim();
+    $('wrCatTxt').textContent = txt || 'Choose a category';
+    pill.classList.toggle('set', !!txt);
+  }
+  var mo = new MutationObserver(sync);
+  mo.observe(cats, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  var sp = $('subCatPills'); if(sp) mo.observe(sp, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  sync();
+
+  /* Publish: the existing button does the work. If only the category is missing, open the sheet instead of just a toast. */
+  submit.addEventListener('click', function(e){
+    var haveCover = !!($('coverUrl') && $('coverUrl').value), haveTitle = !!title.value.trim();
+    if(haveCover && haveTitle && !cats.querySelector('.cat-card.sel')){
+      e.stopImmediatePropagation(); e.preventDefault();
+      if(window.showToast) showToast('Please select a category');
+      openSheet();
+    }
+  }, true);
+
+  /* header Publish mirrors the real button's label and disabled state ("Publishing…", "Update", …) */
+  var hp = $('hdrPublish');
+  function mirror(){ if(!hp) return; hp.disabled = submit.disabled; hp.textContent = (submit.textContent || '').replace(/\s+/g, ' ').trim() || 'Publish'; }
+  new MutationObserver(mirror).observe(submit, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+  mirror();
+})();
+</script>
 </body>
 </html>
