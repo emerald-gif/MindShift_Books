@@ -1113,6 +1113,11 @@ const affiliateAttr = require('./server/affiliate-attribution')({
 app.use(affiliateAttr.router);
 if (db) affiliateAttr.startSettlementJob();
 
+// Author royalties for books published through MindShift Publishing (see server/author-royalties.js).
+const authorRoyalties = require('./server/author-royalties')({ admin, db, PRODUCTS, requireAdminApi });
+app.use(authorRoyalties.router);
+if (db) authorRoyalties.startSettlementJob();
+
 // ---------- /api/track - first-party page-view beacon (no third-party pixels) ----------
 // Fires from a tiny snippet on each page. No cookies, no IP storage, no
 // cross-site identifiers — just a type + path + optional productId, so the
@@ -4272,12 +4277,16 @@ async function fulfillOrder({ reference, email, buyerName, uid, productIds, ngnA
         });
       } catch (e) { console.error('[fulfillOrder] guest record upsert failed', { emailNorm, reference }, e); }
     }
+    let createdCommissions = [];
     if (attributed.length) {
       // Pending commission per attributed book (idempotent: this whole block only runs once per reference).
-      await affiliateAttr.createCommissions({ reference, attributions: attributed, metadataItems, voucherApplied, voucherAmount })
-        .then(() => _adminReadCache.delete('affiliates:all'))
-        .catch(err => console.error('[fulfillOrder] FAILED to create affiliate commission', { reference }, err));
+      createdCommissions = await affiliateAttr.createCommissions({ reference, attributions: attributed, metadataItems, voucherApplied, voucherAmount })
+        .then(r => { _adminReadCache.delete('affiliates:all'); return r || []; })
+        .catch(err => { console.error('[fulfillOrder] FAILED to create affiliate commission', { reference }, err); return []; });
     }
+    // Author royalty for books published through MindShift Publishing (after the affiliate commission, which comes out of it).
+    await authorRoyalties.createRoyalties({ reference, metadataItems, voucherApplied, voucherAmount, commissions: createdCommissions })
+      .catch(err => console.error('[fulfillOrder] FAILED to create author royalty', { reference }, err));
     await db.collection('transactions').doc(reference).set({
       reference, email, amount: ngnAmountPaid,
       status: 'success', paidAt: admin.firestore.Timestamp.now()
