@@ -633,6 +633,14 @@
   .ws-paper .art-body li{margin-bottom:9px}
   .ws-paper .art-body hr{border:0;border-top:1px solid #e5e9f0;width:40%;margin:36px auto}
   @media(max-width:1000px){.ws-grid{grid-template-columns:minmax(0,1fr)}.ws-paper,.ws-side{padding:16px}.ws-paper .msb-title-input{font-size:1.6rem}.ws-paper .msb-toolbar{position:static}}
+  .ws-paper .msb-toolbar,.ws-paper .msb-toolbar{position:sticky;top:var(--wsh,60px);flex-wrap:nowrap;overflow-x:auto;align-items:center;box-shadow:0 8px 20px -14px rgba(15,23,42,.4)}
+  .ws-styles{display:flex;gap:6px}
+  .ws-paper .art-body h2.g{border-left:0;padding-left:0}
+  .msb-toolbar>*{flex-shrink:0}
+  .msb-toolbar{scrollbar-width:none}
+  .ws-chip{flex-shrink:0;padding:7px 12px;border-radius:99px;border:1px solid #d9dcf0;background:#fff;color:#1f2937;font-size:.76rem;font-weight:700;cursor:pointer;white-space:nowrap}
+  .ws-styles{order:-1;padding-right:8px}
+  #maError{top:var(--wsh,60px)}
 </style>
 <link rel="stylesheet" href="/editorial.css">
 <script src="/editorial-format.js"></script>
@@ -1500,7 +1508,7 @@
         <textarea class="msb-title-input" id="maTitle" rows="1" placeholder="Your headline"></textarea>
         <div class="msb-editor-wrap">
           <div class="msb-toolbar" id="maToolbar">
-          <button type="button" class="msb-tb-btn" title="Bold" onclick="maFmt('bold')"><b>B</b></button>
+          <div class="ws-styles"><button type="button" class="ws-chip" data-block="p">Normal</button><button type="button" class="ws-chip" data-block="lead">Intro</button><button type="button" class="ws-chip" data-block="punch">Standout</button><button type="button" class="ws-chip" data-block="pull-quote">Pull quote</button><button type="button" class="ws-chip" data-block="key-box">Key box</button><button type="button" class="ws-chip" data-block="callout">Tip box</button><button type="button" class="ws-chip" id="maMark">Highlight</button></div><button type="button" class="msb-tb-btn" title="Bold" onclick="maFmt('bold')"><b>B</b></button>
           <button type="button" class="msb-tb-btn" title="Italic" onclick="maFmt('italic')"><i>I</i></button>
           <button type="button" class="msb-tb-btn" title="Underline" onclick="maFmt('underline')"><u>U</u></button>
           <button type="button" class="msb-tb-btn" title="Strikethrough" onclick="maFmt('strikeThrough')"><s>S</s></button>
@@ -3102,6 +3110,40 @@
   function maOpen(){ maRenderCatPills(); maReset(); document.getElementById('maHeaderTitle').textContent = 'Write Article — MindShift Books'; maShowStudio(); }
   let maSnapshot = '', maBeforeFormat = null;
   const maUndoBtn = document.getElementById('maUndoFormat');
+  new ResizeObserver(() => { const h = maOverlay.querySelector('.ws-top').offsetHeight; if(h) maOverlay.style.setProperty('--wsh', h + 'px'); }).observe(maOverlay.querySelector('.ws-top'));
+  // keep the text selection when a toolbar button is tapped
+  document.getElementById('maToolbar').addEventListener('mousedown', (e) => e.preventDefault());
+  function maCurrentBlock(){
+    const sel = window.getSelection();
+    let n = sel.rangeCount ? sel.anchorNode : null;
+    if(!n || n === maEditorBody || !maEditorBody.contains(n)) return null;
+    while(n.parentNode !== maEditorBody) n = n.parentNode;
+    if(n.nodeType === 3){ document.execCommand('formatBlock', false, 'p'); return maCurrentBlock(); }
+    return n;
+  }
+  document.getElementById('maToolbar').addEventListener('click', (e) => {
+    const chip = e.target.closest('.ws-chip');
+    if(!chip) return;
+    maError.style.display = 'none';
+    if(chip.id === 'maMark'){
+      const sel = window.getSelection();
+      if(!sel.rangeCount || sel.isCollapsed || !maEditorBody.contains(sel.anchorNode)){ maShowError('Select some words to highlight'); return; }
+      const r = sel.getRangeAt(0), m = document.createElement('mark');
+      m.append(r.extractContents()); r.insertNode(m); sel.removeAllRanges(); return;
+    }
+    const b = maCurrentBlock();
+    if(!b || !/^(P|DIV|H2|H3)$/.test(b.tagName) || b.matches('.msb-book-embed,.toc')){ maShowError('Tap inside a paragraph first'); return; }
+    let kind = chip.dataset.block;
+    if(b.classList.contains(kind)) kind = 'p';
+    const isBox = b.classList.contains('key-box');
+    const source = isBox ? [...b.querySelectorAll('li')].map(li => li.innerHTML).join('<br>') : b.innerHTML;
+    const n = document.createElement(kind === 'pull-quote' || kind === 'key-box' ? 'div' : 'p');
+    if(kind !== 'p') n.className = kind;
+    n.innerHTML = kind === 'key-box' ? '<div class="key-box-title">Key takeaways</div><ul><li>' + source + '</li></ul>' : source;
+    b.replaceWith(n);
+    window.getSelection().collapse(n, n.childNodes.length);
+    maUpdateWordCount();
+  });
   const maState = () => JSON.stringify([maTitle.value, maBrief.value, maCleanBody(), maCoverUrl.value, maSelectedCat, maSelectedSubCat]);
   function maShowStudio(){
     maOverlay.style.display = 'flex';
