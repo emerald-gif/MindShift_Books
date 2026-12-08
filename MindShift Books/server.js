@@ -1115,6 +1115,8 @@ authorCatalogEnsure = authorCatalog.ensure;
 app.use(authorCatalog.router);
 app.use(bookstoreRouter);
 if (db) authorCatalog.startSyncJob();
+// Publishing tab of the admin dashboard (review books, authors, settings).
+app.use(require('./server/admin-publishing')({ admin, db, requireAdminApi, authorCatalog }));
 
 // Product-specific affiliate attribution (click tracking, commissions, settlement, refunds).
 // See server/affiliate-attribution.js. The affiliate dashboard itself is the separate affiliate service.
