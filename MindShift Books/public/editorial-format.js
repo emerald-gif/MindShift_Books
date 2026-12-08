@@ -46,16 +46,32 @@
     src.querySelectorAll('script,style,meta,link,iframe,.toc').forEach(n => n.remove());
     src.querySelectorAll('*').forEach(n => {
       if(n.closest('.msb-book-embed')) return;
-      [...n.attributes].forEach(a => { if(a.name === 'style' || a.name.startsWith('on') || (a.name === 'class' && !/^(pull-quote|key-box|key-box-title|mention|callout)$/.test(a.value))) n.removeAttribute(a.name); });
+      [...n.attributes].forEach(a => { if(a.name === 'style' || a.name.startsWith('on') || (a.name === 'class' && !/^(pull-quote|key-box|key-box-title|mention|callout|checks)$/.test(a.value))) n.removeAttribute(a.name); });
     });
     src.querySelectorAll('span,font').forEach(n => n.replaceWith(...n.childNodes));
 
     const out = el('div'); let list = null, box = null;
-    collect(src, []).forEach(b => {
+    const blocks = collect(src, []);
+    // Short lines that follow a line ending in ":" become bullet points
+    const plain = b => b && b.tagName === 'P' && !b.className && !b.querySelector('img') && words(txt(b)) <= 25 && !/:$/.test(txt(b));
+    blocks.forEach((b,i) => {
+      if(b.tagName !== 'P' || !/:$/.test(txt(b))) return;
+      const ends = x => /[.!?;,]$/.test(txt(x));
+      let j = i + 1; while(plain(blocks[j]) && ends(blocks[j]) === ends(blocks[i + 1])) j++;
+      if(j - i > 2) blocks.slice(i + 1, j).forEach(x => { if(!/^([-*•✓✔✅>#\[]|\d{1,2}[.)])/.test(txt(x))) x.prepend('- '); });
+    });
+    blocks.forEach(b => {
       if(b.tagName !== 'P' || b.querySelector('img')){ out.append(b); list = box = null; return; }
       const t = txt(b); let m;
       if(/^([-*_•]\s*){3,}$/.test(t)){ out.append(el('hr')); list = box = null; return; }
       if((m = t.match(/^(#{1,4})\s+/))){ strip(b, /^\s*#+\s+/); out.append(el(m[1].length > 2 ? 'h3' : 'h2', '', b.innerHTML)); list = box = null; return; }
+      if(/^(✓|✔️?|✅|\[[x ]?\])\s*/i.test(t)){
+        strip(b, /^\s*(✓|✔️?|✅|\[[x ]?\])\s*/i);
+        if(!list || list.className !== 'checks'){ list = el('ul','checks'); (box || out).append(list); }
+        const li = el('li','', b.innerHTML), m2 = !li.children.length && txt(li).match(/^(.{8,90}?[.:])\s+(.+)$/);
+        if(m2){ const s = el('strong'), e = el('em'); s.textContent = m2[1]; e.textContent = m2[2]; li.replaceChildren(s, ' ', e); }
+        list.append(li); return;
+      }
       const bullet = /^[-*•]\s+/.test(t), number = /^\d{1,2}[.)]\s+/.test(t);
       if(bullet || number){
         const tag = bullet ? 'UL' : 'OL';
@@ -69,7 +85,7 @@
       }
       if(/^>\s*/.test(t)){ out.append(el('div','pull-quote', strip(b, /^\s*>\s*/).innerHTML)); return; }
       if(/^["“][^"“”]{20,}["”](\s*[—–-]\s*[^.]{2,40})?$/.test(t)){ out.append(el('div','pull-quote', b.innerHTML)); return; }
-      if(/^(step|part|law|rule|lesson|chapter|stage)\s+(\d+|one|two|three|four|five)\b/i.test(t) && words(t) <= 12){ out.append(el('h3','', b.innerHTML)); return; }
+      if(/^(step|part|law|rule|lesson|chapter|stage|exercise|day|habit)\s+(\d+|one|two|three|four|five)\b/i.test(t) && words(t) <= 12){ out.append(el('h3','', b.innerHTML)); return; }
       if(words(t) <= 9 && t.length <= 70 && /^[A-Z0-9“"]/.test(t) && !/[.!,;:…”"]$/.test(t) && !b.querySelector('a')){ out.append(el('h2','', b.innerHTML)); return; }
       if(/^(tip|note|warning|important|pro tip|try this)\s*:/i.test(t)){ b.className = 'callout'; out.append(b); return; }
       const label = b.firstChild && b.firstChild.nodeType === 3 && b.firstChild.data.match(/^\s*([A-Z][^.!?:"“]{2,28}:)(?=\s+\S)/);
@@ -87,24 +103,14 @@
       n.replaceWith(t.content);
     });
 
-    // Opening paragraph and a few standout one-liners
-    const paras = [...out.children].filter(n => n.tagName === 'P' && txt(n));
-    if(paras[0]) paras[0].className = words(txt(paras[0])) >= 25 && /^[A-Za-z]/.test(txt(paras[0])) ? 'lead dropcap' : 'lead';
-    let last = -9, used = 0;
-    paras.forEach((p,i) => {
-      const t = txt(p), n = words(t);
-      if(i > 1 && used < 3 && i - last > 4 && n >= 4 && n <= 11 && /[.!]$/.test(t) && !p.querySelector('a,img')){ p.className = 'punch'; last = i; used++; }
+    // Bold the "Label:" at the start of list items
+    out.querySelectorAll('ul:not(.checks) > li, ol > li').forEach(li => {
+      const n = li.firstChild, m = n && n.nodeType === 3 && n.data.match(/^\s*([^.!?:]{3,45}:)(?=\s+\S)/);
+      if(m){ const s = el('strong'); s.textContent = m[1]; n.data = n.data.slice(m[0].length); li.prepend(s); }
     });
-    // Google-style headings, plus a contents card when there are 3 or more sections
     const heads = [...out.children].filter(n => n.tagName === 'H2');
-    heads.forEach(h => h.className = 'g');
-    if(heads.length >= 3 && paras[0]){
-      const toc = el('div','toc', '<h3>In this article</h3>'), ol = el('ol');
-      heads.forEach(h => { const li = el('li'); li.textContent = txt(h); ol.append(li); });
-      toc.append(ol); heads[0].before(toc);
-      // keep the sign-up preview split from cutting through the card
-      const second = paras[1]; if(second && (toc.compareDocumentPosition(second) & 4)) second.after(toc);
-    }
+    // A divider before each new section
+    heads.forEach(h => { const p = h.previousElementSibling; if(p && !/^(HR|H2)$/.test(p.tagName)) h.before(el('hr')); });
     return out.innerHTML;
   };
 })();
