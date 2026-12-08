@@ -371,6 +371,13 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 .tb-btn.tb-af{border-radius:8px;width:auto;min-width:34px;padding:0 10px;background:var(--g);color:#fff;box-shadow:0 6px 14px -6px rgba(79,70,229,.7)}
 .tb-btn.tb-af:hover{background:var(--g);color:#fff;filter:brightness(1.06)}
 .tb-btn.tb-af svg{width:17px;height:17px;stroke-width:2.2}
+.tb-btn.tb-af{position:relative}
+.af-tip{position:absolute;top:calc(100% + 10px);left:50%;transform:translate(-50%,-4px);opacity:0;pointer-events:none;white-space:nowrap;padding:7px 12px;border-radius:8px;background:#111827;color:#fff;font:700 12.5px Inter,sans-serif;letter-spacing:.01em;box-shadow:0 10px 24px -8px rgba(0,0,0,.45);transition:opacity .35s ease,transform .35s cubic-bezier(.32,.72,0,1);z-index:60}
+.af-tip::before{content:'';position:absolute;left:50%;top:-4px;width:9px;height:9px;background:#111827;transform:translateX(-50%) rotate(45deg);border-radius:2px}
+.af-tip.on{opacity:1;transform:translate(-50%,0)}
+.tb-af.hint{animation:afPulse 1.7s ease-out infinite}
+@keyframes afPulse{0%{box-shadow:0 6px 14px -6px rgba(79,70,229,.7),0 0 0 0 rgba(79,70,229,.45)}70%{box-shadow:0 6px 14px -6px rgba(79,70,229,.7),0 0 0 10px rgba(79,70,229,0)}100%{box-shadow:0 6px 14px -6px rgba(79,70,229,.7),0 0 0 0 rgba(79,70,229,0)}}
+@media(prefers-reduced-motion:reduce){.tb-af.hint{animation:none}}
 .af-modes{grid-template-columns:repeat(auto-fit,minmax(0,1fr))!important}
 .af-modes button[hidden]{display:none}
 .af-more-btn{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:6px;padding:14px 0;border:0;border-top:1px solid var(--border);background:none;color:var(--p);font:800 14px Inter,sans-serif;cursor:pointer;text-align:left}
@@ -566,7 +573,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/></svg>
         <span class="tb-new" id="atNew">NEW</span>
       </button>
-      <button type="button" class="tb-btn tb-af" style="margin-left:auto" id="afBtn" title="Auto format" aria-label="Auto format"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg></button>
+      <button type="button" class="tb-btn tb-af" style="margin-left:auto" id="afBtn" title="Auto format" aria-label="Auto format"><span class="af-tip" id="afTip" aria-hidden="true">Auto format</span><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg></button>
       <button class="tb-btn" title="Clear formatting" onclick="fmt('removeFormat')" >
         <svg viewBox="0 0 24 24"><path d="M17 3H7L3 21h4l3-9 3 9h4L13 9l4-6z"/><line x1="18" y1="12" x2="22" y2="16"/><line x1="22" y1="12" x2="18" y2="16"/></svg>
       </button>
@@ -2336,6 +2343,21 @@ window.showToast = function(msg){
     });
   });
 
+
+  /* point at the sparkle: label + soft pulse for a few seconds, then it settles into the icon */
+  (function(){
+    const btn = $('afBtn'), tip = $('afTip'); let done = false;
+    const stop = () => { tip.classList.remove('on'); btn.classList.remove('hint'); };
+    function show(){
+      if(done) return; done = true;
+      setTimeout(() => { tip.classList.add('on'); btn.classList.add('hint'); setTimeout(stop, 7000); }, 400);
+    }
+    btn.addEventListener('click', stop);
+    let introSeen = false; try{ introSeen = !!localStorage.getItem('msb_af_intro_v1'); }catch(e){}
+    if(introSeen) window.addEventListener('load', () => setTimeout(show, 1200));
+    else document.addEventListener('msb-fx-closed', () => setTimeout(show, 700), { once: true });
+  })();
+
   undo.addEventListener('click', () => { if(before != null){ ed.innerHTML = before; changed(); $('afSnack').classList.remove('on'); snack('Undone'); } });
 })();
 </script>
@@ -2420,6 +2442,7 @@ window.showToast = function(msg){
   function close(){
     back.classList.remove('on'); sheet.classList.remove('on'); sheet.setAttribute('aria-hidden', 'true');
     try{ localStorage.setItem(KEY, '1'); }catch(e){}
+    document.dispatchEvent(new Event('msb-fx-closed'));
   }
   document.getElementById('fxSkip').addEventListener('click', close);
   back.addEventListener('click', close);
