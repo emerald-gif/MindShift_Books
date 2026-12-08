@@ -78,6 +78,18 @@ module.exports = function createAuthorCatalog({ admin, db, PRODUCTS, validateDow
     return `https://api.cloudinary.com/v1_1/${CLOUD}/raw/download?${q.toString()}`;
   }
 
+  // Streams a private manuscript to `res` (used for buyer downloads and the admin's review preview).
+  async function streamManuscript(publicId, res, filename, disposition) {
+    if (!CLOUD || !API_KEY || !API_SECRET) return res.status(500).type('text/plain').send('File storage is not configured.');
+    const upstream = await fetch(signedDownloadUrl(publicId));
+    if (!upstream.ok) { console.error('[author-catalog] Cloudinary download failed', upstream.status); return res.status(502).type('text/plain').send('File unavailable.'); }
+    res.setHeader('Content-Disposition', `${disposition || 'attachment'}; filename="${filename}"`);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Cache-Control', 'no-store');
+    upstream.body.on('error', () => res.destroy());
+    upstream.body.pipe(res);
+  }
+
   // Intercepts /dl/:token for author books; everything else falls through to the store's own handler.
   router.get('/dl/:token', async (req, res, next) => {
     try {
@@ -108,5 +120,5 @@ module.exports = function createAuthorCatalog({ admin, db, PRODUCTS, validateDow
   // Load an author book before the book-detail API answers (the page may be opened before the 1-minute sync).
   router.get('/api/product/:id', async (req, res, next) => { await ensure([req.params.id]); next(); });
 
-  return { router, ensure, sync, startSyncJob };
+  return { router, ensure, sync, startSyncJob, streamManuscript };
 };
