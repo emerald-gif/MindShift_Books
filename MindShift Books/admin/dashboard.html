@@ -610,40 +610,6 @@
   .af-toast { position:fixed; bottom:22px; left:50%; transform:translateX(-50%); background:#0f172a; color:#fff; padding:10px 18px; border-radius:999px; font-size:.84rem; font-weight:600; z-index:950; }
   .af-note { font-size:.74rem; color:#b45309; display:block; margin-top:3px; }
 </style>
-<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-<style>
-  /* ── Writing studio ── */
-  #mindshiftArticleOverlay{position:fixed;inset:0;z-index:600;overflow-y:auto;background:#f1f0fb;flex-direction:column}
-  .ws-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;background:linear-gradient(110deg,#0b1220,#312e81);color:#fff;flex-shrink:0}
-  #maHeaderTitle{flex:1;min-width:120px;font:800 .95rem 'Plus Jakarta Sans',sans-serif}
-  .ws-btn{padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;font-weight:700;font-size:.82rem;cursor:pointer}
-  .ws-magic{background:#fff;color:#4f46e5;border-color:#fff}
-  .ws-cancel{display:none}
-  #maError{position:sticky;top:60px;z-index:5;padding:10px 16px;background:#fef2f2;color:#991b1b;font-size:.84rem;font-weight:600}
-  .ws-grid{display:grid;grid-template-columns:minmax(0,760px) 320px;gap:20px;justify-content:center;align-items:start;padding:20px 16px 60px;width:100%}
-  .ws-paper,.ws-side{background:#fff;border:1px solid #e6e8f0;border-radius:18px;padding:22px;min-width:0}
-  .ws-paper .msb-title-input{border:0;padding:0;margin-bottom:16px;font:800 2rem/1.18 'Plus Jakarta Sans',sans-serif;letter-spacing:-.03em;resize:none;overflow:hidden}
-  .ws-paper .msb-editor-wrap{overflow:visible;border:0;margin:0}
-  .ws-paper .msb-toolbar{position:sticky;top:60px;z-index:4;border:1px solid #e6e8f0;border-radius:12px;background:#f7f7ff}
-  .ws-paper .msb-editor-body{min-height:55vh;padding:24px 4px;font-family:'Source Serif 4',Georgia,serif;font-size:18px;line-height:1.8}
-  .ws-paper .art-body *{font-family:inherit}
-  .ws-paper .art-body p{margin-bottom:22px}
-  .ws-paper .art-body h2{font:800 22px/1.3 Inter,sans-serif;margin:36px 0 14px;padding-left:14px;border-left:4px solid #4f46e5}
-  .ws-paper .art-body h3{font:800 18px/1.35 Inter,sans-serif;margin:28px 0 10px}
-  .ws-paper .art-body li{margin-bottom:9px}
-  .ws-paper .art-body hr{border:0;border-top:1px solid #e5e9f0;width:40%;margin:36px auto}
-  @media(max-width:1000px){.ws-grid{grid-template-columns:minmax(0,1fr)}.ws-paper,.ws-side{padding:16px}.ws-paper .msb-title-input{font-size:1.6rem}.ws-paper .msb-toolbar{position:static}}
-  .ws-paper .msb-toolbar,.ws-paper .msb-toolbar{position:sticky;top:var(--wsh,60px);flex-wrap:nowrap;overflow-x:auto;align-items:center;box-shadow:0 8px 20px -14px rgba(15,23,42,.4)}
-  .ws-styles{display:flex;gap:6px}
-  .ws-paper .art-body h2.g{border-left:0;padding-left:0}
-  .msb-toolbar>*{flex-shrink:0}
-  .msb-toolbar{scrollbar-width:none}
-  .ws-chip{flex-shrink:0;padding:7px 12px;border-radius:99px;border:1px solid #d9dcf0;background:#fff;color:#1f2937;font-size:.76rem;font-weight:700;cursor:pointer;white-space:nowrap}
-  .ws-styles{order:-1;padding-right:8px}
-  #maError{top:var(--wsh,60px)}
-</style>
-<link rel="stylesheet" href="/editorial.css">
-<script src="/editorial-format.js"></script>
 </head>
 <body>
 
@@ -672,6 +638,8 @@
     <button class="nav-item" id="tabUsers" data-title="Users" title="Users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H7a4 4 0 00-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M21 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg><span class="nav-text">Users</span></button>
     <button class="nav-item" id="tabCreators" data-title="Creators" title="Creators"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="8" r="3.3"/><path d="M1.8 20a6.7 6.7 0 0113.4 0"/><path d="M18 7v6"/><path d="M15 10h6"/></svg><span class="nav-text">Creators</span></button>
     <button class="nav-item" id="tabCreatorProgram" data-title="Creator Program" title="Creator Program"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M9.5 13.5L7 22l5-3 5 3-2.5-8.5"/></svg><span class="nav-text">Creator Program</span></button>
+    <div class="nav-label">Publishing</div>
+    <button class="nav-item" id="tabPublishing" data-title="Publishing" title="Publishing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 012-2h12v16H6a2 2 0 00-2 2V5z"/><path d="M4 19a2 2 0 012-2h12"/></svg><span class="nav-text">Publishing</span><span class="nav-badge amber" id="pubBadge" style="display:none;">0</span></button>
     <div class="nav-label">Finance</div>
     <button class="nav-item" id="tabAffiliates" data-title="Affiliates" title="Affiliates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 9.3a3 3 0 010 5.4"/><path d="M18.5 20a5.5 5.5 0 00-3-4.9"/></svg><span class="nav-text">Affiliates</span></button>
     <button class="nav-item" id="tabPayouts" data-title="Payouts" title="Payouts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.2"/><circle cx="12" cy="12" r="2.6"/></svg><span class="nav-text">Payouts</span></button>
@@ -921,6 +889,60 @@
 
     <div id="afModal" class="af-modal" style="display:none;"><div class="af-modal-card"><button type="button" class="af-modal-x" id="afModalX" aria-label="Close">×</button><div id="afModalBody"></div></div></div>
     <div id="afToast" class="af-toast" style="display:none;"></div>
+  </div>
+
+  <div id="publishingPage" style="display:none;">
+    <div class="broadcast-subtabs" style="flex-wrap:wrap;">
+      <button type="button" class="tab-btn active" data-pubtab="overview">Overview</button>
+      <button type="button" class="tab-btn" data-pubtab="books">Books</button>
+      <button type="button" class="tab-btn" data-pubtab="authors">Authors</button>
+      <button type="button" class="tab-btn" data-pubtab="settings">Settings</button>
+    </div>
+
+    <div data-pubpane="overview">
+      <div class="panel full-panel" style="padding-bottom:18px;">
+        <h2>MindShift Publishing</h2>
+        <div id="pubOvChips" class="af-chips"><div class="af-chip"><b>…</b>Loading</div></div>
+        <p class="empty" id="pubOvNote" style="text-align:left;padding-bottom:0;"></p>
+      </div>
+    </div>
+
+    <div data-pubpane="books" style="display:none;">
+      <div class="panel full-panel" style="padding-bottom:16px;">
+        <h2>Author books</h2>
+        <div class="af-filters">
+          <select id="pubBookStatus"><option value="review">In review</option><option value="published">Published</option><option value="draft">Drafts</option><option value="unpublished">Unpublished</option><option value="">All</option></select>
+          <button type="button" class="pay-btn" id="pubBookGo">Refresh</button>
+        </div>
+        <div style="overflow-x:auto;"><table>
+          <thead><tr><th>Book</th><th>Author</th><th>Category</th><th class="num">Price</th><th>Status</th><th class="num"></th></tr></thead>
+          <tbody id="pubBooksBody"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <div data-pubpane="authors" style="display:none;">
+      <div class="panel full-panel" style="padding-bottom:16px;">
+        <h2>Authors</h2>
+        <div style="overflow-x:auto;"><table>
+          <thead><tr><th>Author</th><th>Contact</th><th class="num">Sold</th><th class="num">Earned</th><th class="num">Paid out</th><th class="num">Pending</th><th>Status</th><th class="num"></th></tr></thead>
+          <tbody id="pubAuthorsBody"><tr><td colspan="8" class="empty">Loading…</td></tr></tbody>
+        </table></div>
+        <p class="empty" style="text-align:left;padding-bottom:0;">Pay author royalties in the <b>Payouts</b> tab — they appear there with “(Author)” after the name.</p>
+      </div>
+    </div>
+
+    <div data-pubpane="settings" style="display:none;">
+      <div class="panel full-panel" style="padding-bottom:20px;max-width:520px;">
+        <h2>Publishing settings</h2>
+        <div class="af-field"><label for="pubSetPct">Author share (%)</label><input id="pubSetPct" type="number" min="10" max="95" step="0.5"><small>What authors keep of each sale. Affiliate commissions on their books come out of this share.</small></div>
+        <div class="af-field"><label for="pubSetHold">Royalty hold (days)</label><input id="pubSetHold" type="number" min="0" max="90" step="1"><small>How long a royalty stays Pending before it becomes available for payout.</small></div>
+        <button type="button" class="pay-btn" id="pubSetSave">Save settings</button>
+        <span id="pubSetMsg" class="af-msg"></span>
+      </div>
+    </div>
+
+    <div id="pubModal" class="af-modal" style="display:none;"><div class="af-modal-card"><button type="button" class="af-modal-x" id="pubModalX" aria-label="Close">×</button><div id="pubModalBody"></div></div></div>
   </div>
 
   <div id="payoutsPage" style="display:none;">
@@ -1493,22 +1515,51 @@
   </div>
 
   <!-- New Article composer — publishes as the official MindShift Books account, mirrors write.html -->
-  <div id="mindshiftArticleOverlay" style="display:none;">
-    <header class="ws-top">
-      <button type="button" id="maCloseBtn" class="ws-btn">Back</button>
-      <div id="maHeaderTitle">Write Article — MindShift Books</div>
-      <button type="button" id="maUndoFormat" class="ws-btn" hidden>Undo format</button>
-      <button type="button" id="maAutoFormat" class="ws-btn ws-magic">✨ Auto format</button>
-      <button type="button" id="maCancelBtn" class="ws-btn ws-cancel">Cancel</button>
-      <button type="button" id="maPublishBtn" class="btn-primary">Publish</button>
-    </header>
-    <div id="maError" style="display:none;"></div>
-    <div class="ws-grid">
-      <main class="ws-paper">
-        <textarea class="msb-title-input" id="maTitle" rows="1" placeholder="Your headline"></textarea>
-        <div class="msb-editor-wrap">
-          <div class="msb-toolbar" id="maToolbar">
-          <div class="ws-styles" style="flex-direction:row"><button type="button" class="ws-chip" data-block="p">Normal</button><button type="button" class="ws-chip" data-block="lead">Intro</button><button type="button" class="ws-chip" data-block="punch">Standout</button><button type="button" class="ws-chip" data-block="pull-quote">Pull quote</button><button type="button" class="ws-chip" data-block="key-box">Key box</button><button type="button" class="ws-chip" data-block="callout">Tip box</button><button type="button" class="ws-chip" onclick="maFmt('insertUnorderedList')">• Bullets</button><button type="button" class="ws-chip" onclick="maFmt('insertHorizontalRule')">— Divider</button><button type="button" class="ws-chip" id="maChecks">✓ Checklist</button><button type="button" class="ws-chip" id="maMark">Highlight</button></div><button type="button" class="msb-tb-btn" title="Bold" onclick="maFmt('bold')"><b>B</b></button>
+  <div id="mindshiftArticleOverlay" style="display:none;position:fixed;inset:0;z-index:600;background:rgba(15,23,42,0.55);align-items:flex-start;justify-content:center;overflow-y:auto;padding:40px 16px;">
+    <div style="background:#fff;border-radius:16px;max-width:680px;width:100%;padding:28px;margin-bottom:40px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <img src="/MINDSHIFT.jpg" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover;background:linear-gradient(135deg,#4f46e5,#06b6d4);">
+          <div style="font-size:0.95rem;font-weight:800;color:var(--primary);" id="maHeaderTitle">Write Article — MindShift Books</div>
+        </div>
+        <button id="maCloseBtn" style="flex-shrink:0;width:32px;height:32px;border-radius:50%;border:1.5px solid var(--border);background:#fff;cursor:pointer;font-size:1.1rem;line-height:1;">&times;</button>
+      </div>
+
+      <!-- Cover image -->
+      <div class="msb-cover-zone" id="maCoverZone">
+        <div class="msb-cover-placeholder" id="maCoverPlaceholder">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:26px;height:26px"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          <span>Add Cover Image</span>
+        </div>
+        <img id="maCoverPreview" src="" alt="" style="display:none">
+        <div class="msb-cover-overlay">Change Cover</div>
+      </div>
+      <input type="file" id="maCoverFileInput" accept="image/*" style="display:none">
+      <input type="hidden" id="maCoverUrl" value="">
+
+      <!-- Title -->
+      <div style="font-size:0.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Title</div>
+      <textarea class="msb-title-input" id="maTitle" rows="2" placeholder="Write a compelling title…"></textarea>
+
+      <!-- Category -->
+      <div style="font-size:0.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Category</div>
+      <div class="msb-cat-pills" id="maCatPills"></div>
+
+      <!-- Subcategory -->
+      <div id="maSubCatSection" style="display:none;">
+        <div style="font-size:0.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Tag (optional)</div>
+        <div class="msb-cat-pills" id="maSubCatPills"></div>
+      </div>
+
+      <!-- Brief -->
+      <div style="font-size:0.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Brief Summary <span style="text-transform:none;font-weight:400;">(shows on article card)</span></div>
+      <textarea class="msb-brief-input" id="maBrief" rows="2" maxlength="160" placeholder="One or two lines that make people want to read…"></textarea>
+      <div style="text-align:right;font-size:0.7rem;color:var(--muted);margin-bottom:14px;" id="maBriefCount">0 / 160</div>
+
+      <!-- Editor -->
+      <div class="msb-editor-wrap">
+        <div class="msb-toolbar" id="maToolbar">
+          <button type="button" class="msb-tb-btn" title="Bold" onclick="maFmt('bold')"><b>B</b></button>
           <button type="button" class="msb-tb-btn" title="Italic" onclick="maFmt('italic')"><i>I</i></button>
           <button type="button" class="msb-tb-btn" title="Underline" onclick="maFmt('underline')"><u>U</u></button>
           <button type="button" class="msb-tb-btn" title="Strikethrough" onclick="maFmt('strikeThrough')"><s>S</s></button>
@@ -1527,41 +1578,17 @@
           <button type="button" class="msb-tb-btn" title="Link" onclick="maInsertLink()"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg></button>
           <button type="button" class="msb-tb-btn" title="Clear formatting" onclick="maFmt('removeFormat')" style="margin-left:auto;"><svg viewBox="0 0 24 24"><path d="M17 3H7L3 21h4l3-9 3 9h4L13 9l4-6z"/><line x1="18" y1="12" x2="22" y2="16"/><line x1="22" y1="12" x2="18" y2="16"/></svg></button>
         </div>
-        <div class="msb-editor-body art-body" id="maEditorBody" contenteditable="true" data-placeholder="Write or paste your article, then tap Auto format…"></div>
-          <div class="msb-word-count"><span id="maWordCount">0 words</span><span id="maReadTime">~0 min read</span></div>
-      
-        </div>
-        <input type="file" id="maBodyFileInput" accept="image/*" style="display:none">
-      </main>
-      <aside class="ws-side">
-      <!-- Cover image -->
-      <div class="msb-cover-zone" id="maCoverZone">
-        <div class="msb-cover-placeholder" id="maCoverPlaceholder">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:26px;height:26px"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-          <span>Add Cover Image</span>
-        </div>
-        <img id="maCoverPreview" src="" alt="" style="display:none">
-        <div class="msb-cover-overlay">Change Cover</div>
+        <div class="msb-editor-body" id="maEditorBody" contenteditable="true" data-placeholder="Start writing your article here…"></div>
+        <div class="msb-word-count"><span id="maWordCount">0 words</span><span id="maReadTime">~0 min read</span></div>
       </div>
-      <input type="file" id="maCoverFileInput" accept="image/*" style="display:none">
-      <input type="hidden" id="maCoverUrl" value="">
+      <input type="file" id="maBodyFileInput" accept="image/*" style="display:none">
 
-      <!-- Brief -->
-      <div style="font-size:0.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Brief Summary <span style="text-transform:none;font-weight:400;">(shows on article card)</span></div>
-      <textarea class="msb-brief-input" id="maBrief" rows="2" maxlength="160" placeholder="One or two lines that make people want to read…"></textarea>
-      <div style="text-align:right;font-size:0.7rem;color:var(--muted);margin-bottom:14px;" id="maBriefCount">0 / 160</div>
+      <div id="maError" style="display:none;color:#991b1b;font-size:0.8rem;margin-bottom:10px;"></div>
 
-      <!-- Category -->
-      <div style="font-size:0.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Category</div>
-      <div class="msb-cat-pills" id="maCatPills"></div>
-
-      <!-- Subcategory -->
-      <div id="maSubCatSection" style="display:none;">
-        <div style="font-size:0.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Tag (optional)</div>
-        <div class="msb-cat-pills" id="maSubCatPills"></div>
+      <div style="display:flex;gap:10px;">
+        <button id="maCancelBtn" style="flex:1;padding:10px 16px;border-radius:10px;border:1.5px solid var(--border);background:#fff;color:var(--primary);font-weight:700;font-size:0.85rem;cursor:pointer;">Cancel</button>
+        <button id="maPublishBtn" class="btn-primary" style="flex:1;">Publish</button>
       </div>
-
-      </aside>
     </div>
   </div>
 
@@ -1945,7 +1972,7 @@
   document.getElementById('navScrim').addEventListener('click', () => document.body.classList.remove('nav-open'));
 
   function setActiveTab(active) {
-    [tabOverview, tabAbandoned, tabAffiliates, tabPayouts, tabBroadcast, tabCreators, tabCreatorProgram, tabUsers, tabPush, tabArticles, tabNotifications].forEach(b => b.classList.toggle('active', b === active));
+    [tabOverview, tabAbandoned, tabAffiliates, tabPublishing, tabPayouts, tabBroadcast, tabCreators, tabCreatorProgram, tabUsers, tabPush, tabArticles, tabNotifications].forEach(b => b.classList.toggle('active', b === active));
     const tt = document.getElementById('topTitle'); if (tt) tt.textContent = active.getAttribute('data-title') || '';
     document.body.classList.remove('nav-open');
     // Auto-close the mobile dropdown menu whenever a tab is picked — no
@@ -1955,6 +1982,7 @@
   }
   function hideAllPages() {
     affiliatesPage.style.display = 'none';
+    publishingPage.style.display = 'none';
     payoutsPage.style.display = 'none';
     broadcastPage.style.display = 'none';
     creatorsPage.style.display = 'none';
@@ -3107,76 +3135,8 @@
     maUpdateWordCount();
   }
 
-  function maOpen(){ maRenderCatPills(); maReset(); document.getElementById('maHeaderTitle').textContent = 'Write Article — MindShift Books'; maShowStudio(); }
-  let maSnapshot = '', maBeforeFormat = null;
-  const maUndoBtn = document.getElementById('maUndoFormat');
-  new ResizeObserver(() => { const h = maOverlay.querySelector('.ws-top').offsetHeight; if(h) maOverlay.style.setProperty('--wsh', h + 'px'); }).observe(maOverlay.querySelector('.ws-top'));
-  // keep the text selection when a toolbar button is tapped
-  document.getElementById('maToolbar').addEventListener('mousedown', (e) => e.preventDefault());
-  function maCurrentBlock(){
-    const sel = window.getSelection();
-    let n = sel.rangeCount ? sel.anchorNode : null;
-    if(!n || n === maEditorBody || !maEditorBody.contains(n)) return null;
-    while(n.parentNode !== maEditorBody) n = n.parentNode;
-    if(n.nodeType === 3){ document.execCommand('formatBlock', false, 'p'); return maCurrentBlock(); }
-    return n;
-  }
-  document.getElementById('maToolbar').addEventListener('click', (e) => {
-    const chip = e.target.closest('.ws-chip');
-    if(!chip || chip.hasAttribute('onclick')) return;
-    maError.style.display = 'none';
-    if(chip.id === 'maChecks'){
-      let a = window.getSelection().anchorNode;
-      let list = a && maEditorBody.contains(a) && (a.nodeType === 1 ? a : a.parentElement).closest('ul');
-      if(list){ list.classList.toggle('checks'); return; }
-      const cur = maCurrentBlock();
-      if(!cur || cur.tagName !== 'P'){ maShowError('Tap inside a list or paragraph first'); return; }
-      list = document.createElement('ul'); list.className = 'checks';
-      const li = document.createElement('li'); li.innerHTML = cur.innerHTML; list.append(li);
-      cur.replaceWith(list); window.getSelection().collapse(li, li.childNodes.length); return;
-    }
-    if(chip.id === 'maMark'){
-      const sel = window.getSelection();
-      if(!sel.rangeCount || sel.isCollapsed || !maEditorBody.contains(sel.anchorNode)){ maShowError('Select some words to highlight'); return; }
-      const r = sel.getRangeAt(0), m = document.createElement('mark');
-      m.append(r.extractContents()); r.insertNode(m); sel.removeAllRanges(); return;
-    }
-    const b = maCurrentBlock();
-    if(!b || !/^(P|DIV|H2|H3)$/.test(b.tagName) || b.matches('.msb-book-embed,.toc')){ maShowError('Tap inside a paragraph first'); return; }
-    let kind = chip.dataset.block;
-    if(b.classList.contains(kind)) kind = 'p';
-    const isBox = b.classList.contains('key-box');
-    const source = isBox ? [...b.querySelectorAll('li')].map(li => li.innerHTML).join('<br>') : b.innerHTML;
-    const n = document.createElement(kind === 'pull-quote' || kind === 'key-box' ? 'div' : 'p');
-    if(kind !== 'p') n.className = kind;
-    n.innerHTML = kind === 'key-box' ? '<div class="key-box-title">Key takeaways</div><ul><li>' + source + '</li></ul>' : source;
-    b.replaceWith(n);
-    window.getSelection().collapse(n, n.childNodes.length);
-    maUpdateWordCount();
-  });
-  const maState = () => JSON.stringify([maTitle.value, maBrief.value, maCleanBody(), maCoverUrl.value, maSelectedCat, maSelectedSubCat]);
-  function maShowStudio(){
-    maOverlay.style.display = 'flex';
-    document.body.style.overflow = 'hidden';
-    maOverlay.scrollTop = 0;
-    [maTitle, maBrief].forEach(t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; });
-    maBeforeFormat = null; maUndoBtn.hidden = true;
-    maSnapshot = maState();
-  }
-  function maClose(){ maOverlay.style.display = 'none'; document.body.style.overflow = ''; }
-  function maLeave(){ if(maState() === maSnapshot || confirm('Leave without saving your changes?')) maClose(); }
-  window.addEventListener('beforeunload', (e) => { if(maOverlay.style.display === 'flex' && maState() !== maSnapshot) e.preventDefault(); });
-  document.getElementById('maAutoFormat').addEventListener('click', () => {
-    maError.style.display = 'none';
-    if(!maEditorBody.innerText.trim()){ maShowError('Write or paste your article first'); return; }
-    maBeforeFormat = maEditorBody.innerHTML;
-    maEditorBody.innerHTML = window.msbAutoFormat(maCleanBody());
-    maHydrateBooks(); maUpdateWordCount(); maUndoBtn.hidden = false;
-  });
-  maUndoBtn.addEventListener('click', () => {
-    if(maBeforeFormat === null) return;
-    maEditorBody.innerHTML = maBeforeFormat; maBeforeFormat = null; maUndoBtn.hidden = true; maUpdateWordCount();
-  });
+  function maOpen(){ maRenderCatPills(); maReset(); document.getElementById('maHeaderTitle').textContent = 'Write Article — MindShift Books'; maOverlay.style.display = 'flex'; }
+  function maClose(){ maOverlay.style.display = 'none'; }
 
   function maOpenForEdit(s){
     maEditId = s.id;
@@ -3194,12 +3154,13 @@
     if (maSelectedCat) maRenderSubCatPills(maSelectedCat, maSelectedSubCat);
     maPublishBtn.disabled = false; maPublishBtn.textContent = 'Save changes';
     maUpdateWordCount();
-    maShowStudio();
+    maOverlay.style.display = 'flex';
   }
 
   document.getElementById('newMindshiftArticleBtn').addEventListener('click', maOpen);
-  document.getElementById('maCloseBtn').addEventListener('click', maLeave);
-  document.getElementById('maCancelBtn').addEventListener('click', maLeave);
+  document.getElementById('maCloseBtn').addEventListener('click', maClose);
+  document.getElementById('maCancelBtn').addEventListener('click', maClose);
+  maOverlay.addEventListener('click', (e) => { if(e.target === maOverlay) maClose(); });
 
   maPublishBtn.addEventListener('click', async () => {
     const title = maTitle.value.trim();
@@ -4465,6 +4426,152 @@ ${ctaBlock}${captionBlock}${assetsBlock}${affiliateLinkBlock}
     }
   });
 
+
+  // ── Publishing tab (MindShift Publishing admin) ──
+  const tabPublishing = document.getElementById('tabPublishing');
+  const publishingPage = document.getElementById('publishingPage');
+  async function pubJson(path, opts) {
+    const res = await fetch(path, opts);
+    if (res.status === 401) { window.location.href = '/admin/login'; throw new Error('Not signed in'); }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Request failed');
+    return data;
+  }
+  const pubPost = (path, body) => pubJson(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+  const pubEsc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const PUB_LABEL = { draft: 'Draft', review: 'In review', published: 'Published', unpublished: 'Unpublished' };
+  const PUB_BADGE = { draft: 'owed', review: 'owed', published: 'settled', unpublished: 'bad' };
+  let pubBooks = [];
+
+  tabPublishing.addEventListener('click', () => {
+    setActiveTab(tabPublishing);
+    rangeSelect.style.display = 'none';
+    loadingWrap.style.display = 'none';
+    content.style.display = 'none';
+    hideAllPages();
+    publishingPage.style.display = 'block';
+    loadPubOverview();
+  });
+  document.querySelectorAll('[data-pubtab]').forEach(btn => btn.addEventListener('click', () => {
+    const key = btn.getAttribute('data-pubtab');
+    document.querySelectorAll('[data-pubtab]').forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('[data-pubpane]').forEach(p => { p.style.display = p.getAttribute('data-pubpane') === key ? '' : 'none'; });
+    if (key === 'overview') loadPubOverview();
+    if (key === 'books') loadPubBooks();
+    if (key === 'authors') loadPubAuthors();
+    if (key === 'settings') loadPubSettings();
+  }));
+
+  async function loadPubOverview() {
+    try {
+      const d = await pubJson('/api/admin/publishing/overview');
+      const chip = (v, l) => `<div class="af-chip"><b>${v}</b>${l}</div>`;
+      document.getElementById('pubOvChips').innerHTML =
+        chip(d.books.review, 'Books in review') + chip(d.books.published, 'Published') + chip(d.books.draft, 'Drafts') + chip(d.authors, 'Authors') + chip(d.sales, 'Copies sold') +
+        chip(fmtNgn(d.royalties.owed), 'Royalties owed') + chip(fmtNgn(d.royalties.pending), 'Pending royalties') + chip(fmtNgn(d.royalties.paidOut), 'Paid to authors');
+      document.getElementById('pubOvNote').textContent = d.payoutsPending.count
+        ? `${d.payoutsPending.count} author payout${d.payoutsPending.count === 1 ? '' : 's'} (${fmtNgn(d.payoutsPending.amount)}) waiting in the Payouts tab.`
+        : 'No author payouts waiting.';
+      setPubBadge(d.books.review);
+    } catch (e) { document.getElementById('pubOvChips').innerHTML = `<div class="af-chip"><b>!</b>${pubEsc(e.message)}</div>`; }
+  }
+  function setPubBadge(n) { const b = document.getElementById('pubBadge'); if (b) { b.textContent = n; b.style.display = n > 0 ? '' : 'none'; } }
+
+  async function loadPubBooks() {
+    const body = document.getElementById('pubBooksBody');
+    body.innerHTML = '<tr><td colspan="6" class="empty">Loading…</td></tr>';
+    try {
+      const d = await pubJson('/api/admin/publishing/books?status=' + encodeURIComponent(document.getElementById('pubBookStatus').value));
+      pubBooks = d.books;
+      body.innerHTML = d.books.length ? d.books.map(b => `
+        <tr data-id="${pubEsc(b.id)}">
+          <td><b>${pubEsc(b.title)}</b>${b.submittedAt ? `<br><span style="font-size:.72rem;color:#667085;">Sent ${fmtDateTime(b.submittedAt)}</span>` : ''}</td>
+          <td>${pubEsc(b.authorName)}</td><td>${pubEsc(b.category)}</td><td class="num">${fmtNgn(b.priceNGN)}</td>
+          <td><span class="aff-badge ${PUB_BADGE[b.status] || 'owed'}">${PUB_LABEL[b.status] || b.status}</span></td>
+          <td class="num"><button type="button" class="af-mini" data-act="open">Open</button></td>
+        </tr>`).join('') : '<tr><td colspan="6" class="empty">No books here.</td></tr>';
+    } catch (e) { body.innerHTML = `<tr><td colspan="6" class="empty">${pubEsc(e.message)}</td></tr>`; }
+  }
+  document.getElementById('pubBookGo').addEventListener('click', loadPubBooks);
+  document.getElementById('pubBookStatus').addEventListener('change', loadPubBooks);
+
+  const pubModal = document.getElementById('pubModal');
+  document.getElementById('pubModalX').addEventListener('click', () => { pubModal.style.display = 'none'; });
+  document.getElementById('pubBooksBody').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-act="open"]'); if (!btn) return;
+    openPubBook(pubBooks.find(x => x.id === btn.closest('tr').dataset.id));
+  });
+  function openPubBook(b) {
+    if (!b) return;
+    const row = (k, v) => `<div style="display:flex;gap:10px;padding:6px 0;border-top:1px solid #eef0f4;font-size:.84rem;"><span style="width:104px;color:#667085;flex:none;">${k}</span><span style="min-width:0;word-break:break-word;">${v}</span></div>`;
+    const canPublish = b.status !== 'published', ready = b.hasPdf && b.coverUrl;
+    document.getElementById('pubModalBody').innerHTML = `
+      <h3 style="margin:0 0 4px;">${pubEsc(b.title)}</h3>
+      <div style="color:#667085;font-size:.8rem;margin-bottom:10px;">by ${pubEsc(b.authorName)} · <span class="aff-badge ${PUB_BADGE[b.status] || 'owed'}">${PUB_LABEL[b.status] || b.status}</span></div>
+      ${b.coverUrl ? `<img src="${pubEsc(b.coverUrl)}" alt="" style="width:96px;border-radius:8px;margin-bottom:8px;">` : ''}
+      ${row('Category', pubEsc(b.category) + (b.subcategories.length ? ' · ' + b.subcategories.map(pubEsc).join(', ') : ''))}
+      ${row('Price', fmtNgn(b.priceNGN))}
+      ${row('Description', b.description ? pubEsc(b.description) : '—')}
+      ${row('PDF', b.hasPdf ? `<a href="/api/admin/publishing/books/${encodeURIComponent(b.id)}/file" target="_blank" rel="noopener">Open PDF</a>${b.pdfKB ? ' · ' + (b.pdfKB / 1024).toFixed(1) + ' MB' : ''}` : '<span style="color:#b42318;">Not uploaded</span>')}
+      ${row('Cover', b.coverUrl ? 'Uploaded' : '<span style="color:#b42318;">Missing</span>')}
+      ${row('Affiliates', b.affiliateEnabled ? `Open to all at ${b.affiliatePercent}%` : 'Off')}
+      ${row('Sold', b.sales)}
+      ${b.reviewNote ? row('Last note', pubEsc(b.reviewNote)) : ''}
+      <div class="af-field" style="margin-top:12px;"><label for="pubNote">Note to author (when sending back)</label><input id="pubNote" type="text" maxlength="500" placeholder="e.g. Please add a clearer cover"></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;">
+        ${canPublish ? `<button type="button" class="pay-btn" data-pubact="published" ${ready ? '' : 'disabled title="Needs a PDF and a cover"'}>Approve &amp; publish</button>` : `<button type="button" class="af-mini danger" data-pubact="unpublished">Unpublish</button>`}
+        ${b.status === 'review' ? '<button type="button" class="af-mini" data-pubact="draft">Send back to author</button>' : ''}
+      </div>
+      <span id="pubActMsg" class="af-msg"></span>`;
+    pubModal.style.display = 'flex';
+    document.getElementById('pubModalBody').querySelectorAll('[data-pubact]').forEach(btn => btn.addEventListener('click', async () => {
+      const status = btn.dataset.pubact, msg = document.getElementById('pubActMsg');
+      if (status === 'unpublished' && !confirm('Take this book off sale? Past buyers keep their access.')) return;
+      btn.disabled = true; msg.textContent = '';
+      try {
+        await pubPost('/api/admin/publishing/books/' + encodeURIComponent(b.id) + '/status', { status, note: (document.getElementById('pubNote') || {}).value || '' });
+        pubModal.style.display = 'none'; loadPubBooks(); loadPubOverview();
+      } catch (e) { msg.textContent = e.message; btn.disabled = false; }
+    }));
+  }
+
+  async function loadPubAuthors() {
+    const body = document.getElementById('pubAuthorsBody');
+    try {
+      const d = await pubJson('/api/admin/publishing/authors');
+      body.innerHTML = d.authors.length ? d.authors.map(a => `
+        <tr data-uid="${pubEsc(a.uid)}">
+          <td><b>${pubEsc(a.penName)}</b><br><span style="font-size:.72rem;color:#667085;">${a.hasBank ? 'Bank added' : 'No bank yet'}</span></td>
+          <td>${pubEsc(a.email)}<br><span style="font-size:.72rem;color:#667085;">${pubEsc(a.phone || '')}</span></td>
+          <td class="num">${a.sales}</td><td class="num">${fmtNgn(a.earned)}</td><td class="num">${fmtNgn(a.paidOut)}</td><td class="num">${fmtNgn(a.pendingRoyalty)}</td>
+          <td><span class="aff-badge ${a.status === 'active' ? 'settled' : 'bad'}">${pubEsc(a.status)}</span></td>
+          <td class="num"><button type="button" class="af-mini ${a.status === 'active' ? 'danger' : ''}" data-act="${a.status === 'active' ? 'suspended' : 'active'}">${a.status === 'active' ? 'Suspend' : 'Reactivate'}</button></td>
+        </tr>`).join('') : '<tr><td colspan="8" class="empty">No authors yet.</td></tr>';
+    } catch (e) { body.innerHTML = `<tr><td colspan="8" class="empty">${pubEsc(e.message)}</td></tr>`; }
+  }
+  document.getElementById('pubAuthorsBody').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-act]'); if (!btn) return;
+    if (btn.dataset.act === 'suspended' && !confirm('Suspend this author? Their payouts pause and they can’t edit books.')) return;
+    btn.disabled = true;
+    try { await pubPost('/api/admin/publishing/authors/' + encodeURIComponent(btn.closest('tr').dataset.uid) + '/status', { status: btn.dataset.act }); loadPubAuthors(); }
+    catch (err) { alert(err.message); btn.disabled = false; }
+  });
+
+  async function loadPubSettings() {
+    try {
+      const d = await pubJson('/api/admin/publishing/settings');
+      document.getElementById('pubSetPct').value = d.royaltyPercent; document.getElementById('pubSetHold').value = d.holdDays;
+    } catch (e) { document.getElementById('pubSetMsg').textContent = e.message; }
+  }
+  document.getElementById('pubSetSave').addEventListener('click', async () => {
+    const btn = document.getElementById('pubSetSave'), msg = document.getElementById('pubSetMsg');
+    btn.disabled = true; msg.textContent = '';
+    try { await pubPost('/api/admin/publishing/settings', { royaltyPercent: document.getElementById('pubSetPct').value, holdDays: document.getElementById('pubSetHold').value }); msg.textContent = 'Saved.'; }
+    catch (e) { msg.textContent = e.message; }
+    btn.disabled = false;
+  });
+  // Keep the "books in review" badge fresh on page load.
+  pubJson('/api/admin/publishing/overview').then(d => setPubBadge(d.books.review)).catch(() => {});
 </script>
 
 <!-- Terminal-style activity log overlay — shows every automatic and manual
