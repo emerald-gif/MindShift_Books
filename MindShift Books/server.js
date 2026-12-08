@@ -286,7 +286,12 @@ function _bookSummary(p){
   if (t.length > 170) t = t.slice(0, 167).replace(/\s+\S*$/, '') + '…';
   return t;
 }
-function serveReviewPage(req, res, id) {
+let authorCatalogEnsure = null;   // set once ./server/author-catalog is created (below)
+async function serveReviewPage(req, res, id) {
+  if (id && authorCatalogEnsure && !(bookstoreRouter.PRODUCTS && bookstoreRouter.PRODUCTS[id])) await authorCatalogEnsure([id]).catch(() => {});
+  return serveReviewPageNow(req, res, id);
+}
+function serveReviewPageNow(req, res, id) {
   const p = bookstoreRouter.PRODUCTS && bookstoreRouter.PRODUCTS[id];
   if (!p) return res.sendFile(_reviewFile);
   fs.readFile(_reviewFile, 'utf8', (err, html) => {
@@ -300,6 +305,7 @@ function serveReviewPage(req, res, id) {
     const wide = p.preview && p.preview.ogImage;
     const image = wide ? `${base}/${encodeURI(p.preview.ogImage)}`
                 : p.coverPath ? `${base}/_img?src=/${encodeURI(String(p.coverPath).replace(/^\/+/, ''))}&w=640`
+                : p.coverUrl ? p.coverUrl
                 : `${base}/og-image.jpg`;
     html = html.replace(/<title>[^<]*<\/title>/, `<title>${_escAttr(title)}</title>`);
     html = html.replace('</head>', '<script>window.MSB_BOOK_ID=' + JSON.stringify(p.id) + ';</script></head>');
@@ -1102,7 +1108,13 @@ async function getExchangeRate() {
 // of the same module.
 const bookstoreRouter = require('./server/bookstore');
 const { PRODUCTS, mintDownloadToken } = bookstoreRouter;
+// Books published through MindShift Publishing are loaded into PRODUCTS (see server/author-catalog.js). This router
+// must come BEFORE the store router: it serves author-book downloads and loads them on demand.
+const authorCatalog = require('./server/author-catalog')({ admin, db, PRODUCTS, validateDownloadToken: bookstoreRouter.validateDownloadToken });
+authorCatalogEnsure = authorCatalog.ensure;
+app.use(authorCatalog.router);
 app.use(bookstoreRouter);
+if (db) authorCatalog.startSyncJob();
 
 // Product-specific affiliate attribution (click tracking, commissions, settlement, refunds).
 // See server/affiliate-attribution.js. The affiliate dashboard itself is the separate affiliate service.
@@ -4060,6 +4072,7 @@ app.post('/api/pay', optionalUser, payLimiter, async (req, res) => {
     ids = [...new Set(ids.filter(Boolean))]; // dedupe
     if (!ids.length) return res.status(400).json({ error: 'productId or productIds required' });
 
+    await authorCatalog.ensure(ids);   // books published through MindShift Publishing
     const products = ids.map(id => PRODUCTS[id]).filter(Boolean);
     if (products.length !== ids.length) return res.status(400).json({ error: 'One or more productIds are invalid' });
 
@@ -4183,6 +4196,7 @@ app.post('/api/pay', optionalUser, payLimiter, async (req, res) => {
 // affiliate commission credited, and the delivery email sent — so this is
 // one function instead of two copies that could quietly drift apart.
 async function fulfillOrder({ reference, email, buyerName, uid, productIds, ngnAmountPaid, usdTotal, fxRate, metadataItems, publicBase, paymentMethodDisplay, paidAtDate, voucherApplied, voucherAmount, affAttribution }) {
+  await authorCatalog.ensure(productIds);
   const items = productIds.map(id => {
     const product = PRODUCTS[id];
     if (!product) return null;
@@ -4192,7 +4206,7 @@ async function fulfillOrder({ reference, email, buyerName, uid, productIds, ngnA
       title: product.title,
       token,
       pdfUrl: `${publicBase}/dl/${token}`,
-      coverUrl: product.coverPath ? `${publicBase}/${product.coverPath.replace(/^\/+/, '')}` : null,
+      coverUrl: product.coverPath ? `${publicBase}/${product.coverPath.replace(/^\/+/, '')}` : (product.coverUrl || null),
       priceUSD: product.priceUSD
     };
   }).filter(Boolean);
