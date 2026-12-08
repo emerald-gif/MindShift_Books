@@ -1,7 +1,7 @@
 /* Auto format: restructures an article without rewriting any words. */
 (function(){
   const BLOCK = /^(P|DIV|H1|H2|H3|H4|UL|OL|BLOCKQUOTE|HR|IMG|PRE|TABLE|FIGURE|SECTION|ARTICLE)$/;
-  const KEEP = /\b(msb-book-embed|pull-quote|key-box)\b/;
+  const KEEP = /\b(msb-book-embed|pull-quote|key-box|callout)\b/;
   const el = (tag, cls, html) => { const n = document.createElement(tag); if(cls) n.className = cls; if(html != null) n.innerHTML = html; return n; };
   const txt = n => (n.textContent || '').replace(/\s+/g,' ').trim();
   const words = s => s.split(/\s+/).filter(Boolean).length;
@@ -43,10 +43,10 @@
 
   window.msbAutoFormat = function(html){
     const src = new DOMParser().parseFromString(html, 'text/html').body;
-    src.querySelectorAll('script,style,meta,link,iframe').forEach(n => n.remove());
+    src.querySelectorAll('script,style,meta,link,iframe,.toc').forEach(n => n.remove());
     src.querySelectorAll('*').forEach(n => {
       if(n.closest('.msb-book-embed')) return;
-      [...n.attributes].forEach(a => { if(a.name === 'style' || a.name.startsWith('on') || (a.name === 'class' && !/^(pull-quote|key-box|key-box-title|mention)$/.test(a.value))) n.removeAttribute(a.name); });
+      [...n.attributes].forEach(a => { if(a.name === 'style' || a.name.startsWith('on') || (a.name === 'class' && !/^(pull-quote|key-box|key-box-title|mention|callout)$/.test(a.value))) n.removeAttribute(a.name); });
     });
     src.querySelectorAll('span,font').forEach(n => n.replaceWith(...n.childNodes));
 
@@ -71,6 +71,9 @@
       if(/^["“][^"“”]{20,}["”](\s*[—–-]\s*[^.]{2,40})?$/.test(t)){ out.append(el('div','pull-quote', b.innerHTML)); return; }
       if(/^(step|part|law|rule|lesson|chapter|stage)\s+(\d+|one|two|three|four|five)\b/i.test(t) && words(t) <= 12){ out.append(el('h3','', b.innerHTML)); return; }
       if(words(t) <= 9 && t.length <= 70 && /^[A-Z0-9“"]/.test(t) && !/[.!,;:…”"]$/.test(t) && !b.querySelector('a')){ out.append(el('h2','', b.innerHTML)); return; }
+      if(/^(tip|note|warning|important|pro tip|try this)\s*:/i.test(t)){ b.className = 'callout'; out.append(b); return; }
+      const label = b.firstChild && b.firstChild.nodeType === 3 && b.firstChild.data.match(/^\s*([A-Z][^.!?:"“]{2,28}:)(?=\s+\S)/);
+      if(label && words(label[1]) <= 4){ const s = el('strong'); s.textContent = label[1]; b.firstChild.data = b.firstChild.data.slice(label[0].length); b.prepend(s); }
       split(b).forEach(p => out.append(p));
     });
 
@@ -90,8 +93,18 @@
     let last = -9, used = 0;
     paras.forEach((p,i) => {
       const t = txt(p), n = words(t);
-      if(i > 1 && used < 3 && i - last > 4 && n >= 5 && n <= 18 && /[.!]$/.test(t) && !p.querySelector('a,img')){ p.className = 'punch'; last = i; used++; }
+      if(i > 1 && used < 3 && i - last > 4 && n >= 4 && n <= 11 && /[.!]$/.test(t) && !p.querySelector('a,img')){ p.className = 'punch'; last = i; used++; }
     });
+    // Google-style headings, plus a contents card when there are 3 or more sections
+    const heads = [...out.children].filter(n => n.tagName === 'H2');
+    heads.forEach(h => h.className = 'g');
+    if(heads.length >= 3 && paras[0]){
+      const toc = el('div','toc', '<h3>In this article</h3>'), ol = el('ol');
+      heads.forEach(h => { const li = el('li'); li.textContent = txt(h); ol.append(li); });
+      toc.append(ol); heads[0].before(toc);
+      // keep the sign-up preview split from cutting through the card
+      const second = paras[1]; if(second && (toc.compareDocumentPosition(second) & 4)) second.after(toc);
+    }
     return out.innerHTML;
   };
 })();
