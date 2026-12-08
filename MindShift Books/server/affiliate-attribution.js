@@ -123,8 +123,8 @@ module.exports = function createAffiliateAttribution({ admin, db, PRODUCTS, getE
     if (!terms || !(terms.rate > 0)) return null;
     if (cfg.source === 'author') {
       // Never pay out more than the author's own royalty share.
-      let royaltyRate = 0.70;
-      try { const s = await db.collection('settings').doc('publishing').get(); if (s.exists) royaltyRate = num(s.data().authorRoyaltyRate, 0.1, 0.95, 0.70); } catch (e) {}
+      let royaltyRate = 0.90;
+      try { const s = await db.collection('settings').doc('publishing').get(); if (s.exists) royaltyRate = num(s.data().authorRoyaltyRate, 0.1, 0.95, 0.90); } catch (e) {}
       terms.rate = Math.min(terms.rate, royaltyRate);
     }
     return terms;
