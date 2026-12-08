@@ -350,14 +350,6 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 <script src="/article-categories.js"></script>
 <link rel="stylesheet" href="/theme.css?v=1">
 <link rel="stylesheet" href="/shell.css?v=1" media="(min-width:720px)">
-<style>
-.af-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px}
-.af-row button{padding:9px 14px;border-radius:99px;border:1.5px solid var(--border);background:var(--card);color:var(--txt);font:700 13px Inter,sans-serif;cursor:pointer}
-.af-row #afBtn{border:0;color:#fff;background:linear-gradient(135deg,#4f46e5,#7c3aed)}
-#afMsg{font-size:12px;color:var(--sub)}
-</style>
-<link rel="stylesheet" href="/editorial.css">
-<script src="/editorial-format.js"></script>
 </head>
 <body>
 
@@ -444,12 +436,6 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 
   <!-- EDITOR -->
   <div class="editor-wrap">
-    <div class="af-row">
-      <button type="button" id="afBtn">✨ Auto format</button>
-      <button type="button" id="afChecks">✓ Checklist</button>
-      <button type="button" id="afUndo" hidden>Undo format</button>
-      <span id="afMsg" role="status"></span>
-    </div>
     <div class="editor-toolbar" id="toolbar">
       <button class="tb-btn" data-cmd="undo" title="Undo" onclick="fmt('undo')">
         <svg viewBox="0 0 24 24"><polyline points="7 6 3 10 7 14"/><path d="M3 10h10a5 5 0 0 1 5 5v1a5 5 0 0 1-5 5H9"/></svg>
@@ -520,7 +506,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
         </div>
       </div>
     </div>
-    <div class="editor-body art-body" id="editorBody" contenteditable="true"
+    <div class="editor-body" id="editorBody" contenteditable="true"
       data-placeholder="Start writing your article here… Share your knowledge, experience and insights with the MindShift Books community."
       oninput="updateWordCount()"></div>
     <div class="word-count">
@@ -2117,32 +2103,6 @@ window.showToast = function(msg){
   function mirror(){ if(!hp) return; hp.disabled = submit.disabled; hp.textContent = (submit.textContent || '').replace(/\s+/g, ' ').trim() || 'Publish'; }
   new MutationObserver(mirror).observe(submit, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
   mirror();
-})();
-</script>
-<script>
-(function(){
-  const ed = document.getElementById('editorBody'), undo = document.getElementById('afUndo'), msg = document.getElementById('afMsg');
-  let before = null;
-  const changed = () => ed.dispatchEvent(new Event('input', { bubbles: true }));  // word count + autosave
-  document.getElementById('afBtn').addEventListener('click', () => {
-    msg.textContent = '';
-    if(!ed.innerText.trim()){ msg.textContent = 'Write or paste your article first'; return; }
-    before = ed.innerHTML; ed.innerHTML = window.msbAutoFormat(before); undo.hidden = false; changed();
-  });
-  undo.addEventListener('click', () => { ed.innerHTML = before; undo.hidden = true; changed(); });
-  const checks = document.getElementById('afChecks');
-  checks.addEventListener('mousedown', e => e.preventDefault());
-  checks.addEventListener('click', () => {
-    msg.textContent = '';
-    const find = () => { const n = window.getSelection().anchorNode; return n && ed.contains(n) ? (n.nodeType === 1 ? n : n.parentElement).closest('ul') : null; };
-    let list = find();
-    if(!list){
-      const n = window.getSelection().anchorNode;
-      if(!n || !ed.contains(n)){ msg.textContent = 'Tap inside your text first'; return; }
-      document.execCommand('insertUnorderedList'); list = find();
-    }
-    if(list){ list.classList.toggle('checks'); changed(); }
-  });
 })();
 </script>
 </body>
