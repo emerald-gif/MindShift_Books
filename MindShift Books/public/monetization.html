@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>(function(){try{var c=localStorage.getItem('msb_theme'),d=c==='dark'||(c!=='light'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches),r=document.documentElement;r.setAttribute('data-theme',d?'dark':'light');r.style.colorScheme=d?'dark':'light'}catch(e){}})()</script>
+<script src="/theme.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Monetization · MindShift Books</title>
+<meta name="robots" content="noindex, nofollow"/>
+<link rel="icon" href="/MINDSHIFT.jpg">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --p:#4f46e5;--p2:#06b6d4;--g:linear-gradient(90deg,#4f46e5,#06b6d4);
+  --txt:#0f172a;--sub:#6b7280;--mute:#9ca3af;
+  --bg:#ffffff;--card:#fff;--border:#eaedf2;
+  --green:#10b981;--amber:#f59e0b;--radius:18px;
+}
+html[data-theme="dark"]{--c-surface-fallback:#1f2937}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','SF Pro Text','Inter','Roboto','Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:var(--bg);color:var(--txt);min-height:100vh;padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
+.wrap{max-width:560px;margin:0 auto}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit}
+
+/* header */
+.hdr{position:sticky;top:0;z-index:100;background:var(--bg);border-bottom:1px solid var(--border);padding:env(safe-area-inset-top,0px) 16px 0;display:block}
+.hdr-in{height:56px;display:flex;align-items:center;gap:12px;max-width:560px;margin:0 auto}
+
+.btn-back{width:40px;height:40px;margin-left:-8px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--txt);flex-shrink:0}
+.btn-back svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.hdr-title{font-size:18px;font-weight:600;letter-spacing:-.2px;flex:1;text-align:center;margin-right:32px}
+
+/* tabs */
+.tabs{display:flex;gap:6px;padding:12px 16px 4px}
+.tab{border:0;background:transparent;color:var(--txt);font-size:17px;font-weight:600;padding:10px 18px;border-radius:99px;cursor:pointer;transition:background .15s,color .15s}
+.tab.on{background:var(--c-tonal,#eef2ff);color:var(--p)}
+
+/* section titles */
+.h2{font-size:24px;font-weight:700;letter-spacing:-.4px;margin:30px 16px 6px}
+.h2-sub{font-size:13.5px;color:var(--sub);margin:0 16px 12px;font-weight:500}
+
+/* updates cards (flat, Facebook-style) */
+.h2-row{display:flex;justify-content:space-between;align-items:baseline;margin:26px 16px 0}
+.h2-row .h2{margin:0}
+.see{font-size:16px;font-weight:500;color:var(--p)}
+.ups{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:14px 16px 4px;scrollbar-width:none;scroll-padding-inline:16px}
+.ups::-webkit-scrollbar{display:none}
+.up{flex:0 0 84%;scroll-snap-align:start;background:var(--c-surface,#f3f4f8);border:1px solid var(--border);border-radius:20px;padding:16px;position:relative;cursor:pointer}
+.up>svg{width:28px;height:28px;fill:none;stroke:var(--txt);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+.up b{display:block;font-size:17px;font-weight:600;margin-top:22px;letter-spacing:-.1px}
+.up span{display:block;font-size:15px;color:var(--sub);margin-top:4px;line-height:1.35;font-weight:400}
+.up .x{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(127,127,127,.18);color:var(--txt);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.up .x svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+
+/* programme rows (flat, outline icons) */
+.prog{display:flex;align-items:flex-start;gap:16px;padding:14px 16px;margin:0;cursor:pointer;transition:background .12s}
+.prog:active{background:var(--c-surface,#f3f4f8)}
+.prog-ic{width:30px;height:30px;flex-shrink:0;color:var(--txt);margin-top:2px}
+.prog-ic svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.prog-mid{flex:1;min-width:0}
+.prog-t{font-size:18px;font-weight:600;letter-spacing:-.15px}
+.prog-d{font-size:16px;color:var(--sub);line-height:1.35;margin-top:2px;font-weight:400}
+.prog-m{font-size:15px;font-weight:400;margin-top:6px;color:var(--sub)}
+.chev{width:22px;height:22px;fill:none;stroke:var(--sub);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;align-self:center}
+
+/* where to start */
+.next{margin:14px 16px 0;background:var(--c-surface,#f3f4f8);border:1px solid var(--border);border-radius:20px;padding:18px}
+.next small{display:block;font-size:13px;font-weight:600;color:var(--sub);text-transform:uppercase;letter-spacing:.6px}
+.next b{display:block;font-size:21px;font-weight:700;letter-spacing:-.3px;margin-top:6px;line-height:1.2}
+.next span{display:block;font-size:16px;color:var(--sub);margin-top:5px;line-height:1.4;font-weight:400}
+.next .go{display:inline-block;margin-top:16px;border:0;border-radius:99px;background:var(--p);color:#fff;font-weight:600;font-size:16px;padding:12px 24px;cursor:pointer}
+.steps{margin:4px 0 0;display:flex;flex-direction:column}
+.step{display:flex;gap:16px;align-items:flex-start;padding:14px 16px;cursor:pointer;transition:background .12s}
+.step:active{background:var(--c-surface,#f3f4f8)}
+.step i{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--border);color:var(--txt);font-style:normal;font-weight:600;font-size:15px;display:grid;place-items:center;margin-top:1px}
+.step i svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.step.done i{background:var(--green);border-color:var(--green)}
+.step-mid{flex:1;min-width:0}
+.step b{display:block;font-size:18px;font-weight:600;letter-spacing:-.15px}
+.step span{display:block;font-size:16px;color:var(--sub);margin-top:2px;line-height:1.35;font-weight:400}
+.step em{display:block;font-style:normal;font-size:15px;color:var(--sub);margin-top:6px}
+.step .chev{align-self:center}
+
+/* tip cards (Earning on MindShift) */
+.tips{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 16px 4px;scrollbar-width:none;scroll-padding-inline:16px}
+.tips::-webkit-scrollbar{display:none}
+.tip{flex:0 0 46%;max-width:210px;aspect-ratio:3/4;scroll-snap-align:start;border-radius:18px;padding:14px;color:#fff;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+.tip::before{content:"";position:absolute;inset:auto -30% -25% auto;width:140%;height:60%;border-radius:50%;background:rgba(255,255,255,.08)}
+.tip em{position:absolute;top:12px;left:12px;font-style:normal;font-size:12px;font-weight:600;background:rgba(255,255,255,.95);color:#111;padding:5px 10px;border-radius:99px}
+.tip b{font-size:23px;font-weight:800;line-height:1.05;letter-spacing:-.5px;position:relative}
+.tip.t1{background:linear-gradient(160deg,#334155,#4f46e5)}
+.tip.t2{background:linear-gradient(160deg,#1e3a5f,#0ea5e9)}
+.tip.t3{background:linear-gradient(160deg,#3b2a58,#a855f7)}
+.tip.t4{background:linear-gradient(160deg,#134e4a,#10b981)}
+
+/* detail pages */
+.hero-ill{display:flex;justify-content:center;padding:26px 0 8px}
+.hero-ill svg{width:150px;height:150px}
+.banner{display:flex;gap:12px;margin:14px 16px 0;padding:14px 16px;border-radius:18px;background:var(--c-surface,#f3f4f8);align-items:flex-start}
+.banner svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--p);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;margin-top:1px}
+.banner b{display:block;font-size:18px;font-weight:600}
+.banner span{display:block;font-size:16px;color:var(--sub);margin-top:2px;line-height:1.4;font-weight:400}
+.banner.ok svg{stroke:#059669}
+.lead{font-size:18px;line-height:1.45;margin:20px 16px 0;font-weight:400}
+.crit-h{margin:22px 16px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.crit-h b{font-size:18px;font-weight:700;display:block}
+.crit-h span{font-size:16px;color:var(--sub);display:block;margin-top:3px;line-height:1.4;font-weight:400}
+.segs{display:grid;gap:6px;margin:12px 16px 0}
+.segs i{height:6px;border-radius:99px;background:var(--border);display:block;transition:background .4s}
+.segs i.on{background:var(--p)}
+.seg-meta{display:flex;justify-content:space-between;margin:10px 16px 0;font-size:13px;color:var(--sub);font-weight:600}
+.crit-list{margin:14px 16px 0;border:1.5px solid var(--border);border-radius:20px;overflow:hidden;background:var(--card)}
+.crit{display:flex;align-items:center;gap:12px;padding:14px 16px}
+.crit+.crit{border-top:1px solid var(--border)}
+.crit .dot{width:24px;height:24px;border-radius:50%;border:2px solid var(--border);flex:none;display:grid;place-items:center}
+.crit.met .dot{background:var(--green);border-color:var(--green)}
+.crit .dot svg{width:13px;height:13px;stroke:#fff;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.crit.met .dot svg{opacity:1}
+.crit-t{flex:1;font-size:16px;font-weight:600;min-width:0}
+.crit-t small{display:block;font-size:14px;color:var(--sub);font-weight:400;margin-top:2px}
+.crit-n{font-size:12.5px;font-weight:800;color:var(--sub);font-variant-numeric:tabular-nums}
+.crit.met .crit-n{color:#059669}
+
+.swipe{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:16px 16px 4px;scrollbar-width:none;margin-top:6px;scroll-padding-inline:16px}
+.swipe::-webkit-scrollbar{display:none}
+.sc{flex:0 0 78%;scroll-snap-align:start;border-radius:24px;background:linear-gradient(160deg,#2563eb,#4f46e5);color:#fff;padding:22px 18px 0;min-height:340px;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;text-align:center}
+.sc.g{background:linear-gradient(160deg,#0ea5e9,#2563eb)}
+.sc.v{background:linear-gradient(160deg,#7c3aed,#4f46e5)}
+.sc h3{font-size:25px;font-weight:800;letter-spacing:-.6px;line-height:1.1}
+.sc p{font-size:14px;opacity:.9;margin-top:7px;line-height:1.4;font-weight:500}
+.phone{margin-top:20px;width:78%;flex:1;background:var(--card);color:var(--txt);border-radius:22px 22px 0 0;padding:14px 14px 0;text-align:left;box-shadow:0 -6px 30px rgba(0,0,0,.18)}
+.ph-top{display:flex;align-items:center;gap:8px}
+.ph-av{width:26px;height:26px;border-radius:50%;background:var(--g);flex:none}
+.ph-l{height:8px;border-radius:99px;background:var(--border)}
+.ph-t{font-size:12px;font-weight:800;margin-top:10px;line-height:1.3}
+.ph-img{height:56px;border-radius:12px;background:linear-gradient(120deg,#c7d2fe,#a5f3fc);margin-top:9px}
+.ph-sheet{margin-top:10px;border:1.5px solid var(--border);border-radius:16px 16px 0 0;border-bottom:0;padding:10px}
+.ph-sheet b{font-size:12.5px;font-weight:800;display:flex;justify-content:space-between;align-items:center}
+.ph-sheet b em{font-style:normal;font-size:11px;background:var(--c-tonal,#eef2ff);color:var(--p);padding:3px 8px;border-radius:99px}
+.ph-row{display:flex;gap:7px;margin-top:9px}
+.ph-chip{flex:1;border-radius:11px;background:var(--c-surface,#f3f4f8);padding:8px 0;text-align:center;font-size:12px;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:2px}
+.ph-chip svg{width:16px;height:16px}
+.ph-btn{margin-top:9px;background:var(--p);color:#fff;border-radius:99px;text-align:center;padding:9px;font-size:12px;font-weight:800}
+
+.rows{margin:6px 16px 0;display:flex;flex-direction:column}
+.row{display:flex;gap:16px;padding:14px 0;align-items:flex-start}
+.row-ic{width:30px;height:30px;flex:none;color:var(--txt);margin-top:2px}
+.row-ic svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.row b{font-size:18px;font-weight:600;letter-spacing:-.15px;display:block}
+.row span{font-size:16px;color:var(--sub);line-height:1.4;display:block;margin-top:2px;font-weight:400}
+
+.help{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 16px 0}
+.help a{border:1.5px solid var(--border);background:var(--card);border-radius:20px;padding:16px}
+.help svg{width:24px;height:24px;fill:none;stroke:var(--p);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.help b{display:block;font-size:17px;font-weight:600;margin-top:12px}
+.help span{display:block;font-size:14.5px;color:var(--sub);margin-top:3px;line-height:1.35;font-weight:400}
+
+/* sticky CTA */
+.cta{position:fixed;left:0;right:0;bottom:0;z-index:90;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,var(--bg) 70%,rgba(255,255,255,0))}
+.cta-in{max-width:560px;margin:0 auto}
+.btn{width:100%;border:0;border-radius:99px;padding:16px;font-size:16px;font-weight:800;letter-spacing:-.1px;background:var(--p);color:#fff;cursor:pointer;box-shadow:0 10px 24px -10px rgba(79,70,229,.7);transition:transform .12s,opacity .12s}
+.btn:active{transform:scale(.98)}
+.btn[disabled]{background:var(--c-surface,#eef0f5);color:var(--sub);box-shadow:none;cursor:default}
+.hide{display:none!important}
+.skel{background:linear-gradient(90deg,var(--c-surface,#f0f0f0) 25%,var(--c-surface,#e6e6e6) 50%,var(--c-surface,#f0f0f0) 75%);background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:12px}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:#0f172a;color:#fff;padding:11px 18px;border-radius:99px;font-size:13.5px;font-weight:700;opacity:0;pointer-events:none;transition:all .25s;z-index:200;white-space:nowrap}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<header class="hdr"><div class="hdr-in">
+  <button class="btn-back" id="back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+  <div class="hdr-title" id="title">Monetization</div>
+</div></header>
+
+<div class="wrap">
+
+  <!-- HOME -->
+  <section id="v-home">
+    <div class="tabs" role="tablist">
+      <button class="tab on" data-tab="earn" role="tab">Ways to earn</button>
+      <button class="tab" data-tab="start" role="tab">Where to start</button>
+    </div>
+
+    <div id="tab-earn">
+      <div class="h2-row"><div class="h2">Updates</div><a class="see" href="/whats-new">See all</a></div>
+      <div class="ups" id="ups">
+        <div class="up" data-go="content" data-id="u-content">
+          <svg viewBox="0 0 24 24"><circle cx="9" cy="7.5" r="3"/><path d="M3 20v-1a5 5 0 015-5h2a5 5 0 015 5v1"/><circle cx="17.5" cy="9" r="2.3"/><path d="M17 14.2a4 4 0 014 3.8V19"/></svg>
+          <b>Get paid for what you write</b><span>See how Content monetization works for your posts and articles.</span>
+          <button class="x" aria-label="Dismiss"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <div class="up" data-go="stars" data-id="u-stars">
+          <svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>
+          <b>Stars are coming</b><span>Soon your readers can gift you Stars on articles, posts and your profile.</span>
+          <button class="x" aria-label="Dismiss"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+      </div>
+
+      <div class="h2">Monetization programmes</div>
+
+      <div class="prog" data-go="content">
+        <div class="prog-ic"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="12" height="12" rx="2.5"/><path d="M7 7V6a2.5 2.5 0 012.5-2.5h8A2.5 2.5 0 0120 6v8a2.5 2.5 0 01-2.5 2.5H15"/><path d="M8.5 11.2v3.6l3.2-1.8z"/></svg></div>
+        <div class="prog-mid">
+          <div class="prog-t">Content monetization</div>
+          <div class="prog-d">Earn money from your posts and articles when they perform well.</div>
+          <div class="prog-m" id="m-content"><span class="skel" style="display:inline-block;width:110px;height:14px"></span></div>
+        </div>
+        <svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+      </div>
+
+      <div class="prog" data-go="stars">
+        <div class="prog-ic"><svg viewBox="0 0 24 24"><path d="M13.5 3l2.2 4.6 5 .6-3.7 3.4 1 5-4.5-2.5-4.5 2.5 1-5L6.3 8.2l5-.6z"/><path d="M4 15.5l1.4 1.4M3 20l2-.6M7 21l.4-2"/></svg></div>
+        <div class="prog-mid">
+          <div class="prog-t">Stars</div>
+          <div class="prog-d">Let your audience support you by sending Stars on your articles, posts and profile.</div>
+          <div class="prog-m" id="m-stars">Coming soon</div>
+        </div>
+        <svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+      </div>
+
+      <div class="h2" style="margin-bottom:0">Earning on MindShift</div>
+      <div class="h2-sub" style="margin-top:2px">Learn with tips for creators</div>
+      <div class="tips">
+        <a class="tip t1" href="/create-post"><em>Tip</em><b>Post 3 times a week</b></a>
+        <a class="tip t2" href="/insights"><em>Tip</em><b>Study your Insights</b></a>
+        <a class="tip t3" href="/write"><em>Tip</em><b>Write headlines readers click</b></a>
+        <a class="tip t4" href="/create-post"><em>Tip</em><b>Reply to every comment</b></a>
+      </div>
+    </div>
+
+    <div id="tab-start" class="hide">
+      <div class="h2">Where to start</div>
+      <div class="h2-sub">Follow these steps to get ready to earn on MindShift.</div>
+      <div id="next"><div class="next"><div class="skel" style="height:14px;width:90px"></div><div class="skel" style="height:24px;width:70%;margin-top:12px"></div><div class="skel" style="height:16px;width:90%;margin-top:10px"></div></div></div>
+
+      <div class="h2">Your path</div>
+      <div class="steps" id="steps"></div>
+
+      <div class="h2">Learn the basics</div>
+      <div class="rows">
+        <div class="row"><div class="row-ic"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="12" height="12" rx="2.5"/><path d="M7 7V6a2.5 2.5 0 012.5-2.5h8A2.5 2.5 0 0120 6v8a2.5 2.5 0 01-2.5 2.5H15"/><path d="M8.5 11.2v3.6l3.2-1.8z"/></svg></div><div><b>What is Content monetization?</b><span>A way to earn money when your posts and articles perform well.</span></div></div>
+        <div class="row"><div class="row-ic"><svg viewBox="0 0 24 24"><path d="M13.5 3l2.2 4.6 5 .6-3.7 3.4 1 5-4.5-2.5-4.5 2.5 1-5L6.3 8.2l5-.6z"/><path d="M4 15.5l1.4 1.4M3 20l2-.6M7 21l.4-2"/></svg></div><div><b>What are Stars?</b><span>Gifts your readers can send you on articles, posts and your profile.</span></div></div>
+        <div class="row"><div class="row-ic"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></div><div><b>Why the Creator badge matters</b><span>Your badge shows readers you post consistently, and it counts toward eligibility.</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTENT MONETIZATION -->
+  <section id="v-content" class="hide">
+    <div class="hero-ill">
+      <svg viewBox="0 0 160 160" fill="none"><defs><linearGradient id="gA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#93c5fd"/><stop offset="1" stop-color="#60a5fa"/></linearGradient><linearGradient id="gB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#6366f1"/></linearGradient></defs><rect x="16" y="52" width="76" height="86" rx="12" transform="rotate(-8 16 52)" fill="url(#gA)"/><circle cx="46" cy="84" r="9" fill="#fde68a"/><path d="M26 124l22-24 18 16 12-10 18 18z" fill="#34d399" transform="rotate(-8 16 52)"/><rect x="62" y="24" width="82" height="92" rx="14" transform="rotate(7 62 24)" fill="url(#gB)"/><path d="M92 54l32 20-32 20z" fill="#fff" transform="rotate(7 62 24)"/></svg>
+    </div>
+    <div class="crit-h"><div><b>Waiting list criteria</b><span>Meeting the criteria puts you on the waitlist, but doesn't guarantee access.</span></div></div>
+    <div class="segs" id="segs"></div>
+    <div class="seg-meta"><span id="seg-count">–</span><span id="seg-msg"></span></div>
+    <div class="crit-list" id="crit"></div>
+
+    <p class="lead">Turn your writing and influence into income. Get insights to grow your community, increase engagement and unlock new ways to earn on MindShift Books.</p>
+
+    <div class="h2">How it works</div>
+    <div class="rows">
+      <div class="row"><div class="row-ic"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></div><div><b>Earn from your creativity</b><span>You can earn money on original, well-performing posts and articles. Every article and post you publish can count toward your earnings.</span></div></div>
+      <div class="row"><div class="row-ic"><svg viewBox="0 0 24 24"><path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></svg></div><div><b>Track earnings in one place</b><span>Open Creator Studio at any time to see your views, engagement and how much you've earned.</span></div></div>
+      <div class="row"><div class="row-ic"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z"/><path d="M17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3"/></svg></div><div><b>Learn from your success</b><span>See which posts and articles perform best and how to improve your engagement for more earnings.</span></div></div>
+    </div>
+
+    <div class="h2">Get help</div>
+    <div class="help">
+      <a href="/suggestions"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg><b>Talk to us</b><span>Questions or ideas about earning</span></a>
+      <a href="/insights"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 00-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0012 2z"/></svg><b>Insights</b><span>See what's working</span></a>
+    </div>
+  </section>
+
+  <!-- STARS -->
+  <section id="v-stars" class="hide">
+    <div class="banner ok hide" id="stars-ok"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg><div><b>Notification reminder set</b><span>Your interest has been submitted. We'll notify you when Stars is available.</span></div></div>
+
+    <div class="hero-ill">
+      <svg viewBox="0 0 160 160" fill="none"><defs><linearGradient id="sG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde047"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs><path d="M88 18l16 34 37 4-28 25 8 37-33-19-33 19 8-37-28-25 37-4z" fill="url(#sG)"/><path d="M34 36l5 10 11 1-8 7 2 11-10-6-10 6 2-11-8-7 11-1z" fill="#fde047"/><path d="M128 104l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z" fill="#fcd34d"/><path d="M52 150c8-22 16-34 26-44" stroke="currentColor" stroke-opacity=".7" stroke-width="4" stroke-linecap="round"/></svg>
+    </div>
+
+    <div class="banner" id="stars-na"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg><div><b>Not yet available</b><span>We're working on making Stars available to all creators and will let you know when it opens.</span></div></div>
+
+    <p class="lead">Stars are virtual gifts from your readers that let you earn money and feel the appreciation from your community.</p>
+
+    <div class="swipe">
+      <div class="sc">
+        <h3>Stars = earnings</h3><p>Readers buy Stars to send you gifts</p>
+        <div class="phone"><div class="ph-top"><div class="ph-av"></div><div><div class="ph-l" style="width:70px"></div><div class="ph-l" style="width:44px;margin-top:4px;opacity:.6"></div></div></div><div class="ph-t">Your article, your audience</div><div class="ph-img"></div>
+          <div class="ph-sheet"><b>Buy Stars <em>★ 0</em></b><div class="ph-row"><div class="ph-chip">★<small>10</small></div><div class="ph-chip">★<small>50</small></div><div class="ph-chip">★<small>100</small></div></div></div></div>
+      </div>
+      <div class="sc g">
+        <h3>Gift anywhere</h3><p>On articles, posts and profiles</p>
+        <div class="phone"><div class="ph-top"><div class="ph-av"></div><div><div class="ph-l" style="width:70px"></div><div class="ph-l" style="width:44px;margin-top:4px;opacity:.6"></div></div></div><div class="ph-t">Loved this? Send a Star.</div><div class="ph-img" style="height:70px"></div>
+          <div class="ph-btn">★ Send a gift</div></div>
+      </div>
+      <div class="sc v">
+        <h3>Get paid</h3><p>Turn Stars into real earnings</p>
+        <div class="phone"><div class="ph-t" style="margin-top:4px">Your Stars</div><div style="font-size:30px;font-weight:800;letter-spacing:-1px;margin-top:6px">★ 0</div><div class="ph-l" style="width:80%;margin-top:12px"></div><div class="ph-l" style="width:55%;margin-top:7px;opacity:.6"></div><div class="ph-btn" style="margin-top:16px">Cash out</div></div>
+      </div>
+    </div>
+
+    <div class="h2">Where readers can send Stars</div>
+    <div class="rows">
+      <div class="row"><div class="row-ic"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg></div><div><b>On your articles</b><span>A reader finishes your article and shows their appreciation with a Star gift.</span></div></div>
+      <div class="row"><div class="row-ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 15l5-5 4 4 3-3 6 6"/></svg></div><div><b>On your posts</b><span>Gift a Star right from a post in the feed or on the post page.</span></div></div>
+      <div class="row"><div class="row-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg></div><div><b>On your profile</b><span>Fans who love your work overall can support you straight from your profile.</span></div></div>
+    </div>
+
+    <div class="h2">How it works</div>
+    <div class="rows">
+      <div class="row"><div class="row-ic"><svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.1 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg></div><div><b>Readers buy Stars</b><span>They add Stars to their balance and send them as gifts.</span></div></div>
+      <div class="row"><div class="row-ic"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></div><div><b>You earn</b><span>Stars you receive turn into earnings you can track in Creator Studio.</span></div></div>
+    </div>
+  </section>
+</div>
+
+<div class="cta hide" id="cta"><div class="cta-in"><button class="btn" id="notify">Notify me</button></div></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js';
+import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
+
+const fbApp = initializeApp({
+  apiKey:"AIzaSyDTn70s1_uIiSOR6lPLY_nKh8Ff1FViFCs",
+  authDomain:"mindshiftbooks-c4451.firebaseapp.com",
+  projectId:"mindshiftbooks-c4451",
+  storageBucket:"mindshiftbooks-c4451.firebasestorage.app",
+  messagingSenderId:"388697987853",
+  appId:"1:388697987853:web:f023df9412c22285012e44",
+  measurementId:"G-CHPJDQ4W08"
+});
+const auth = getAuth(fbApp), db = getFirestore(fbApp);
+const $ = id => document.getElementById(id);
+
+/* ── Content monetization waitlist criteria — edit the numbers here ── */
+const CRITERIA = [
+  { key:'badge',   label:'Earn your Creator badge',        hint:'Finish your profile and get the badge' },
+  { key:'active',  label:'Keep your badge active',         hint:'Hit your weekly targets' },
+  { key:'posts',   label:'Publish 5 posts or articles',    target:5 },
+  { key:'views',   label:'Reach 100 total views',          target:100 },
+  { key:'eng',     label:'Reach 30 total engagement',      target:30 },
+  { key:'profile', label:'Complete your profile',          hint:'Add a photo and your name' }
+];
+
+let state = { loaded:false, met:[], interest:{}, uid:null };
+
+/* ── routing: #content / #stars / (home) ── */
+const VIEWS = { home:'Monetization', content:'Content monetization', stars:'Stars' };
+function route(){
+  const h = (location.hash || '').replace('#','');
+  const v = VIEWS[h] && h ? h : 'home';
+  for (const k in VIEWS) $('v-' + k).classList.toggle('hide', k !== v);
+  $('title').textContent = VIEWS[v];
+  $('cta').classList.toggle('hide', v === 'home');
+  paintCta(v);
+  window.scrollTo(0, 0);
+}
+function go(v){ location.hash = v === 'home' ? '' : v; }
+window.addEventListener('hashchange', route);
+$('back').onclick = () => {
+  if (location.hash) { history.length > 1 ? history.back() : go('home'); }
+  else history.length > 1 ? history.back() : (location.href = '/profile');
+};
+function wireNav(root){
+  root.querySelectorAll('[data-go]').forEach(el => el.addEventListener('click', (e) => { if (e.target.closest('.x')) return; go(el.dataset.go); }));
+  root.querySelectorAll('[data-href]').forEach(el => el.addEventListener('click', () => { location.href = el.dataset.href; }));
+}
+wireNav(document);
+document.querySelectorAll('.up .x').forEach(x => x.addEventListener('click', (e) => {
+  e.stopPropagation(); const c = x.closest('.up'); try { localStorage.setItem('msb_mon_dis_' + c.dataset.id, '1'); } catch(_){} c.remove();
+}));
+document.querySelectorAll('.up').forEach(c => { try { if (localStorage.getItem('msb_mon_dis_' + c.dataset.id)) c.remove(); } catch(_){} });
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
+  $('tab-earn').classList.toggle('hide', t.dataset.tab !== 'earn');
+  $('tab-start').classList.toggle('hide', t.dataset.tab !== 'start');
+}));
+
+/* ── UI painters ── */
+const CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>';
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 2200); }
+
+function paintCriteria(L, status, hasProfile){
+  const have = { badge: status && status !== 'locked' && status !== 'pending', active: status === 'active',
+    posts: L ? L.content : 0, views: L ? L.views : 0, eng: L ? L.engagement : 0, profile: hasProfile };
+  state.met = CRITERIA.map(c => c.target ? have[c.key] >= c.target : !!have[c.key]);
+  const n = state.met.filter(Boolean).length;
+
+  $('m-content').textContent = `${n} of ${CRITERIA.length} criteria met`;
+  $('segs').style.gridTemplateColumns = `repeat(${CRITERIA.length},1fr)`;
+  $('segs').innerHTML = CRITERIA.map((_, i) => `<i class="${state.met[i] ? 'on' : ''}"></i>`).join('');
+  $('seg-count').textContent = `${n} of ${CRITERIA.length} met`;
+  $('seg-msg').textContent = n === CRITERIA.length ? 'You\u2019re all set!' : n >= 3 ? 'Keep it up!' : 'Let\u2019s get started';
+  $('crit').innerHTML = CRITERIA.map((c, i) => {
+    const m = state.met[i];
+    const num = c.target ? `${Math.min(have[c.key], c.target).toLocaleString('en-US')}/${c.target.toLocaleString('en-US')}` : (m ? 'Done' : '');
+    return `<div class="crit ${m ? 'met' : ''}"><div class="dot">${CHECK}</div><div class="crit-t">${c.label}${c.hint && !m ? `<small>${c.hint}</small>` : ''}</div><div class="crit-n">${num}</div></div>`;
+  }).join('');
+
+  const steps = [
+    { t:'Complete your profile', d:'Add a photo and your name so readers know who you are.', done:state.met[5], href:'/profile', cta:'Edit profile' },
+    { t:'Publish consistently', d:'Aim for a few posts or articles every week.', done:state.met[2], href:'/create-post', cta:'Create a post', m:`${Math.min(have.posts, 5)} of 5 published` },
+    { t:'Earn and keep your Creator badge', d:'Hit your weekly targets to keep it in full color.', done:state.met[0] && state.met[1], href:'/create-post', cta:'Post now' },
+    { t:'Join the waitlist', d:'Meet every criteria, then tap Notify me on Content monetization.', done:n === CRITERIA.length, go:'content', cta:'See criteria' }
+  ];
+  const CK = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>';
+  const CH = '<svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';
+  $('steps').innerHTML = steps.map((s, i) => {
+    const attr = s.go ? `data-go="${s.go}"` : `data-href="${s.href}"`;
+    return `<div class="step ${s.done ? 'done' : ''}" ${attr}><i>${s.done ? CK : i + 1}</i><div class="step-mid"><b>${s.t}</b><span>${s.d}</span>${s.m && !s.done ? `<em>${s.m}</em>` : ''}</div>${CH}</div>`;
+  }).join('');
+  const nx = steps.find(s => !s.done);
+  $('next').innerHTML = nx
+    ? `<div class="next"><small>Your next step</small><b>${nx.t}</b><span>${nx.d}</span><button class="go" ${nx.go ? `data-go="${nx.go}"` : `data-href="${nx.href}"`}>${nx.cta}</button></div>`
+    : `<div class="next"><small>All done</small><b>You\u2019re ready</b><span>You meet every criteria. Tap Notify me on Content monetization to join the waitlist.</span><button class="go" data-go="content">See criteria</button></div>`;
+  wireNav($('steps')); wireNav($('next'));
+}
+
+function paintCta(v){
+  const b = $('notify'); if (!b) return;
+  const key = v === 'stars' ? 'stars' : 'content';
+  const on = !!state.interest[key];
+  b.disabled = on;
+  b.textContent = on ? 'Reminder set \u2713' : 'Notify me';
+  $('stars-ok').classList.toggle('hide', !state.interest.stars);
+  $('m-stars').textContent = state.interest.stars ? 'Reminder set' : 'Coming soon';
+}
+
+/* ── notify me ── */
+$('notify').addEventListener('click', async () => {
+  const v = (location.hash || '').replace('#','') === 'stars' ? 'stars' : 'content';
+  if (state.interest[v]) return;
+  state.interest[v] = true; paintCta(v);
+  try { localStorage.setItem('msb_mon_' + v, '1'); } catch(_){}
+  toast(v === 'stars' ? 'We\u2019ll notify you when Stars is available' : 'We\u2019ll notify you when you\u2019re eligible');
+  if (state.uid) {
+    try {
+      await setDoc(doc(db, 'monetizationInterest', `${state.uid}_${v}`), {
+        uid: state.uid, program: v, criteriaMet: v === 'content' ? state.met.filter(Boolean).length : null, createdAt: serverTimestamp()
+      });
+    } catch(e){ console.error('[monetization] interest save failed:', e); }
+  }
+});
+
+/* ── load ── */
+['content','stars'].forEach(k => { try { if (localStorage.getItem('msb_mon_' + k)) state.interest[k] = true; } catch(_){} });
+route();
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user){ location.href = '/login'; return; }
+  state.uid = user.uid;
+  let L = null, status = null, hasProfile = false;
+  try {
+    const idToken = await user.getIdToken();
+    const [resp, us] = await Promise.all([
+      fetch('/api/founding-creator/status', { headers: { Authorization: `Bearer ${idToken}` } }).then(r => r.json()).catch(() => null),
+      getDoc(doc(db, 'users', user.uid)).catch(() => null)
+    ]);
+    if (resp) { status = resp.status || (resp.earned === false ? 'locked' : null); L = resp.lifetime || null; }
+    if (us && us.exists()) { const d = us.data(); hasProfile = !!((d.photo || d.photoURL || d.avatar) && (d.name || d.username)); }
+    // already registered interest on another device?
+    for (const k of ['content','stars']) {
+      if (state.interest[k]) continue;
+      try { const s = await getDoc(doc(db, 'monetizationInterest', `${user.uid}_${k}`)); if (s.exists()) state.interest[k] = true; } catch(_){}
+    }
+  } catch(e){ console.error('[monetization] load error:', e); }
+  paintCriteria(L, status, hasProfile);
+  paintCta((location.hash || '').replace('#','') || 'home');
+});
+</script>
+</body>
+</html>
