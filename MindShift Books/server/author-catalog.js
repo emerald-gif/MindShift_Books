@@ -1,0 +1,112 @@
+// server/author-catalog.js
+// Makes books published through MindShift Publishing (authorBooks/{id}, status 'published') sellable by the
+// existing store. They are loaded into the same PRODUCTS map the store already uses, so the cart, checkout,
+// book page, library, order emails and affiliate links all work for them with no special cases.
+//
+//  - Entries are tagged  source:'author'  and shown under "Featured Books by Other Authors" (category:'featured').
+//  - The PDF lives in Cloudinary as a PRIVATE (authenticated) raw file. /dl/:token streams it through this server
+//    using a short-lived signed URL, so the Cloudinary link is never exposed to buyers.
+//  - Loaded at startup, refreshed every minute, and on demand (ensure) when an unknown id is requested.
+const express = require('express');
+const crypto = require('crypto');
+const fetch = require('node-fetch');
+
+const ID_RE = /^[A-Za-z0-9]{20}$/;
+const CLOUD = process.env.CLOUDINARY_CLOUD_NAME;
+const API_KEY = process.env.CLOUDINARY_API_KEY;
+const API_SECRET = process.env.CLOUDINARY_API_SECRET;
+
+module.exports = function createAuthorCatalog({ admin, db, PRODUCTS, validateDownloadToken }) {
+  const router = express.Router();
+  const own = new Set();            // ids this module has put into PRODUCTS
+  const miss = new Map();           // id -> time of last "not found" (stops bogus ids hammering Firestore)
+
+  function toProduct(id, b) {
+    return {
+      id, source: 'author', category: 'featured',
+      title: b.title, priceUSD: null, priceNGN: Math.round(Number(b.priceNGN)), originalPriceNGN: null,
+      coverPath: null, coverUrl: b.coverUrl || null, pdfPath: null, authorFile: { publicId: b.manuscript.publicId },
+      author: b.authorName || 'MindShift Publishing', authorUid: b.authorUid, description: b.description || '',
+      genre: b.categoryLabel || null, language: 'English', pages: null, _at: Date.now()
+    };
+  }
+  function put(id, b) {
+    if (PRODUCTS[id] && PRODUCTS[id].source !== 'author') return false;   // never touch the store's own books
+    const sellable = b && b.status === 'published' && b.manuscript && b.manuscript.publicId && Number(b.priceNGN) > 0;
+    if (sellable) { PRODUCTS[id] = toProduct(id, b); own.add(id); return true; }
+    if (own.has(id)) { delete PRODUCTS[id]; own.delete(id); }
+    return false;
+  }
+
+  async function sync() {
+    if (!db) return;
+    try {
+      const snap = await db.collection('authorBooks').where('status', '==', 'published').limit(1000).get();
+      const seen = new Set();
+      snap.forEach(d => { if (put(d.id, d.data())) seen.add(d.id); });
+      for (const id of [...own]) if (!seen.has(id)) { delete PRODUCTS[id]; own.delete(id); }   // unpublished / removed
+    } catch (e) { console.warn('[author-catalog] sync failed', e.message || e); }
+  }
+  function startSyncJob() {
+    setTimeout(sync, 3000).unref();
+    setInterval(sync, 60 * 1000).unref();
+  }
+
+  // Load specific ids right now (used before checkout, the book page and downloads).
+  async function ensure(ids) {
+    if (!db) return;
+    for (const id of [].concat(ids || [])) {
+      if (!ID_RE.test(String(id))) continue;
+      const cur = PRODUCTS[id];
+      if (cur && cur.source !== 'author') continue;
+      if (cur && Date.now() - (cur._at || 0) < 30000) continue;
+      if (!cur && miss.get(id) && Date.now() - miss.get(id) < 30000) continue;
+      try {
+        const snap = await db.collection('authorBooks').doc(id).get();
+        if (!snap.exists || !put(id, snap.data())) { if (!cur) miss.set(id, Date.now()); }
+      } catch (e) { console.warn('[author-catalog] ensure failed', id, e.message || e); }
+    }
+  }
+
+  // Signed, 5-minute Cloudinary download URL for a private raw file.
+  function signedDownloadUrl(publicId) {
+    const ts = Math.round(Date.now() / 1000);
+    const params = { expires_at: ts + 300, public_id: publicId, timestamp: ts, type: 'authenticated' };
+    const toSign = Object.keys(params).sort().map(k => `${k}=${params[k]}`).join('&') + API_SECRET;
+    const signature = crypto.createHash('sha1').update(toSign).digest('hex');
+    const q = new URLSearchParams({ ...params, signature, api_key: API_KEY });
+    return `https://api.cloudinary.com/v1_1/${CLOUD}/raw/download?${q.toString()}`;
+  }
+
+  // Intercepts /dl/:token for author books; everything else falls through to the store's own handler.
+  router.get('/dl/:token', async (req, res, next) => {
+    try {
+      const productId = validateDownloadToken(req.params.token);
+      if (!productId || !ID_RE.test(productId) || (PRODUCTS[productId] && PRODUCTS[productId].source !== 'author')) return next();
+      await ensure([productId]);
+      const product = PRODUCTS[productId];
+      if (!product || product.source !== 'author') return next();       // unpublished since purchase -> store's 404
+      if (!CLOUD || !API_KEY || !API_SECRET) return res.status(500).type('text/plain').send('File unavailable. Please contact support.');
+      const upstream = await fetch(signedDownloadUrl(product.authorFile.publicId));
+      if (!upstream.ok) {
+        console.error('[author-catalog] Cloudinary download failed', upstream.status, productId);
+        return res.status(502).type('text/plain').send('File unavailable. Please contact support.');
+      }
+      if (db) db.collection('events').add({ type: 'download', productId, createdAt: admin.firestore.Timestamp.now() }).catch(() => null);
+      const fname = (String(product.title).replace(/[^A-Za-z0-9 _-]+/g, '').trim().replace(/\s+/g, '_').slice(0, 80) || 'book') + '.pdf';
+      res.setHeader('Content-Disposition', `attachment; filename="${fname}"`);
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Cache-Control', 'no-store');
+      upstream.body.on('error', () => res.destroy());
+      upstream.body.pipe(res);
+    } catch (e) {
+      console.error('[author-catalog] /dl error', e);
+      if (!res.headersSent) res.status(500).type('text/plain').send('Could not serve file.');
+    }
+  });
+
+  // Load an author book before the book-detail API answers (the page may be opened before the 1-minute sync).
+  router.get('/api/product/:id', async (req, res, next) => { await ensure([req.params.id]); next(); });
+
+  return { router, ensure, sync, startSyncJob };
+};

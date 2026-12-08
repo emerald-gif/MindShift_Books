@@ -723,6 +723,7 @@ function derivePublicUrl(req) {
 // Covers go through the on-the-fly image optimizer (server/img-optimizer.js): any cover — including books added later — is
 // resized + compressed the first time it's requested and cached. Nothing to generate by hand.
 function coverVariants(p){
+  if(p && p.coverUrl && !p.coverPath) return { coverSm: p.coverUrl, coverMd: p.coverUrl };   // author books: Cloudinary URL
   if(!p || !p.coverPath) return {};
   const src = '/' + String(p.coverPath).replace(/^\/+/, '');
   const u = w => '/_img?src=' + encodeURIComponent(src) + '&w=' + w;
@@ -738,11 +739,11 @@ router.get('/api/products', (req, res) => {
       priceUSD: p.priceUSD || null,
       priceNGN: p.priceNGN || null,
       originalPriceNGN: p.originalPriceNGN || null,
-      cover: p.coverPath,
+      cover: p.coverPath || p.coverUrl || null,
       ...coverVariants(p),
       reviewImages: p.reviewImages || [],
       previewUrl: previewUrlFor(p),
-      hasPdf: !!p.pdfPath,
+      hasPdf: !!(p.pdfPath || p.authorFile),
       category: p.category || 'featured',
       author: p.author || null,
       genre: p.genre || null,
@@ -770,11 +771,11 @@ router.get('/api/product/:id', (req, res) => {
       priceUSD: p.priceUSD || null,
       priceNGN: p.priceNGN || null,
       originalPriceNGN: p.originalPriceNGN || null,
-      cover: p.coverPath,
+      cover: p.coverPath || p.coverUrl || null,
       ...coverVariants(p),
       reviewImages: p.reviewImages || [],
       previewUrl: previewUrlFor(p),
-      hasPdf: !!p.pdfPath,
+      hasPdf: !!(p.pdfPath || p.authorFile),
       category: p.category || 'featured',
       author: p.author || null,
       genre: p.genre || null,

@@ -41,7 +41,7 @@ module.exports = function createAuthorRoyalties({ admin, db, PRODUCTS, requireAd
     if (!db) return created;
     try {
       const items = Array.isArray(metadataItems) ? metadataItems : [];
-      const authorItems = items.filter(it => it && it.id && !PRODUCTS[it.id]);
+      const authorItems = items.filter(it => it && it.id && (!PRODUCTS[it.id] || PRODUCTS[it.id].source === 'author'));
       if (!authorItems.length) return created;
       const settings = await getSettings();
       const cartTotal = items.reduce((s, it) => s + Number(it.ngn || 0), 0);

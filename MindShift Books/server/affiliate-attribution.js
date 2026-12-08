@@ -131,7 +131,7 @@ module.exports = function createAffiliateAttribution({ admin, db, PRODUCTS, getE
   }
   async function getProductConfig(productId) {
     const product = PRODUCTS[productId];
-    if (!product) return getAuthorProductConfig(productId);
+    if (!product || product.source === 'author') return getAuthorProductConfig(productId);
     if (product.category !== 'ours') return null;
     const [settings, overrides] = await Promise.all([getSettings(), getOverrides()]);
     const o = overrides[productId] || {};
