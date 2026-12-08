@@ -378,6 +378,23 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 .tb-af.hint{animation:afPulse 1.7s ease-out infinite}
 @keyframes afPulse{0%{box-shadow:0 6px 14px -6px rgba(79,70,229,.7),0 0 0 0 rgba(79,70,229,.45)}70%{box-shadow:0 6px 14px -6px rgba(79,70,229,.7),0 0 0 10px rgba(79,70,229,0)}100%{box-shadow:0 6px 14px -6px rgba(79,70,229,.7),0 0 0 0 rgba(79,70,229,0)}}
 @media(prefers-reduced-motion:reduce){.tb-af.hint{animation:none}}
+.af-auto{display:flex;gap:10px;align-items:flex-start;margin:16px 0 4px;padding:12px 14px;border-radius:10px;background:var(--c-tonal,#eef0ff);color:var(--sub);font:500 13px/1.5 Inter,sans-serif}
+.af-auto svg{flex:none;width:16px;height:16px;margin-top:2px;fill:none;stroke:var(--p);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.af-seg5 button{padding:9px 2px;font-size:12.5px}
+.af-reset{display:block;width:100%;margin-top:10px;padding:12px;border:0;background:none;color:var(--sub);font:600 13.5px Inter,sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.af-prevwrap{margin:4px 0 6px}
+#afPrev{padding:16px 18px;border-radius:10px;border:1px solid var(--border);background:var(--c-bg2,#f8fafc);overflow:hidden}
+#afPrev.art-body.art-body{font-size:14px;line-height:1.55}
+#afPrev h2{font-size:16px!important;margin:0 0 6px!important}
+#afPrev h2.af-h-s{font-size:13.5px!important}
+#afPrev h2.af-h-l{font-size:20px!important}
+#afPrev h2.af-sp-t{margin:0 0 3px!important}
+#afPrev h2.af-sp-r{margin:10px 0 10px!important}
+#afPrev hr{margin:20px 0!important}
+#afPrev hr[hidden]{display:none}
+#afPrev hr.dv-short{margin:20px auto!important}
+#afPrev ul.checks{margin:8px 0 0!important;padding:12px 14px!important}
+#afPrev ul.checks li{margin-bottom:8px;font-size:13px}
 .af-modes{grid-template-columns:repeat(auto-fit,minmax(0,1fr))!important}
 .af-modes button[hidden]{display:none}
 .af-more-btn{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:6px;padding:14px 0;border:0;border-top:1px solid var(--border);background:none;color:var(--p);font:800 14px Inter,sans-serif;cursor:pointer;text-align:left}
@@ -2207,30 +2224,39 @@ window.showToast = function(msg){
       <button type="button" data-mode="mix"><i>✨</i><b>Surprise me</b><span>Different every time</span></button>
       <button type="button" data-mode="custom" id="afMineCard" hidden><i>⭐</i><b>My style</b><span>Your saved choices</span></button>
     </div>
-
-    <label class="af-row-t" style="margin-top:14px"><span>Checklists<small>We spot step-by-step and to-do lists and turn them into blue checklists</small></span><input type="checkbox" id="afChecksOn"></label>
-    <button type="button" class="af-only" id="afOnly">Just make checklists, nothing else</button>
+    <p class="af-auto"><svg viewBox="0 0 24 24"><polyline points="4 12 9 17 20 6"/></svg>Checklists are added automatically wherever your writing has steps or to-dos.</p>
 
     <button type="button" class="af-more-btn" id="afMoreBtn" aria-expanded="false">Customize<svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></button>
     <div class="af-more" id="afMore">
-      <div class="af-lbl" style="margin-top:6px">How much bold &amp; italics</div>
-      <div class="af-seg" data-opt="emphasis">
-        <button type="button" data-val="light">A little</button><button type="button" data-val="balanced">Some</button><button type="button" data-val="rich">A lot</button>
+      <div class="af-prevwrap"><div class="af-lbl" style="margin:0 0 8px">Preview</div>
+        <div class="art-body" id="afPrev">
+          <h2>Why discipline wins</h2>
+          <p id="afPrevLead">Most people wait to feel ready. <strong>The truth is that readiness never arrives.</strong></p>
+          <hr id="afPrevHr">
+          <h2>Your daily steps</h2>
+          <ul class="checks ck-circle"><li>Write three goals</li><li>Read ten pages</li></ul>
+        </div>
       </div>
+
+      <div class="af-lbl">Text size</div>
+      <div class="af-seg" data-opt="textSize"><button type="button" data-val="small">Smaller</button><button type="button" data-val="normal">Normal</button><button type="button" data-val="big">Bigger</button></div>
+      <div class="af-lbl">Heading size</div>
+      <div class="af-seg" data-opt="headSize"><button type="button" data-val="small">Smaller</button><button type="button" data-val="normal">Normal</button><button type="button" data-val="big">Bigger</button></div>
+      <div class="af-lbl">Spacing</div>
+      <div class="af-seg" data-opt="spacing"><button type="button" data-val="tight">Tight</button><button type="button" data-val="normal">Normal</button><button type="button" data-val="roomy">Roomy</button></div>
+      <div class="af-lbl">Bold &amp; italics</div>
+      <div class="af-seg" data-opt="emphasis"><button type="button" data-val="light">A little</button><button type="button" data-val="balanced">Some</button><button type="button" data-val="rich">A lot</button></div>
       <p class="af-hint" id="afEmHint"></p>
-      <div class="af-lbl">Checklist style</div>
-      <div class="af-looks" data-opt="look" id="afLooks" style="margin-top:0">
-        <button type="button" data-val="vary"><em></em>Mix it up</button>
-        <button type="button" data-val="circle"><em></em>Circles</button>
-        <button type="button" data-val="box"><em></em>Boxes</button>
-        <button type="button" data-val="card"><em></em>Cards</button>
-        <button type="button" data-val="num"><em>1</em>Numbered</button>
-      </div>
+      <div class="af-lbl">Section dividers</div>
+      <div class="af-seg af-seg5" data-opt="divider"><button type="button" data-val="auto">Auto</button><button type="button" data-val="line">Line</button><button type="button" data-val="short">Dash</button><button type="button" data-val="dots">Dots</button><button type="button" data-val="none">None</button></div>
+      <p class="af-hint" id="afDvHint"></p>
+
       <div class="af-lbl">Extras</div>
-      <label class="af-row-t"><span>Lines between sections</span><input type="checkbox" data-opt="dividers"></label>
+      <label class="af-row-t"><span>Big first letter<small>A large capital to open the article</small></span><input type="checkbox" data-opt="dropcap"></label>
       <label class="af-row-t"><span>Highlight quotes</span><input type="checkbox" data-opt="quotes"></label>
       <label class="af-row-t"><span>Takeaway boxes<small>For “Key takeaways”, “Remember”, “Summary”</small></span><input type="checkbox" data-opt="keyBoxes"></label>
       <label class="af-row-t"><span>Break up long paragraphs</span><input type="checkbox" data-opt="split"></label>
+      <button type="button" class="af-reset" id="afReset">Reset to Classic</button>
     </div>
   </div>
   <div class="af-foot"><button type="button" id="afGo"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Format my article</button></div>
@@ -2240,19 +2266,22 @@ window.showToast = function(msg){
 (function(){
   const $ = id => document.getElementById(id);
   const ed = $('editorBody'), undo = $('afUndo'), busy = $('afBusy'), wrap = ed.closest('.editor-wrap');
-  const back = $('afBack'), sheet = $('afSheet'), P = window.msbFormatPresets, KEY = 'msb_af_prefs_v2';
-  const HINT = { light: 'Just labels like “Tip:” at the start of a line.', balanced: 'Labels, key numbers and standout lines. Questions in italics.', rich: 'Also a bold opener for each section and italic quotes.' };
-  let before = null, snackT, caretList = null;
-  let st = { mode: 'default', custom: null, checks: true };
+  const back = $('afBack'), sheet = $('afSheet'), P = window.msbFormatPresets, KEY = 'msb_af_prefs_v3';
+  const EM = { light: 'Just labels like “Tip:” at the start of a line.', balanced: 'Labels, key numbers and standout lines. Questions in italics.', rich: 'Also a bold opener for each section and italic quotes.' };
+  const DV = { auto: 'Only after longer sections, so it never feels repetitive.', line: 'A thin line before every heading.', short: 'A short dash before every heading.', dots: 'Three dots before every heading.', none: 'No dividers. Just space.' };
+  let before = null, snackT;
+  let st = { mode: 'default', custom: null };
 
+  // saved choices (older versions stored them differently; ignore anything unknown)
   try{
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if(s){ st.mode = s.mode || 'default'; st.custom = s.custom ? Object.assign({}, P.default, s.custom) : null; st.checks = s.checks !== false; }
+    if(s){ st.mode = s.mode || 'default'; st.custom = s.custom ? Object.assign({}, P.default, s.custom) : null; }
   }catch(e){}
   if(st.mode === 'custom' && !st.custom) st.mode = 'default';
 
   const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(st)); }catch(e){} };
-  const cur = () => Object.assign({}, st.mode === 'custom' ? st.custom : P[st.mode], { checklist: st.checks ? 'auto' : 'off' });
+  // checklists are never a user choice: the system always spots them
+  const cur = () => Object.assign({}, st.mode === 'custom' ? st.custom : P[st.mode], { checklist: 'auto' });
   const changed = () => ed.dispatchEvent(new Event('input', { bubbles: true }));  // word count + autosave
 
   function snack(t, canUndo){
@@ -2261,38 +2290,50 @@ window.showToast = function(msg){
     snackT = setTimeout(() => $('afSnack').classList.remove('on'), canUndo ? 8000 : 3500);
   }
 
+  // live preview in the drawer: same classes the real article gets
+  function preview(o){
+    const pv = $('afPrev'), SZ = { small: 'af-t-s', big: 'af-t-l' }, HS = { small: 'af-h-s', big: 'af-h-l' }, SP = { tight: 'af-sp-t', roomy: 'af-sp-r' };
+    const clean = (n, list) => list.forEach(c => n.classList.remove(c));
+    pv.querySelectorAll('p').forEach(n => { clean(n, ['af-t-s','af-t-l','af-sp-t','af-sp-r']); if(SZ[o.textSize]) n.classList.add(SZ[o.textSize]); if(SP[o.spacing]) n.classList.add(SP[o.spacing]); });
+    pv.querySelectorAll('h2').forEach(n => { clean(n, ['af-h-s','af-h-l','af-sp-t','af-sp-r']); if(HS[o.headSize]) n.classList.add(HS[o.headSize]); if(SP[o.spacing]) n.classList.add(SP[o.spacing]); });
+    const lead = $('afPrevLead'); lead.classList.toggle('lead', !!o.dropcap); lead.classList.toggle('dropcap', !!o.dropcap);
+    const hr = $('afPrevHr'), d = o.divider === 'mix' ? 'auto' : o.divider;
+    hr.hidden = d === 'none'; hr.className = d === 'line' ? 'dv-line' : (d === 'short' || d === 'auto') ? 'dv-short' : '';
+  }
+
   function render(){
-    const o = cur();
+    const o = cur(); if(o.divider === 'mix') o.divider = 'auto'; if(o.dividers === false) o.divider = 'none';
     $('afMineCard').hidden = !st.custom;
     sheet.querySelectorAll('#afModes button').forEach(b => b.classList.toggle('on', b.dataset.mode === st.mode));
-    sheet.querySelectorAll('.af-seg, .af-looks').forEach(g => g.querySelectorAll('button').forEach(b => b.classList.toggle('on', o[g.dataset.opt] === b.dataset.val)));
+    sheet.querySelectorAll('.af-seg').forEach(g => g.querySelectorAll('button').forEach(b => b.classList.toggle('on', o[g.dataset.opt] === b.dataset.val)));
     sheet.querySelectorAll('input[data-opt]').forEach(i => i.checked = !!o[i.dataset.opt]);
-    $('afChecksOn').checked = st.checks;
-    $('afLooks').classList.toggle('dim', !st.checks);
-    $('afEmHint').textContent = st.mode === 'mix' ? 'Surprise me switches the amount each time.' : HINT[o.emphasis];
+    $('afEmHint').textContent = st.mode === 'mix' ? 'Surprise me switches the amount each time.' : EM[o.emphasis];
+    $('afDvHint').textContent = st.mode === 'mix' ? 'Surprise me picks a different divider each time.' : DV[o.divider];
+    preview(o);
   }
   function tweak(opt, val){
-    if(st.mode !== 'custom'){ st.custom = Object.assign({}, P[st.mode]); delete st.custom.shuffle; st.mode = 'custom'; }
+    if(st.mode !== 'custom'){
+      st.custom = Object.assign({}, P[st.mode]); delete st.custom.shuffle;
+      if(st.custom.divider === 'mix') st.custom.divider = 'auto';
+      if(st.custom.look === 'vary') st.custom.look = 'circle';
+      st.mode = 'custom';
+    }
     st.custom[opt] = val; save(); render();
   }
   sheet.addEventListener('click', e => {
     const m = e.target.closest('#afModes button'); if(m){ st.mode = m.dataset.mode; save(); return render(); }
-    const b = e.target.closest('.af-seg button, .af-looks button'); if(b) tweak(b.parentElement.dataset.opt, b.dataset.val);
+    const b = e.target.closest('.af-seg button'); if(b) tweak(b.parentElement.dataset.opt, b.dataset.val);
   });
-  sheet.addEventListener('change', e => {
-    if(e.target.id === 'afChecksOn'){ st.checks = e.target.checked; save(); return render(); }
-    if(e.target.dataset.opt) tweak(e.target.dataset.opt, e.target.checked);
-  });
+  sheet.addEventListener('change', e => { if(e.target.dataset.opt) tweak(e.target.dataset.opt, e.target.checked); });
+  $('afReset').addEventListener('click', () => { st.mode = 'default'; st.custom = null; save(); render(); });
   $('afMoreBtn').addEventListener('click', e => {
     const on = $('afMore').classList.toggle('on'); e.currentTarget.setAttribute('aria-expanded', on);
     if(on) setTimeout(() => $('afMore').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
   });
 
-  const findList = () => { const a = window.getSelection().anchorNode; return a && ed.contains(a) ? (a.nodeType === 1 ? a : a.parentElement).closest('ul') : null; };
   function openD(){
     if(!ed.innerText.trim()){ snack('Write or paste your article first'); return; }
-    caretList = findList(); render();
-    back.classList.add('on'); sheet.classList.add('on'); sheet.setAttribute('aria-hidden', 'false');
+    render(); back.classList.add('on'); sheet.classList.add('on'); sheet.setAttribute('aria-hidden', 'false');
   }
   function closeD(){ back.classList.remove('on'); sheet.classList.remove('on'); sheet.setAttribute('aria-hidden', 'true'); }
   $('afBtn').addEventListener('mousedown', e => e.preventDefault());
@@ -2327,22 +2368,7 @@ window.showToast = function(msg){
       return { ok: true, text: 'Formatted' + (n ? ' · ' + n + ' checklist' + (n > 1 ? 's' : '') : '') };
     });
   });
-
-  // "Just make checklists": the list under the cursor, or let the system find them
-  $('afOnly').addEventListener('click', () => {
-    closeD();
-    if(caretList && ed.contains(caretList)){
-      const was = caretList.classList.contains('checks'); before = ed.innerHTML;
-      caretList.className = was ? '' : 'checks ck-' + (P.default.look === 'vary' ? 'circle' : cur().look === 'vary' ? ['circle', 'box', 'card', 'num'][Math.floor(Math.random() * 4)] : cur().look);
-      changed(); snack(was ? 'Back to a normal list' : 'Checklist made', true); return;
-    }
-    run(['Looking for checklists…', 'Almost there…'], () => {
-      const made = window.msbAutoChecks(ed, cur());
-      return made ? { ok: true, text: made + ' checklist' + (made > 1 ? 's' : '') + ' made' }
-                  : { ok: false, text: 'No lists to turn into checklists yet. Tap inside a bullet list and try again, or use Format my article.' };
-    });
-  });
-
+  undo.addEventListener('click', () => { if(before != null){ ed.innerHTML = before; changed(); $('afSnack').classList.remove('on'); snack('Undone'); } });
 
   /* point at the sparkle: label + soft pulse for a few seconds, then it settles into the icon */
   (function(){
@@ -2357,8 +2383,6 @@ window.showToast = function(msg){
     if(introSeen) window.addEventListener('load', () => setTimeout(show, 1200));
     else document.addEventListener('msb-fx-closed', () => setTimeout(show, 700), { once: true });
   })();
-
-  undo.addEventListener('click', () => { if(before != null){ ed.innerHTML = before; changed(); $('afSnack').classList.remove('on'); snack('Undone'); } });
 })();
 </script>
 <style>

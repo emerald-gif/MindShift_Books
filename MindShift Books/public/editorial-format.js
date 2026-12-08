@@ -8,9 +8,10 @@
 
   /* ── options ── */
   const LOOKS = ['circle','box','card','num'];
+  const BASE = { emphasis:'balanced', checklist:'auto', look:'circle', divider:'auto', textSize:'normal', headSize:'normal', spacing:'normal', dropcap:false, quotes:true, keyBoxes:true, split:true };
   const PRESETS = {
-    default: { emphasis:'balanced', checklist:'auto', look:'circle', dividers:true, quotes:true, keyBoxes:true, split:true },
-    mix:     { emphasis:'balanced', checklist:'auto', look:'vary',   dividers:true, quotes:true, keyBoxes:true, split:true, shuffle:true }
+    default: Object.assign({}, BASE),
+    mix:     Object.assign({}, BASE, { look:'vary', divider:'mix', shuffle:true })
   };
   window.msbFormatPresets = PRESETS;
   let O = PRESETS.default;
@@ -165,8 +166,11 @@
     blocks.forEach((b,i) => {
       if(b.tagName !== 'P' || !/:$/.test(txt(b))) return;
       const ends = x => /[.!?;,]$/.test(txt(x));
-      const headish = (x, k) => k - i >= 3 && words(txt(x)) <= 6 && /^[A-Z]/.test(txt(x)) && !VERBS.test(txt(x)) && blocks[k + 1] && words(txt(blocks[k + 1])) > 18;
-      let j = i + 1; while(plain(blocks[j]) && ends(blocks[j]) === ends(blocks[i + 1]) && !headish(blocks[j], j)) j++;
+      let j = i + 1; while(plain(blocks[j]) && ends(blocks[j]) === ends(blocks[i + 1])) j++;
+      // a trailing heading-like line (not a verb-led item) after mostly action items starts a new section, not a list item
+      const isHead = x => words(txt(x)) <= 6 && /^[A-Z]/.test(txt(x)) && !VERBS.test(txt(x));
+      const impShare = arr => arr.filter(x => VERBS.test(txt(x))).length / (arr.length || 1);
+      while(j - i > 3 && isHead(blocks[j - 1]) && impShare(blocks.slice(i + 1, j - 1)) >= .5) j--;
       if(j - i > 2) blocks.slice(i + 1, j).forEach(x => { if(!/^([-*•✓✔✅>#\[]|\d{1,2}[.)])/.test(txt(x))) x.prepend('- '); });
     });
     blocks.forEach(b => {
@@ -221,8 +225,33 @@
       if(m){ const s = el('strong'); s.textContent = m[1]; n.data = n.data.slice(m[0].length); li.prepend(s); }
     });
     const heads = [...out.children].filter(n => n.tagName === 'H2');
-    // A divider before each new section
-    if(O.dividers) heads.forEach(h => { const p = h.previousElementSibling; if(p && !/^(HR|H2)$/.test(p.tagName)) h.before(el('hr')); });
+
+    // Section dividers. Auto / Surprise only divide after a real, longer section; a picked style goes before every heading.
+    let dv = O.dividers === false ? 'none' : (O.divider || 'auto');
+    const gated = dv === 'auto' || dv === 'mix';
+    if(dv === 'auto') dv = 'short';
+    if(dv === 'mix') dv = ['line','short','dots'][Math.floor(Math.random() * 3)];
+    if(dv !== 'none'){
+      let run = 0;
+      [...out.children].forEach(n => {
+        if(n.tagName === 'H2'){
+          const pv = n.previousElementSibling;
+          if(pv && !/^(HR|H2)$/.test(pv.tagName) && (!gated || run >= 4)){ const h = el('hr'); if(dv !== 'dots') h.className = 'dv-' + dv; n.before(h); }
+          run = 0;
+        } else if(n.tagName === 'HR') run = 0;
+        else if(n.tagName !== 'H3') run++;
+      });
+    }
+
+    // Big first letter
+    if(O.dropcap){
+      const f = [...out.children].find(n => n.tagName === 'P' && !n.className && words(txt(n)) >= 12 && /^[A-Za-z]/.test(txt(n)));
+      if(f) f.className = 'lead dropcap';
+    }
+    // Sizes and spacing travel with the article as classes (nothing wraps the content, so PDF export keeps working)
+    const tc = { small:'af-t-s', big:'af-t-l' }[O.textSize], hc = { small:'af-h-s', big:'af-h-l' }[O.headSize], sc = { tight:'af-sp-t', roomy:'af-sp-r' }[O.spacing];
+    out.querySelectorAll('p, ul:not(.checks) li, ol li').forEach(n => { if(tc) n.classList.add(tc); if(sc) n.classList.add(sc); });
+    out.querySelectorAll('h2, h3').forEach(n => { if(hc) n.classList.add(hc); if(sc) n.classList.add(sc); });
     window.msbAutoFormat.stats = { checklists: out.querySelectorAll('ul.checks').length, headings: heads.length };
     return out.innerHTML;
   };
