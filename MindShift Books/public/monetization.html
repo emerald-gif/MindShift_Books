@@ -206,7 +206,6 @@ button{font-family:inherit}
         <div class="prog-mid">
           <div class="prog-t">Content monetization</div>
           <div class="prog-d">Earn money from your posts and articles when they perform well.</div>
-          <div class="prog-m" id="m-content"><span class="skel" style="display:inline-block;width:110px;height:14px"></span></div>
         </div>
         <svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
       </div>
@@ -216,7 +215,6 @@ button{font-family:inherit}
         <div class="prog-mid">
           <div class="prog-t">Stars</div>
           <div class="prog-d">Let your audience support you by sending Stars on your articles, posts and profile.</div>
-          <div class="prog-m" id="m-stars">Coming soon</div>
         </div>
         <svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
       </div>
@@ -253,10 +251,7 @@ button{font-family:inherit}
     <div class="hero-ill">
       <svg viewBox="0 0 160 160" fill="none"><defs><linearGradient id="gA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#93c5fd"/><stop offset="1" stop-color="#60a5fa"/></linearGradient><linearGradient id="gB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#6366f1"/></linearGradient></defs><rect x="16" y="52" width="76" height="86" rx="12" transform="rotate(-8 16 52)" fill="url(#gA)"/><circle cx="46" cy="84" r="9" fill="#fde68a"/><path d="M26 124l22-24 18 16 12-10 18 18z" fill="#34d399" transform="rotate(-8 16 52)"/><rect x="62" y="24" width="82" height="92" rx="14" transform="rotate(7 62 24)" fill="url(#gB)"/><path d="M92 54l32 20-32 20z" fill="#fff" transform="rotate(7 62 24)"/></svg>
     </div>
-    <div class="crit-h"><div><b>Waiting list criteria</b><span>Meeting the criteria puts you on the waitlist, but doesn't guarantee access.</span></div></div>
-    <div class="segs" id="segs"></div>
-    <div class="seg-meta"><span id="seg-count">–</span><span id="seg-msg"></span></div>
-    <div class="crit-list" id="crit"></div>
+    <div class="banner"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg><div><b>Coming soon</b><span>Content monetization isn't open yet. We'll let you know here when it is.</span></div></div>
 
     <p class="lead">Turn your writing and influence into income. Get insights to grow your community, increase engagement and unlock new ways to earn on MindShift Books.</p>
 
@@ -276,13 +271,12 @@ button{font-family:inherit}
 
   <!-- STARS -->
   <section id="v-stars" class="hide">
-    <div class="banner ok hide" id="stars-ok"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg><div><b>Notification reminder set</b><span>Your interest has been submitted. We'll notify you when Stars is available.</span></div></div>
 
     <div class="hero-ill">
       <svg viewBox="0 0 160 160" fill="none"><defs><linearGradient id="sG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde047"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs><path d="M88 18l16 34 37 4-28 25 8 37-33-19-33 19 8-37-28-25 37-4z" fill="url(#sG)"/><path d="M34 36l5 10 11 1-8 7 2 11-10-6-10 6 2-11-8-7 11-1z" fill="#fde047"/><path d="M128 104l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z" fill="#fcd34d"/><path d="M52 150c8-22 16-34 26-44" stroke="currentColor" stroke-opacity=".7" stroke-width="4" stroke-linecap="round"/></svg>
     </div>
 
-    <div class="banner" id="stars-na"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg><div><b>Not yet available</b><span>We're working on making Stars available to all creators and will let you know when it opens.</span></div></div>
+    <div class="banner" id="stars-na"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg><div><b>Coming soon</b><span>We're working on Stars and will let you know here when it opens.</span></div></div>
 
     <p class="lead">Stars are virtual gifts from your readers that let you earn money and feel the appreciation from your community.</p>
 
@@ -318,13 +312,13 @@ button{font-family:inherit}
   </section>
 </div>
 
-<div class="cta hide" id="cta"><div class="cta-in"><button class="btn" id="notify">Notify me</button></div></div>
+<div class="cta hide" id="cta"><div class="cta-in"><button class="btn" disabled>Coming soon</button></div></div>
 <div class="toast" id="toast"></div>
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js';
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
+import { getFirestore, doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
 
 const fbApp = initializeApp({
   apiKey:"AIzaSyDTn70s1_uIiSOR6lPLY_nKh8Ff1FViFCs",
@@ -338,18 +332,6 @@ const fbApp = initializeApp({
 const auth = getAuth(fbApp), db = getFirestore(fbApp);
 const $ = id => document.getElementById(id);
 
-/* ── Content monetization waitlist criteria — edit the numbers here ── */
-const CRITERIA = [
-  { key:'badge',   label:'Earn your Creator badge',        hint:'Finish your profile and get the badge' },
-  { key:'active',  label:'Keep your badge active',         hint:'Hit your weekly targets' },
-  { key:'posts',   label:'Publish 5 posts or articles',    target:5 },
-  { key:'views',   label:'Reach 100 total views',          target:100 },
-  { key:'eng',     label:'Reach 30 total engagement',      target:30 },
-  { key:'profile', label:'Complete your profile',          hint:'Add a photo and your name' }
-];
-
-let state = { loaded:false, met:[], interest:{}, uid:null };
-
 /* ── routing: #content / #stars / (home) ── */
 const VIEWS = { home:'Monetization', content:'Content monetization', stars:'Stars' };
 function route(){
@@ -358,7 +340,6 @@ function route(){
   for (const k in VIEWS) $('v-' + k).classList.toggle('hide', k !== v);
   $('title').textContent = VIEWS[v];
   $('cta').classList.toggle('hide', v === 'home');
-  paintCta(v);
   window.scrollTo(0, 0);
 }
 function go(v){ location.hash = v === 'home' ? '' : v; }
@@ -382,79 +363,29 @@ document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () =>
   $('tab-start').classList.toggle('hide', t.dataset.tab !== 'start');
 }));
 
-/* ── UI painters ── */
-const CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>';
-function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 2200); }
-
-function paintCriteria(L, status, hasProfile){
-  const have = { badge: status && status !== 'locked' && status !== 'pending', active: status === 'active',
-    posts: L ? L.content : 0, views: L ? L.views : 0, eng: L ? L.engagement : 0, profile: hasProfile };
-  state.met = CRITERIA.map(c => c.target ? have[c.key] >= c.target : !!have[c.key]);
-  const n = state.met.filter(Boolean).length;
-
-  $('m-content').textContent = `${n} of ${CRITERIA.length} criteria met`;
-  $('segs').style.gridTemplateColumns = `repeat(${CRITERIA.length},1fr)`;
-  $('segs').innerHTML = CRITERIA.map((_, i) => `<i class="${state.met[i] ? 'on' : ''}"></i>`).join('');
-  $('seg-count').textContent = `${n} of ${CRITERIA.length} met`;
-  $('seg-msg').textContent = n === CRITERIA.length ? 'You\u2019re all set!' : n >= 3 ? 'Keep it up!' : 'Let\u2019s get started';
-  $('crit').innerHTML = CRITERIA.map((c, i) => {
-    const m = state.met[i];
-    const num = c.target ? `${Math.min(have[c.key], c.target).toLocaleString('en-US')}/${c.target.toLocaleString('en-US')}` : (m ? 'Done' : '');
-    return `<div class="crit ${m ? 'met' : ''}"><div class="dot">${CHECK}</div><div class="crit-t">${c.label}${c.hint && !m ? `<small>${c.hint}</small>` : ''}</div><div class="crit-n">${num}</div></div>`;
-  }).join('');
-
+/* ── Where to start ── */
+const CK = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>';
+const CH = '<svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';
+function paintSteps(L, status, hasProfile){
   const steps = [
-    { t:'Complete your profile', d:'Add a photo and your name so readers know who you are.', done:state.met[5], href:'/profile', cta:'Edit profile' },
-    { t:'Publish consistently', d:'Aim for a few posts or articles every week.', done:state.met[2], href:'/create-post', cta:'Create a post', m:`${Math.min(have.posts, 5)} of 5 published` },
-    { t:'Earn and keep your Creator badge', d:'Hit your weekly targets to keep it in full color.', done:state.met[0] && state.met[1], href:'/create-post', cta:'Post now' },
-    { t:'Join the waitlist', d:'Meet every criteria, then tap Notify me on Content monetization.', done:n === CRITERIA.length, go:'content', cta:'See criteria' }
+    { t:'Complete your profile', d:'Add a photo and your name so readers know who you are.', done:hasProfile, href:'/profile', cta:'Edit profile' },
+    { t:'Publish consistently', d:'Aim for a few posts or articles every week.', done:!!(L && L.content > 0), href:'/create-post', cta:'Create a post' },
+    { t:'Earn and keep your Creator badge', d:'Hit your weekly targets to keep it in full color.', done:status === 'active', href:'/create-post', cta:'Post now' }
   ];
-  const CK = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>';
-  const CH = '<svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';
-  $('steps').innerHTML = steps.map((s, i) => {
-    const attr = s.go ? `data-go="${s.go}"` : `data-href="${s.href}"`;
-    return `<div class="step ${s.done ? 'done' : ''}" ${attr}><i>${s.done ? CK : i + 1}</i><div class="step-mid"><b>${s.t}</b><span>${s.d}</span>${s.m && !s.done ? `<em>${s.m}</em>` : ''}</div>${CH}</div>`;
-  }).join('');
+  $('steps').innerHTML = steps.map((s, i) =>
+    `<div class="step ${s.done ? 'done' : ''}" data-href="${s.href}"><i>${s.done ? CK : i + 1}</i><div class="step-mid"><b>${s.t}</b><span>${s.d}</span></div>${CH}</div>`
+  ).join('');
   const nx = steps.find(s => !s.done);
   $('next').innerHTML = nx
-    ? `<div class="next"><small>Your next step</small><b>${nx.t}</b><span>${nx.d}</span><button class="go" ${nx.go ? `data-go="${nx.go}"` : `data-href="${nx.href}"`}>${nx.cta}</button></div>`
-    : `<div class="next"><small>All done</small><b>You\u2019re ready</b><span>You meet every criteria. Tap Notify me on Content monetization to join the waitlist.</span><button class="go" data-go="content">See criteria</button></div>`;
+    ? `<div class="next"><small>Your next step</small><b>${nx.t}</b><span>${nx.d}</span><button class="go" data-href="${nx.href}">${nx.cta}</button></div>`
+    : `<div class="next"><small>All done</small><b>You\u2019re ready</b><span>Content monetization and Stars are coming soon. Keep creating and we\u2019ll announce them here.</span></div>`;
   wireNav($('steps')); wireNav($('next'));
 }
 
-function paintCta(v){
-  const b = $('notify'); if (!b) return;
-  const key = v === 'stars' ? 'stars' : 'content';
-  const on = !!state.interest[key];
-  b.disabled = on;
-  b.textContent = on ? 'Reminder set \u2713' : 'Notify me';
-  $('stars-ok').classList.toggle('hide', !state.interest.stars);
-  $('m-stars').textContent = state.interest.stars ? 'Reminder set' : 'Coming soon';
-}
-
-/* ── notify me ── */
-$('notify').addEventListener('click', async () => {
-  const v = (location.hash || '').replace('#','') === 'stars' ? 'stars' : 'content';
-  if (state.interest[v]) return;
-  state.interest[v] = true; paintCta(v);
-  try { localStorage.setItem('msb_mon_' + v, '1'); } catch(_){}
-  toast(v === 'stars' ? 'We\u2019ll notify you when Stars is available' : 'We\u2019ll notify you when you\u2019re eligible');
-  if (state.uid) {
-    try {
-      await setDoc(doc(db, 'monetizationInterest', `${state.uid}_${v}`), {
-        uid: state.uid, program: v, criteriaMet: v === 'content' ? state.met.filter(Boolean).length : null, createdAt: serverTimestamp()
-      });
-    } catch(e){ console.error('[monetization] interest save failed:', e); }
-  }
-});
-
-/* ── load ── */
-['content','stars'].forEach(k => { try { if (localStorage.getItem('msb_mon_' + k)) state.interest[k] = true; } catch(_){} });
 route();
 
 onAuthStateChanged(auth, async (user) => {
   if (!user){ location.href = '/login'; return; }
-  state.uid = user.uid;
   let L = null, status = null, hasProfile = false;
   try {
     const idToken = await user.getIdToken();
@@ -462,16 +393,10 @@ onAuthStateChanged(auth, async (user) => {
       fetch('/api/founding-creator/status', { headers: { Authorization: `Bearer ${idToken}` } }).then(r => r.json()).catch(() => null),
       getDoc(doc(db, 'users', user.uid)).catch(() => null)
     ]);
-    if (resp) { status = resp.status || (resp.earned === false ? 'locked' : null); L = resp.lifetime || null; }
+    if (resp) { status = resp.status || null; L = resp.lifetime || null; }
     if (us && us.exists()) { const d = us.data(); hasProfile = !!((d.photo || d.photoURL || d.avatar) && (d.name || d.username)); }
-    // already registered interest on another device?
-    for (const k of ['content','stars']) {
-      if (state.interest[k]) continue;
-      try { const s = await getDoc(doc(db, 'monetizationInterest', `${user.uid}_${k}`)); if (s.exists()) state.interest[k] = true; } catch(_){}
-    }
   } catch(e){ console.error('[monetization] load error:', e); }
-  paintCriteria(L, status, hasProfile);
-  paintCta((location.hash || '').replace('#','') || 'home');
+  paintSteps(L, status, hasProfile);
 });
 </script>
 </body>
