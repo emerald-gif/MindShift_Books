@@ -1508,7 +1508,7 @@
         <textarea class="msb-title-input" id="maTitle" rows="1" placeholder="Your headline"></textarea>
         <div class="msb-editor-wrap">
           <div class="msb-toolbar" id="maToolbar">
-          <div class="ws-styles"><button type="button" class="ws-chip" data-block="p">Normal</button><button type="button" class="ws-chip" data-block="lead">Intro</button><button type="button" class="ws-chip" data-block="punch">Standout</button><button type="button" class="ws-chip" data-block="pull-quote">Pull quote</button><button type="button" class="ws-chip" data-block="key-box">Key box</button><button type="button" class="ws-chip" data-block="callout">Tip box</button><button type="button" class="ws-chip" id="maMark">Highlight</button></div><button type="button" class="msb-tb-btn" title="Bold" onclick="maFmt('bold')"><b>B</b></button>
+          <div class="ws-styles" style="flex-direction:row"><button type="button" class="ws-chip" data-block="p">Normal</button><button type="button" class="ws-chip" data-block="lead">Intro</button><button type="button" class="ws-chip" data-block="punch">Standout</button><button type="button" class="ws-chip" data-block="pull-quote">Pull quote</button><button type="button" class="ws-chip" data-block="key-box">Key box</button><button type="button" class="ws-chip" data-block="callout">Tip box</button><button type="button" class="ws-chip" onclick="maFmt('insertUnorderedList')">• Bullets</button><button type="button" class="ws-chip" onclick="maFmt('insertHorizontalRule')">— Divider</button><button type="button" class="ws-chip" id="maChecks">✓ Checklist</button><button type="button" class="ws-chip" id="maMark">Highlight</button></div><button type="button" class="msb-tb-btn" title="Bold" onclick="maFmt('bold')"><b>B</b></button>
           <button type="button" class="msb-tb-btn" title="Italic" onclick="maFmt('italic')"><i>I</i></button>
           <button type="button" class="msb-tb-btn" title="Underline" onclick="maFmt('underline')"><u>U</u></button>
           <button type="button" class="msb-tb-btn" title="Strikethrough" onclick="maFmt('strikeThrough')"><s>S</s></button>
@@ -3123,8 +3123,18 @@
   }
   document.getElementById('maToolbar').addEventListener('click', (e) => {
     const chip = e.target.closest('.ws-chip');
-    if(!chip) return;
+    if(!chip || chip.hasAttribute('onclick')) return;
     maError.style.display = 'none';
+    if(chip.id === 'maChecks'){
+      let a = window.getSelection().anchorNode;
+      let list = a && maEditorBody.contains(a) && (a.nodeType === 1 ? a : a.parentElement).closest('ul');
+      if(list){ list.classList.toggle('checks'); return; }
+      const cur = maCurrentBlock();
+      if(!cur || cur.tagName !== 'P'){ maShowError('Tap inside a list or paragraph first'); return; }
+      list = document.createElement('ul'); list.className = 'checks';
+      const li = document.createElement('li'); li.innerHTML = cur.innerHTML; list.append(li);
+      cur.replaceWith(list); window.getSelection().collapse(li, li.childNodes.length); return;
+    }
     if(chip.id === 'maMark'){
       const sel = window.getSelection();
       if(!sel.rangeCount || sel.isCollapsed || !maEditorBody.contains(sel.anchorNode)){ maShowError('Select some words to highlight'); return; }
