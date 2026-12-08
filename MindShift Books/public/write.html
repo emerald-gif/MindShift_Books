@@ -132,7 +132,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
   margin-bottom:16px}
 .editor-toolbar{display:flex;align-items:center;gap:2px;padding:10px 12px;
   border-bottom:1px solid var(--border);background:var(--c-bg2,#fafafa);flex-wrap:wrap;
-  position:sticky;top:60px;z-index:40;border-radius:var(--radius) var(--radius) 0 0}
+  position:sticky;top:60px;z-index:40;border-radius:10px 10px 0 0}
 .tb-btn{width:32px;height:32px;border:none;background:none;border-radius:8px;cursor:pointer;
   display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:13px;
   font-weight:700;font-family:inherit;transition:all .15s}
@@ -352,14 +352,6 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 <link rel="stylesheet" href="/shell.css?v=1" media="(min-width:720px)">
 <style>
 .editor-wrap{position:relative}
-.af-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px}
-.af-row button{display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:99px;border:1.5px solid rgba(79,70,229,.28);background:var(--c-tonal,#eef0ff);color:var(--p);font:700 13px Inter,sans-serif;cursor:pointer;transition:transform .12s,filter .15s}
-.af-row button:active{transform:scale(.96)}
-.af-row button[hidden]{display:none}
-.af-row #afBtn{border:0;color:#fff;background:var(--g);box-shadow:0 8px 18px -8px rgba(79,70,229,.7)}
-.af-row #afUndo{background:none;border-color:var(--border);color:var(--sub)}
-.af-row svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-#afMsg{font-size:12px;font-weight:600;color:var(--p)}
 .editor-wrap.af-flash{animation:afFlash 1.1s ease-out}
 @keyframes afFlash{0%{box-shadow:0 0 0 3px rgba(79,70,229,.55)}100%{box-shadow:0 0 0 12px rgba(79,70,229,0)}}
 
@@ -376,10 +368,24 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 .af-busy.on .af-bar i{animation:afFill 1.7s cubic-bezier(.3,.6,.3,1) forwards}
 @keyframes afFill{to{width:100%}}
 
+.tb-btn.tb-af{border-radius:8px;width:auto;min-width:34px;padding:0 10px;background:var(--g);color:#fff;box-shadow:0 6px 14px -6px rgba(79,70,229,.7)}
+.tb-btn.tb-af:hover{background:var(--g);color:#fff;filter:brightness(1.06)}
+.tb-btn.tb-af svg{width:17px;height:17px;stroke-width:2.2}
+.af-modes{grid-template-columns:repeat(auto-fit,minmax(0,1fr))!important}
+.af-modes button[hidden]{display:none}
+.af-more-btn{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:6px;padding:14px 0;border:0;border-top:1px solid var(--border);background:none;color:var(--p);font:800 14px Inter,sans-serif;cursor:pointer;text-align:left}
+.af-more-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.af-more-btn[aria-expanded=true] svg{transform:rotate(180deg)}
+.af-more{display:none;padding-bottom:6px}
+.af-more.on{display:block}
+.af-only{display:block;width:100%;margin-top:4px;padding:11px;border:1.5px solid rgba(79,70,229,.28);border-radius:10px;background:var(--c-tonal,#eef0ff);color:var(--p);font:700 13.5px Inter,sans-serif;cursor:pointer}
+.af-snack{position:fixed;left:50%;bottom:max(22px,calc(env(safe-area-inset-bottom) + 14px));z-index:500;transform:translate(-50%,30px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:14px;max-width:92vw;padding:12px 14px 12px 18px;border-radius:99px;background:#111827;color:#fff;font:600 13.5px Inter,sans-serif;box-shadow:0 14px 34px -10px rgba(0,0,0,.5);transition:transform .3s cubic-bezier(.32,.72,0,1),opacity .2s}
+.af-snack.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.af-snack button{border:0;border-radius:99px;padding:7px 14px;background:#fff;color:var(--p);font:800 13px Inter,sans-serif;cursor:pointer}
 /* the drawer */
 .af-back{position:fixed;inset:0;z-index:400;background:rgba(10,12,28,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .22s}
 .af-back.on{opacity:1;pointer-events:auto}
-.af-sheet{position:fixed;left:0;right:0;bottom:0;z-index:401;max-width:560px;margin:0 auto;max-height:90vh;display:flex;flex-direction:column;background:var(--card);color:var(--txt);border-radius:26px 26px 0 0;background-image:linear-gradient(180deg,rgba(79,70,229,.08),transparent 120px);transform:translateY(105%);transition:transform .34s cubic-bezier(.32,.72,0,1);box-shadow:0 -30px 70px -18px rgba(15,23,42,.42)}
+.af-sheet{position:fixed;left:0;right:0;bottom:0;z-index:401;max-width:560px;margin:0 auto;max-height:90vh;display:flex;flex-direction:column;background:var(--card);color:var(--txt);border-radius:16px 16px 0 0;background-image:linear-gradient(180deg,rgba(79,70,229,.08),transparent 120px);transform:translateY(105%);transition:transform .34s cubic-bezier(.32,.72,0,1);box-shadow:0 -30px 70px -18px rgba(15,23,42,.42)}
 .af-sheet.on{transform:none}
 .af-grab{width:42px;height:5px;border-radius:5px;background:rgba(100,116,139,.38);margin:10px auto 4px}
 .af-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:10px 20px 6px}
@@ -389,13 +395,13 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 .af-body{overflow-y:auto;padding:6px 20px 16px;-webkit-overflow-scrolling:touch}
 .af-lbl{margin:18px 0 8px;font:800 11px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .af-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.af-modes button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 11px;border-radius:14px;border:1.5px solid var(--border);background:var(--card);color:var(--txt);text-align:left;font-family:Inter,sans-serif;cursor:pointer;transition:border-color .15s,background .15s}
+.af-modes button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 11px;border-radius:10px;border:1.5px solid var(--border);background:var(--card);color:var(--txt);text-align:left;font-family:Inter,sans-serif;cursor:pointer;transition:border-color .15s,background .15s}
 .af-modes button i{font-style:normal;font-size:18px;margin-bottom:4px}
 .af-modes button b{font-size:13px;font-weight:800}
 .af-modes button span{font-size:11px;line-height:1.35;color:var(--sub)}
 .af-modes button.on{border-color:var(--p);background:var(--c-tonal,#eef0ff);box-shadow:0 0 0 3px rgba(79,70,229,.12)}
-.af-seg{display:flex;padding:4px;border-radius:13px;background:var(--c-surface,#f1f5f9);gap:4px}
-.af-seg button{flex:1;padding:9px 6px;border:0;border-radius:10px;background:transparent;color:var(--sub);font:700 13px Inter,sans-serif;cursor:pointer;transition:background .15s,color .15s}
+.af-seg{display:flex;padding:4px;border-radius:10px;background:var(--c-surface,#f1f5f9);gap:4px}
+.af-seg button{flex:1;padding:9px 6px;border:0;border-radius:7px;background:transparent;color:var(--sub);font:700 13px Inter,sans-serif;cursor:pointer;transition:background .15s,color .15s}
 .af-seg button.on{background:var(--p);color:#fff;box-shadow:0 4px 10px -4px rgba(79,70,229,.6)}
 .af-hint{margin-top:8px;font-size:12.5px;line-height:1.5;color:var(--sub)}
 .af-looks{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
@@ -415,7 +421,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 .af-row-t input:checked{background:var(--p)}
 .af-row-t input:checked::after{transform:translateX(18px)}
 .af-foot{padding:12px 20px max(18px,calc(env(safe-area-inset-bottom) + 12px));border-top:1px solid var(--border);background:var(--card)}
-#afGo{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:15px;border:0;border-radius:16px;background:var(--g);color:#fff;font:800 15px Inter,sans-serif;cursor:pointer;box-shadow:0 12px 24px -12px rgba(79,70,229,.8)}
+#afGo{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:15px;border:0;border-radius:12px;background:var(--g);color:#fff;font:800 15px Inter,sans-serif;cursor:pointer;box-shadow:0 12px 24px -12px rgba(79,70,229,.8)}
 #afGo:active{transform:scale(.98)}
 #afGo svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 @media(prefers-reduced-motion:reduce){.af-spin{animation-duration:1.6s}.af-sheet{transition-duration:.01s}}
@@ -508,12 +514,6 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 
   <!-- EDITOR -->
   <div class="editor-wrap">
-    <div class="af-row">
-      <button type="button" id="afBtn"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>Auto format</button>
-      <button type="button" id="afChecks"><svg viewBox="0 0 24 24"><polyline points="4 12 9 17 20 6"/></svg>Checklist</button>
-      <button type="button" id="afUndo" hidden>Undo format</button>
-      <span id="afMsg" role="status"></span>
-    </div>
     <div class="af-busy" id="afBusy" aria-hidden="true"><div class="af-busy-card"><div class="af-spin"></div><b>Formatting your article</b><span id="afBusyTxt">Reading your article…</span><div class="af-bar"><i></i></div></div></div>
     <div class="editor-toolbar" id="toolbar">
       <button class="tb-btn" data-cmd="undo" title="Undo" onclick="fmt('undo')">
@@ -566,13 +566,14 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/></svg>
         <span class="tb-new" id="atNew">NEW</span>
       </button>
-      <button class="tb-btn" title="Clear formatting" onclick="fmt('removeFormat')" style="margin-left:auto">
+      <button type="button" class="tb-btn tb-af" style="margin-left:auto" id="afBtn" title="Auto format" aria-label="Auto format"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg></button>
+      <button class="tb-btn" title="Clear formatting" onclick="fmt('removeFormat')" >
         <svg viewBox="0 0 24 24"><path d="M17 3H7L3 21h4l3-9 3 9h4L13 9l4-6z"/><line x1="18" y1="12" x2="22" y2="16"/><line x1="22" y1="12" x2="18" y2="16"/></svg>
       </button>
       <div class="link-popover" id="linkPopover">
         <input id="linkInput" type="url" placeholder="Paste or type a URL…" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmLink();}" />
         <button onclick="confirmLink()">Add</button>
-        <button class="unlink" id="unlinkBtn" onclick="fmt('unlink');closeLinkPopover()" style="display:none">Remove</button>
+      <button class="unlink" id="unlinkBtn" onclick="fmt('unlink');closeLinkPopover()" style="display:none">Remove</button>
       </div>
       <div class="color-popover" id="colorPopover">
         <div class="color-popover-label" id="colorPopoverLabel">Text color</div>
@@ -584,6 +585,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
           <span>Custom color</span>
         </div>
       </div>
+
     </div>
     <div class="editor-body art-body" id="editorBody" contenteditable="true"
       data-placeholder="Start writing your article here… Share your knowledge, experience and insights with the MindShift Books community."
@@ -2055,7 +2057,7 @@ window.showToast = function(msg){
 .wr-catpill svg{width:16px;height:16px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
 /* editor: like a page, not a form */
 .editor-wrap{background:none;border:none;border-radius:0;margin-bottom:8px}
-.editor-toolbar{border:1px solid var(--border);border-radius:14px;background:rgba(var(--glass-rgb,255,255,255),.96);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(15,23,42,.06)}
+.editor-toolbar{border:1px solid var(--border);border-radius:8px;background:rgba(var(--glass-rgb,255,255,255),.96);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(15,23,42,.06)}
 .editor-body{padding:20px 2px 12px;min-height:55vh;font-size:17px;line-height:1.85}
 .editor-body h2{font-size:23px;line-height:1.3}
 .editor-body h3{font-size:19px}
@@ -2188,144 +2190,244 @@ window.showToast = function(msg){
 <div class="af-sheet" id="afSheet" role="dialog" aria-label="Auto format" aria-hidden="true">
   <div class="af-grab"></div>
   <div class="af-hd">
-    <div><h3>Auto format</h3><p>Your words stay exactly as you wrote them. Only the styling changes.</p></div>
+    <div><h3>Auto format</h3><p>Tidies your headings, bolds the key points and adds checklists. Your words never change.</p></div>
     <button type="button" class="af-x" id="afClose" aria-label="Close">&times;</button>
   </div>
   <div class="af-body">
-    <div class="af-lbl">Style</div>
+    <div class="af-lbl">Choose a look</div>
     <div class="af-modes" id="afModes">
-      <button type="button" data-mode="mix"><i>✨</i><b>Smart mix</b><span>A fresh look every time</span></button>
-      <button type="button" data-mode="default"><i>📄</i><b>Default</b><span>Clean and consistent</span></button>
-      <button type="button" data-mode="custom"><i>⭐</i><b>My style</b><span>Your own choices</span></button>
+      <button type="button" data-mode="default"><i>📄</i><b>Classic</b><span>Clean and simple</span></button>
+      <button type="button" data-mode="mix"><i>✨</i><b>Surprise me</b><span>Different every time</span></button>
+      <button type="button" data-mode="custom" id="afMineCard" hidden><i>⭐</i><b>My style</b><span>Your saved choices</span></button>
     </div>
 
-    <div class="af-lbl">Bold &amp; italics</div>
-    <div class="af-seg" data-opt="emphasis">
-      <button type="button" data-val="light">Light</button><button type="button" data-val="balanced">Balanced</button><button type="button" data-val="rich">Rich</button>
-    </div>
-    <p class="af-hint" id="afEmHint"></p>
+    <label class="af-row-t" style="margin-top:14px"><span>Checklists<small>We spot step-by-step and to-do lists and turn them into blue checklists</small></span><input type="checkbox" id="afChecksOn"></label>
+    <button type="button" class="af-only" id="afOnly">Just make checklists, nothing else</button>
 
-    <div class="af-lbl">Checklists</div>
-    <div class="af-seg" data-opt="checklist">
-      <button type="button" data-val="auto">Auto-detect</button><button type="button" data-val="off">Off</button>
+    <button type="button" class="af-more-btn" id="afMoreBtn" aria-expanded="false">Customize<svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></button>
+    <div class="af-more" id="afMore">
+      <div class="af-lbl" style="margin-top:6px">How much bold &amp; italics</div>
+      <div class="af-seg" data-opt="emphasis">
+        <button type="button" data-val="light">A little</button><button type="button" data-val="balanced">Some</button><button type="button" data-val="rich">A lot</button>
+      </div>
+      <p class="af-hint" id="afEmHint"></p>
+      <div class="af-lbl">Checklist style</div>
+      <div class="af-looks" data-opt="look" id="afLooks" style="margin-top:0">
+        <button type="button" data-val="vary"><em></em>Mix it up</button>
+        <button type="button" data-val="circle"><em></em>Circles</button>
+        <button type="button" data-val="box"><em></em>Boxes</button>
+        <button type="button" data-val="card"><em></em>Cards</button>
+        <button type="button" data-val="num"><em>1</em>Numbered</button>
+      </div>
+      <div class="af-lbl">Extras</div>
+      <label class="af-row-t"><span>Lines between sections</span><input type="checkbox" data-opt="dividers"></label>
+      <label class="af-row-t"><span>Highlight quotes</span><input type="checkbox" data-opt="quotes"></label>
+      <label class="af-row-t"><span>Takeaway boxes<small>For “Key takeaways”, “Remember”, “Summary”</small></span><input type="checkbox" data-opt="keyBoxes"></label>
+      <label class="af-row-t"><span>Break up long paragraphs</span><input type="checkbox" data-opt="split"></label>
     </div>
-    <div class="af-looks" data-opt="look" id="afLooks">
-      <button type="button" data-val="vary"><em></em>Mix it up</button>
-      <button type="button" data-val="circle"><em></em>Circles</button>
-      <button type="button" data-val="box"><em></em>Boxes</button>
-      <button type="button" data-val="card"><em></em>Cards</button>
-      <button type="button" data-val="num"><em>1</em>Numbered</button>
-    </div>
-
-    <div class="af-lbl">Extras</div>
-    <label class="af-row-t"><span>Section dividers<small>A soft break before each new heading</small></span><input type="checkbox" data-opt="dividers"></label>
-    <label class="af-row-t"><span>Pull quotes<small>Highlight quoted lines</small></span><input type="checkbox" data-opt="quotes"></label>
-    <label class="af-row-t"><span>Key takeaway boxes<small>“Key takeaways”, “Remember”, “Summary”</small></span><input type="checkbox" data-opt="keyBoxes"></label>
-    <label class="af-row-t"><span>Split long paragraphs<small>Easier to read on a phone</small></span><input type="checkbox" data-opt="split"></label>
-
-    <div class="af-lbl">Preferences</div>
-    <label class="af-row-t"><span>Remember my choices<small>Saved on this device for next time</small></span><input type="checkbox" id="afRemember"></label>
   </div>
   <div class="af-foot"><button type="button" id="afGo"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Format my article</button></div>
 </div>
+<div class="af-snack" id="afSnack" role="status"><span id="afSnackTxt"></span><button type="button" id="afUndo" hidden>Undo</button></div>
 <script>
 (function(){
   const $ = id => document.getElementById(id);
-  const ed = $('editorBody'), undo = $('afUndo'), msg = $('afMsg'), busy = $('afBusy'), wrap = ed.closest('.editor-wrap');
-  const back = $('afBack'), sheet = $('afSheet'), P = window.msbFormatPresets, KEY = 'msb_af_prefs_v1';
-  const HINT = {
-    light: 'Only bolds labels like “Tip:” at the start of a line.',
-    balanced: 'Bolds labels, key numbers and “the key is…” lines. Italics for questions.',
-    rich: 'Everything in Balanced, plus a bold opener for each section and italic quotes.'
-  };
-  const MODE_NOTE = { mix: 'Smart mix', default: 'Default', custom: 'My style' };
-  let before = null, msgT, st = { mode: 'default', custom: Object.assign({}, P.default), remember: true };
+  const ed = $('editorBody'), undo = $('afUndo'), busy = $('afBusy'), wrap = ed.closest('.editor-wrap');
+  const back = $('afBack'), sheet = $('afSheet'), P = window.msbFormatPresets, KEY = 'msb_af_prefs_v2';
+  const HINT = { light: 'Just labels like “Tip:” at the start of a line.', balanced: 'Labels, key numbers and standout lines. Questions in italics.', rich: 'Also a bold opener for each section and italic quotes.' };
+  let before = null, snackT, caretList = null;
+  let st = { mode: 'default', custom: null, checks: true };
 
   try{
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if(s && s.mode){ st.mode = s.mode; st.custom = Object.assign({}, P.default, s.custom || {}); st.remember = s.remember !== false; }
+    if(s){ st.mode = s.mode || 'default'; st.custom = s.custom ? Object.assign({}, P.default, s.custom) : null; st.checks = s.checks !== false; }
   }catch(e){}
+  if(st.mode === 'custom' && !st.custom) st.mode = 'default';
 
-  const cur = () => st.mode === 'custom' ? st.custom : P[st.mode];
+  const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(st)); }catch(e){} };
+  const cur = () => Object.assign({}, st.mode === 'custom' ? st.custom : P[st.mode], { checklist: st.checks ? 'auto' : 'off' });
   const changed = () => ed.dispatchEvent(new Event('input', { bubbles: true }));  // word count + autosave
-  const say = t => { msg.textContent = t; clearTimeout(msgT); if(t) msgT = setTimeout(() => msg.textContent = '', 3500); };
+
+  function snack(t, canUndo){
+    $('afSnackTxt').textContent = t; undo.hidden = !canUndo;
+    $('afSnack').classList.add('on'); clearTimeout(snackT);
+    snackT = setTimeout(() => $('afSnack').classList.remove('on'), canUndo ? 8000 : 3500);
+  }
 
   function render(){
     const o = cur();
+    $('afMineCard').hidden = !st.custom;
     sheet.querySelectorAll('#afModes button').forEach(b => b.classList.toggle('on', b.dataset.mode === st.mode));
     sheet.querySelectorAll('.af-seg, .af-looks').forEach(g => g.querySelectorAll('button').forEach(b => b.classList.toggle('on', o[g.dataset.opt] === b.dataset.val)));
     sheet.querySelectorAll('input[data-opt]').forEach(i => i.checked = !!o[i.dataset.opt]);
-    $('afLooks').classList.toggle('dim', o.checklist === 'off');
-    $('afEmHint').textContent = st.mode === 'mix' ? 'Smart mix switches between Balanced and Rich each time you format.' : HINT[o.emphasis];
-    $('afRemember').checked = st.remember;
+    $('afChecksOn').checked = st.checks;
+    $('afLooks').classList.toggle('dim', !st.checks);
+    $('afEmHint').textContent = st.mode === 'mix' ? 'Surprise me switches the amount each time.' : HINT[o.emphasis];
   }
   function tweak(opt, val){
-    if(st.mode !== 'custom'){ st.custom = Object.assign({}, cur()); delete st.custom.shuffle; st.mode = 'custom'; }
-    st.custom[opt] = val; render();
+    if(st.mode !== 'custom'){ st.custom = Object.assign({}, P[st.mode]); delete st.custom.shuffle; st.mode = 'custom'; }
+    st.custom[opt] = val; save(); render();
   }
   sheet.addEventListener('click', e => {
-    const m = e.target.closest('#afModes button'); if(m){ st.mode = m.dataset.mode; return render(); }
+    const m = e.target.closest('#afModes button'); if(m){ st.mode = m.dataset.mode; save(); return render(); }
     const b = e.target.closest('.af-seg button, .af-looks button'); if(b) tweak(b.parentElement.dataset.opt, b.dataset.val);
   });
   sheet.addEventListener('change', e => {
-    if(e.target.id === 'afRemember'){ st.remember = e.target.checked; return; }
+    if(e.target.id === 'afChecksOn'){ st.checks = e.target.checked; save(); return render(); }
     if(e.target.dataset.opt) tweak(e.target.dataset.opt, e.target.checked);
   });
+  $('afMoreBtn').addEventListener('click', e => {
+    const on = $('afMore').classList.toggle('on'); e.currentTarget.setAttribute('aria-expanded', on);
+    if(on) setTimeout(() => $('afMore').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
+  });
 
+  const findList = () => { const a = window.getSelection().anchorNode; return a && ed.contains(a) ? (a.nodeType === 1 ? a : a.parentElement).closest('ul') : null; };
   function openD(){
-    if(!ed.innerText.trim()){ say('Write or paste your article first'); return; }
-    render(); back.classList.add('on'); sheet.classList.add('on'); sheet.setAttribute('aria-hidden', 'false');
+    if(!ed.innerText.trim()){ snack('Write or paste your article first'); return; }
+    caretList = findList(); render();
+    back.classList.add('on'); sheet.classList.add('on'); sheet.setAttribute('aria-hidden', 'false');
   }
   function closeD(){ back.classList.remove('on'); sheet.classList.remove('on'); sheet.setAttribute('aria-hidden', 'true'); }
+  $('afBtn').addEventListener('mousedown', e => e.preventDefault());
   $('afBtn').addEventListener('click', openD);
   $('afClose').addEventListener('click', closeD);
   back.addEventListener('click', closeD);
   document.addEventListener('keydown', e => { if(e.key === 'Escape') closeD(); });
 
   const STEPS = ['Reading your article…', 'Finding headings and sections…', 'Bolding what matters…', 'Spotting checklists…', 'Putting on the finishing touches…'];
-  $('afGo').addEventListener('click', () => {
-    try{
-      if(st.remember) localStorage.setItem(KEY, JSON.stringify({ mode: st.mode, custom: st.custom, remember: true }));
-      else localStorage.removeItem(KEY);
-    }catch(e){}
-    closeD();
-    const o = Object.assign({}, cur()); before = ed.innerHTML; undo.hidden = true; say('');
+  // the "writing" moment: spinner for ~1.7s, then the work
+  function run(steps, work){
     const txt = $('afBusyTxt'), bar = busy.querySelector('.af-bar i'); let i = 0;
-    txt.textContent = STEPS[0]; bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = '';
+    before = ed.innerHTML; txt.textContent = steps[0]; bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = '';
     ed.contentEditable = 'false'; busy.classList.add('on'); busy.setAttribute('aria-hidden', 'false');
-    const tick = setInterval(() => { i = Math.min(i + 1, STEPS.length - 1); txt.textContent = STEPS[i]; }, 340);
+    const tick = setInterval(() => { i = Math.min(i + 1, steps.length - 1); txt.textContent = steps[i]; }, 340);
     setTimeout(() => {
-      clearInterval(tick); let html = null;
-      try{ html = window.msbAutoFormat(before, o); }catch(err){ console.error(err); }
-      if(html != null){ ed.innerHTML = html; undo.hidden = false; changed(); }
+      clearInterval(tick); let msg = null;
+      try{ msg = work(); }catch(err){ console.error(err); ed.innerHTML = before; }
       ed.contentEditable = 'true'; busy.classList.remove('on'); busy.setAttribute('aria-hidden', 'true');
-      if(html != null){
-        const n = (window.msbAutoFormat.stats || {}).checklists || 0;
-        say(MODE_NOTE[st.mode] + ' applied' + (n ? ' · ' + n + ' checklist' + (n > 1 ? 's' : '') : ''));
-        wrap.classList.remove('af-flash'); void wrap.offsetWidth; wrap.classList.add('af-flash');
-        wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      } else say('Couldn’t format this one — your text is untouched');
+      if(msg && msg.ok){
+        changed(); wrap.classList.remove('af-flash'); void wrap.offsetWidth; wrap.classList.add('af-flash');
+        wrap.scrollIntoView({ behavior: 'smooth', block: 'start' }); snack(msg.text, true);
+      } else snack(msg ? msg.text : 'Couldn’t format this one. Your text is untouched.');
     }, 1700);
-  });
-  undo.addEventListener('click', () => { if(before != null){ ed.innerHTML = before; undo.hidden = true; changed(); say('Format undone'); } });
+  }
 
-  /* Checklist button: inside a list → flip that list; anywhere else → the system finds the checklists itself */
-  const checks = $('afChecks');
-  checks.addEventListener('mousedown', e => e.preventDefault());
-  checks.addEventListener('click', () => {
-    const sel = window.getSelection(), n = sel.anchorNode, inside = n && ed.contains(n);
-    const find = () => { const a = window.getSelection().anchorNode; return a && ed.contains(a) ? (a.nodeType === 1 ? a : a.parentElement).closest('ul') : null; };
-    let list = inside ? find() : null;
-    if(list){
-      const was = list.classList.contains('checks');
-      list.className = was ? '' : 'checks ck-' + ['circle', 'box', 'card', 'num'][Math.floor(Math.random() * 4)];
-      changed(); say(was ? 'Back to a bullet list' : 'Checklist made'); return;
-    }
-    const made = window.msbAutoChecks(ed, cur());
-    if(made){ changed(); say(made + ' checklist' + (made > 1 ? 's' : '') + ' found'); return; }
-    if(inside){ document.execCommand('insertUnorderedList'); list = find(); if(list){ list.className = 'checks ck-circle'; changed(); say('Checklist started'); } return; }
-    say('No checklist found — tap inside a list or a line first');
+  $('afGo').addEventListener('click', () => {
+    save(); closeD(); const o = cur(), src = ed.innerHTML;
+    run(STEPS, () => {
+      ed.innerHTML = window.msbAutoFormat(src, o);
+      const n = (window.msbAutoFormat.stats || {}).checklists || 0;
+      return { ok: true, text: 'Formatted' + (n ? ' · ' + n + ' checklist' + (n > 1 ? 's' : '') : '') };
+    });
   });
+
+  // "Just make checklists": the list under the cursor, or let the system find them
+  $('afOnly').addEventListener('click', () => {
+    closeD();
+    if(caretList && ed.contains(caretList)){
+      const was = caretList.classList.contains('checks'); before = ed.innerHTML;
+      caretList.className = was ? '' : 'checks ck-' + (P.default.look === 'vary' ? 'circle' : cur().look === 'vary' ? ['circle', 'box', 'card', 'num'][Math.floor(Math.random() * 4)] : cur().look);
+      changed(); snack(was ? 'Back to a normal list' : 'Checklist made', true); return;
+    }
+    run(['Looking for checklists…', 'Almost there…'], () => {
+      const made = window.msbAutoChecks(ed, cur());
+      return made ? { ok: true, text: made + ' checklist' + (made > 1 ? 's' : '') + ' made' }
+                  : { ok: false, text: 'No lists to turn into checklists yet. Tap inside a bullet list and try again, or use Format my article.' };
+    });
+  });
+
+  undo.addEventListener('click', () => { if(before != null){ ed.innerHTML = before; changed(); $('afSnack').classList.remove('on'); snack('Undone'); } });
+})();
+</script>
+<style>
+/* "Introducing" drawer: cinematic motion, but in the app's own colours (follows light / dark theme) */
+.fx-back{position:fixed;inset:0;z-index:600;background:rgba(15,23,42,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .8s ease}
+.fx-back.on{opacity:1;pointer-events:auto}
+.fx-sheet{position:fixed;left:0;right:0;bottom:0;z-index:601;max-width:560px;margin:0 auto;max-height:94vh;overflow-y:auto;-webkit-overflow-scrolling:touch;color:var(--txt);border-radius:16px 16px 0 0;
+  background:linear-gradient(180deg,rgba(79,70,229,.06),transparent 220px),var(--card);box-shadow:0 -30px 70px -18px rgba(15,23,42,.42);
+  padding:14px 24px max(26px,calc(env(safe-area-inset-bottom) + 18px));transform:translateY(100%);transition:transform .9s cubic-bezier(.16,1,.3,1)}
+.fx-sheet.on{transform:none}
+.fx-grab{width:38px;height:4px;border-radius:4px;background:rgba(100,116,139,.38);margin:0 auto 26px}
+.fx-sheet .fx-in{opacity:0;transform:translateY(14px);filter:blur(6px);transition:opacity .9s ease,transform .9s cubic-bezier(.16,1,.3,1),filter .9s ease}
+.fx-sheet.on .fx-in{opacity:1;transform:none;filter:none}
+.fx-eyebrow{font:700 11px Inter,sans-serif;letter-spacing:.32em;text-transform:uppercase;color:var(--p)}
+.fx-title{margin:14px 0 10px;font:800 38px/1.04 Inter,'Segoe UI',sans-serif;letter-spacing:-.035em;color:var(--txt)}
+.fx-title span{display:block;color:var(--mute)}
+.fx-sub{font:400 15.5px/1.55 Inter,sans-serif;color:var(--sub);max-width:30ch}
+
+.fx-stage{position:relative;height:236px;margin:26px 0 22px;border-radius:10px;overflow:hidden;background:var(--c-bg2,#f8fafc);border:1px solid var(--border);box-shadow:0 24px 50px -30px rgba(15,23,42,.35)}
+.fx-layer{position:absolute;inset:0;padding:20px}
+.fx-raw{font:400 12.5px/1.75 ui-monospace,'SF Mono',Menlo,monospace;color:var(--mute)}
+.fx-raw p{margin:0}
+.fx-fmt{background:var(--c-bg2,#f8fafc);font:400 13.5px/1.6 'Crimson Pro',Georgia,serif;color:var(--txt);clip-path:inset(0 0 100% 0);animation:fxReveal 9s cubic-bezier(.45,0,.25,1) 1.6s infinite}
+.fx-fmt h4{margin:0 0 8px;font:800 16px/1.25 Inter,sans-serif;letter-spacing:-.02em;color:var(--txt)}
+.fx-fmt p{margin:0 0 12px}
+.fx-fmt p b{font-weight:700}
+.fx-ck{margin:0;padding:12px 14px;list-style:none;border-radius:6px;background:var(--c-tonal,#eef0ff);border:1px solid rgba(79,70,229,.18)}
+.fx-ck li{position:relative;padding-left:26px;margin:0 0 7px;font:500 12.5px/1.4 Inter,sans-serif;color:var(--txt)}
+.fx-ck li:last-child{margin:0}
+.fx-ck li::before{content:'\2713';position:absolute;left:0;top:0;width:17px;height:17px;border-radius:50%;background:var(--p);color:#fff;font:800 10px/17px Inter,sans-serif;text-align:center}
+.fx-scan{position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--p),transparent);box-shadow:0 0 18px 2px rgba(79,70,229,.35);opacity:0;animation:fxScan 9s cubic-bezier(.45,0,.25,1) 1.6s infinite}
+@keyframes fxReveal{0%,15%{clip-path:inset(0 0 100% 0);opacity:1}45%,88%{clip-path:inset(0 0 0 0);opacity:1}97%{clip-path:inset(0 0 0 0);opacity:0}100%{clip-path:inset(0 0 100% 0);opacity:0}}
+@keyframes fxScan{0%,14%{top:0;opacity:0}16%{top:0;opacity:1}45%{top:100%;opacity:1}47%,100%{top:100%;opacity:0}}
+
+.fx-list{margin:0 0 24px;padding:0;list-style:none}
+.fx-list li{display:flex;gap:14px;align-items:flex-start;padding:13px 0;border-top:1px solid var(--border);font:400 14.5px/1.45 Inter,sans-serif;color:var(--sub)}
+.fx-list li:last-child{border-bottom:1px solid var(--border)}
+.fx-list b{display:block;color:var(--txt);font-weight:700;margin-bottom:1px}
+.fx-list svg{flex:none;width:20px;height:20px;margin-top:2px;fill:none;stroke:var(--p);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.fx-cta{display:block;width:100%;padding:16px;border:0;border-radius:10px;background:var(--p);color:#fff;font:700 15.5px Inter,sans-serif;cursor:pointer;transition:transform .15s}
+.fx-cta:active{transform:scale(.98)}
+.fx-skip{display:block;width:100%;margin-top:6px;padding:14px;border:0;background:none;color:var(--sub);font:500 14px Inter,sans-serif;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.fx-fmt{animation:none;clip-path:none}.fx-scan{display:none}.fx-sheet,.fx-sheet .fx-in,.fx-back{transition-duration:.01s}}
+</style>
+<div class="fx-back" id="fxBack"></div>
+<div class="fx-sheet" id="fxSheet" role="dialog" aria-label="Introducing Auto format" aria-hidden="true">
+  <div class="fx-grab"></div>
+  <div class="fx-in" style="transition-delay:.5s"><div class="fx-eyebrow">New</div></div>
+  <h2 class="fx-title fx-in" style="transition-delay:.7s">Introducing<span>Auto format.</span></h2>
+  <p class="fx-sub fx-in" style="transition-delay:.95s">Write the way you think. We’ll make it read beautifully.</p>
+
+  <div class="fx-stage fx-in" style="transition-delay:1.15s" aria-hidden="true">
+    <div class="fx-layer fx-raw">
+      <p>Why discipline beats motivation</p>
+      <p>Most people wait to feel ready. The truth is that readiness never arrives on its own</p>
+      <p>Your daily action steps:</p>
+      <p>Wake up before 6am</p>
+      <p>Write three goals</p>
+      <p>Read ten pages</p>
+    </div>
+    <div class="fx-layer fx-fmt">
+      <h4>Why discipline beats motivation</h4>
+      <p>Most people wait to feel ready. <b>The truth is that readiness never arrives on its own.</b></p>
+      <ul class="fx-ck"><li>Wake up before 6am</li><li>Write three goals</li><li>Read ten pages</li></ul>
+    </div>
+    <div class="fx-scan"></div>
+  </div>
+
+  <ul class="fx-list">
+    <li class="fx-in" style="transition-delay:1.4s"><svg viewBox="0 0 24 24"><path d="M5 5h14M5 12h9M5 19h12"/></svg><span><b>Structure, placed for you</b>Headings, bold and italics where they belong.</span></li>
+    <li class="fx-in" style="transition-delay:1.55s"><svg viewBox="0 0 24 24"><polyline points="4 12 9 17 20 6"/></svg><span><b>Checklists, spotted automatically</b>Step-by-step lists become clean checklists.</span></li>
+    <li class="fx-in" style="transition-delay:1.7s"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/></svg><span><b>Your words never change</b>Only the styling does, and you can undo it anytime.</span></li>
+  </ul>
+  <div class="fx-in" style="transition-delay:1.9s"><button type="button" class="fx-cta" id="fxTry">Try Auto format</button><button type="button" class="fx-skip" id="fxSkip">Not now</button></div>
+</div>
+<script>
+(function(){
+  const back = document.getElementById('fxBack'), sheet = document.getElementById('fxSheet'), KEY = 'msb_af_intro_v1';
+  const seen = () => { try{ return !!localStorage.getItem(KEY); }catch(e){ return false; } };
+  function open(){ back.classList.add('on'); sheet.classList.add('on'); sheet.setAttribute('aria-hidden', 'false'); }
+  function close(){
+    back.classList.remove('on'); sheet.classList.remove('on'); sheet.setAttribute('aria-hidden', 'true');
+    try{ localStorage.setItem(KEY, '1'); }catch(e){}
+  }
+  document.getElementById('fxSkip').addEventListener('click', close);
+  back.addEventListener('click', close);
+  document.getElementById('fxTry').addEventListener('click', () => {
+    close(); setTimeout(() => { const b = document.getElementById('afBtn'); if(b) b.click(); }, 650);
+  });
+  window.msbShowAutoFormatIntro = open;   // call from anywhere, e.g. a "What's new" link
+  if(!seen()) window.addEventListener('load', () => setTimeout(open, 1100));
 })();
 </script>
 </body>
