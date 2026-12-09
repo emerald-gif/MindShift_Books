@@ -191,6 +191,34 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 .row-label{font-weight:700;letter-spacing:-.01em}
 .btn-logout{border-radius:var(--ds-r-lg);border:none;box-shadow:0 0 0 .5px var(--ds-hairline),var(--ds-e1)}
 .order-card,.details-card{border:none;border-radius:var(--ds-r-lg);box-shadow:0 0 0 .5px var(--ds-hairline),var(--ds-e1)}
+
+/* ── little touches: settings polish ── */
+.me{position:relative}
+.me::before{content:"";position:absolute;top:6px;left:50%;width:210px;height:210px;transform:translateX(-50%);border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(79,70,229,.16),rgba(6,182,212,.07) 55%,transparent 72%)}
+.me>*{position:relative}
+.me-av{box-shadow:0 0 0 3px var(--card),0 0 0 5px rgba(79,70,229,.28),0 16px 32px -14px rgba(79,70,229,.55);transition:transform .2s ease}
+.me:active .me-av{transform:scale(.97)}
+.me-handle:not(:has(.skel)){display:inline-block;margin-top:6px;padding:4px 12px;border-radius:99px;background:var(--c-tonal2,#e0e7ff);color:var(--c-ind,#4f46e5);font-weight:700;font-size:13.5px}
+.me::after{content:"View profile  \203A";position:relative;margin-top:10px;font-size:12px;font-weight:800;color:var(--p);letter-spacing:.01em}
+
+.section-title{display:flex;align-items:center;gap:8px}
+.section-title::before{content:"";width:3px;height:12px;border-radius:3px;background:var(--g);flex:none}
+
+.settings-row{transition:background-color .15s ease}
+.settings-row.link:active,.settings-row.action:active{background:var(--c-tonal,#eef2ff)}
+.settings-row .row-chevron{transition:transform .15s ease}
+.settings-row:active .row-chevron{transform:translateX(3px)}
+.row-icon{width:38px;height:38px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(15,23,42,.04)}
+.settings-row:has(.row-icon.logout) .row-label{color:var(--red)}
+
+.section{animation:secIn .38s cubic-bezier(.2,.8,.2,1) backwards}
+#settingsMain>.section:nth-of-type(2){animation-delay:.04s}
+#settingsMain>.section:nth-of-type(3){animation-delay:.08s}
+#settingsMain>.section:nth-of-type(4){animation-delay:.12s}
+#settingsMain>.section:nth-of-type(5){animation-delay:.16s}
+@keyframes secIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.section{animation:none}.me-av,.settings-row,.settings-row .row-chevron{transition:none}}
 </style>
 <link rel="stylesheet" href="/theme.css?v=1">
 <link rel="stylesheet" href="/shell.css?v=1" media="(min-width:720px)">

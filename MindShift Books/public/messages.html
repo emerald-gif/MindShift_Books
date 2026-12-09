@@ -895,6 +895,28 @@ button.rx-row:active{background:var(--c-surface,#f4f5f7)}
 .onv-knob{position:absolute;top:50%;left:var(--p);width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.5);transition:transform .12s}
 .onv-wv.drag .onv-knob{transform:scale(1.35)}
 .onv-tm{display:flex;justify-content:space-between;margin:8px 0 0 64px;font-size:12px;opacity:.7;font-variant-numeric:tabular-nums}
+
+/* ── little touches: inbox polish ── */
+#listView .isearch-in{transition:box-shadow .18s ease,background-color .18s ease}
+#listView .isearch-in:focus-within{background:var(--c-bg,#fff);box-shadow:0 0 0 2px rgba(79,70,229,.38),0 6px 18px -8px rgba(79,70,229,.35)}
+#listView .pp .av{transition:transform .15s ease}
+#listView .pp:active .av{transform:scale(.92)}
+#listView .tab{transition:all .18s ease}
+#listView .tab:active{transform:scale(.96)}
+
+#list .row{position:relative;border-bottom:none;transition:background-color .15s ease}
+#list .row::after{content:"";position:absolute;left:78px;right:0;bottom:0;height:1px;background:var(--c-line,#f1f5f9)}
+#list .row:last-child::after{display:none}
+#list .row:active{background:var(--c-tonal,#eef2ff)}
+#list .av{width:52px;height:52px;box-shadow:0 0 0 2px var(--c-bg,#fff),0 0 0 3px rgba(79,70,229,.10)}
+#list .row.unread{background:linear-gradient(90deg,rgba(79,70,229,.07),rgba(79,70,229,0) 72%)}
+#list .row.unread::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:3px;border-radius:0 3px 3px 0;background:var(--g)}
+#list .row.unread .row-name{font-weight:800}
+#list .pill{box-shadow:0 3px 8px -2px rgba(79,70,229,.5)}
+
+.fab{animation:fabIn .38s cubic-bezier(.2,.9,.3,1.25) .2s backwards}
+@keyframes fabIn{from{transform:scale(.55);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.fab{animation:none}#list .row,#listView .isearch-in,#listView .tab{transition:none}}
 </style>
 <link rel="stylesheet" href="/theme.css?v=1">
 <link rel="stylesheet" href="/shell.css?v=1" media="(min-width:720px)">
