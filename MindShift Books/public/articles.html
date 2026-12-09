@@ -811,6 +811,18 @@ main{max-width:1100px;margin:0 auto}
 .xs-empty h4{font-size:17px;font-weight:800;color:var(--txt);margin-bottom:6px;word-break:break-word}
 .xs-empty p{font-size:13.5px;font-weight:500;color:var(--sub);line-height:1.5;margin-bottom:18px}
 .xs-empty .xs-topics{justify-content:center;margin-bottom:6px}
+.xs-empty h4{max-width:20ch;margin-left:auto;margin-right:auto;line-height:1.3}
+.xs-tryhd{margin:20px 0 6px;text-align:left;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.xs-tips{list-style:none;margin:0 0 18px;padding:0;text-align:left}
+.xs-tips li{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--border);font-size:14px;font-weight:600;color:var(--txt)}
+.xs-tips li:last-child{border-bottom:0}
+.xs-tips li>span{flex:none;width:22px;height:22px;border-radius:50%;background:var(--c-tonal,#eef0ff);color:var(--p);display:grid;place-items:center;font-size:11.5px;font-weight:800;margin-top:1px}
+.xs-rec{margin:26px -24px 0;border-top:1px solid var(--border);padding-top:20px;text-align:left}
+.xs-rec-hd{padding:0 16px;font-size:19px;font-weight:800;letter-spacing:-.02em;color:var(--txt);margin-bottom:4px}
+.xs-dym{display:block;text-align:left;margin:0 0 12px;padding:12px 14px;border-radius:10px;background:var(--c-tonal,#eef0ff);font-size:14px;font-weight:600;color:var(--txt)}
+.xs-dym button{border:0;background:none;padding:0;color:var(--p);font:800 14px inherit;font-family:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.xs-dym span{margin-left:8px;font-size:12.5px;font-weight:500;color:var(--sub)}
+.xs-note{margin:0 0 12px;padding:11px 14px;border-radius:10px;background:var(--c-surface,#f1f5f9);font-size:13px;font-weight:500;color:var(--sub);line-height:1.45}
 .xs-skel-row{display:flex;gap:12px;align-items:center;padding:12px 16px}
 .xs-skel{background:linear-gradient(90deg,var(--c-surface,#f1f5f9) 25%,var(--c-surface,#e8edf3) 37%,var(--c-surface,#f1f5f9) 63%);background-size:400% 100%;animation:xsShimmer 1.3s ease infinite;border-radius:8px}
 @keyframes xsShimmer{0%{background-position:100% 0}100%{background-position:0 0}}
@@ -856,6 +868,7 @@ main{max-width:1100px;margin:0 auto}
 
 </style>
 <script src="/article-categories.js"></script>
+<script src="/search-smart.js?v=1"></script>
 <script src="/currency.js?v=5"></script>
 <meta name="theme-color" content="#ffffff">
 <link rel="stylesheet" href="/design.css?v=2">
@@ -1163,7 +1176,7 @@ main{max-width:1100px;margin:0 auto}
     </button>
     <div class="xs-search-wrap">
       <span class="xs-search-ico"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="m21 21-4.35-4.35"/></svg></span>
-      <input class="xs-inp" id="xSearchInp" type="text" placeholder="Search articles, posts, videos, people" oninput="onXSearchInput()" onkeydown="if(event.key==='Enter'){event.preventDefault();if(xQuery)addRecentSearch(xQuery);this.blur();}" autocomplete="off" enterkeyhint="search"/>
+      <input class="xs-inp" id="xSearchInp" type="text" placeholder="Search anything: topics, books, videos, people" oninput="onXSearchInput()" onkeydown="if(event.key==='Enter'){event.preventDefault();if(xQuery)addRecentSearch(xQuery);this.blur();}" autocomplete="off" enterkeyhint="search"/>
       <button class="xs-clear" id="xClearBtn" onclick="clearXSearch()" hidden aria-label="Clear search">
         <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
@@ -1570,14 +1583,15 @@ function bookShelfHtml(){
 function bookPromoCardHtml(){
   return _shelfAll.length ? bookShelfHtml() : bookPromoFallbackHtml();
 }
-// Search: match title, author, genre and the topic names the genre belongs to ("money", "mindset", "faith"…)
-function searchBooksFor(q){
-  if(!q || !_shelfAll.length) return [];
+// Search: title, author, genre and the topic names the genre belongs to ("money", "mindset", "faith"…), typo-tolerant
+function searchBooksFor(qa){
+  if(!qa || !_shelfAll.length) return [];
   const cats = window.MSB_CATEGORIES || [];
-  return _shelfAll.filter(p => {
-    const labels = (SHELF_GENRE_CATS[p.genre] || []).map(c => { const x = cats.find(y => y.code === c); return x ? x.label : ''; });
-    return [p.title, p.author, p.genre].concat(labels).join(' ').toLowerCase().includes(q);
+  const item = p => p._si || (p._si = {
+    title: p.title, author: p.author, cats: SHELF_GENRE_CATS[p.genre] || [],
+    extra: [p.genre].concat((SHELF_GENRE_CATS[p.genre] || []).map(c => { const x = cats.find(y => y.code === c); return x ? x.label : ''; })).join(' ')
   });
+  return MSBSearch.rank(_shelfAll, item, qa).map(r => r.rec);
 }
 function buildXBookRow(p){
   const id = encodeURIComponent(p.id);
@@ -4722,6 +4736,8 @@ function ensureUsersCache(){
 // results list feel like it actually understood what you typed.
 function hl(text){
   const s = esc(text||'');
+  const re = window._xHL;                         // every matched word (and its forms), from the smart search
+  if(re) return s.replace(re, m => m.charAt(0) === '&' ? m : '<mark class="xs-hl">' + m + '</mark>');
   if(!xQuery) return s;
   const q = esc(xQuery);
   const idx = s.toLowerCase().indexOf(q.toLowerCase());
@@ -4933,7 +4949,13 @@ function buildVideoGridHtml(list, key){
   return `<div class="xvid-grid">${list.map(p=>videoTileHtml(p,key)).join('')}</div>`;
 }
 window.openSuggestedReel = function(id, key){
-  openReels(id, window._xvLists[key] || null);
+  const ids = window._xvLists[key] || null;
+  if(ids){   // videos found by search may not be in the feed's POSTS: hand the player ready-made items
+    const pool = new Map(); searchPosts().forEach(p => pool.set(p.id, p));
+    const items = ids.map(pid => pool.get(pid)).filter(p => p && p.videoUrl).map(p => ({ id:p.id, videoUrl:p.videoUrl, thumbnailUrl:p.thumbnailUrl, text:p.text, author:p.author, avatar:p.avatar, authorUid:p.authorUid, isMindshift:p.isMindshift, commentsOff:p.commentsOff }));
+    if(items.length){ openReels(id, null, items); return; }
+  }
+  openReels(id, ids);
 };
 // Topic chips: emoji + short label, tap runs the topic as a search. Stored by index so
 // codes containing quotes/ampersands never break the inline onclick.
@@ -4949,12 +4971,9 @@ function topicChipsHtml(topics, wrapped, key){
   }).join('')}</div>`;
 }
 window.runTopicIdx = function(key, i){ const l = window._xTopicLists[key]; if(l) runTopicSearch(l[i]); };
-// Categories whose name / sub-topics contain the query — "mon" -> Money & Financial Growth, etc.
-function relatedTopics(q){
-  return (window.MSB_CATEGORIES||[]).filter(c =>
-    c.label.toLowerCase().includes(q) || c.code.toLowerCase().includes(q) ||
-    (c.sub||[]).some(x=>String(x).toLowerCase().includes(q))
-  ).slice(0,6).map(c=>({ code:c.code }));
+// Categories that fit what was typed: names, sub-topics, typos and related ideas ("procrastinating" -> Productivity, Mindset)
+function relatedTopics(qa){
+  return MSBSearch.relatedCategories(qa, window.MSB_CATEGORIES || []).map(h => ({ code: h.code }));
 }
 
 function suggestedVideosHtml(){
@@ -5004,6 +5023,7 @@ window.openSearchScreen = function(){
   initSearchUX();
   renderRecentSearches();          // refreshed every open — cheap, and keeps it current
   ensureUsersCache();              // pre-warm People results so the first search this session is instant, not fired-and-forgotten
+  setTimeout(ensureSearchCorpus, 900);   // one wider pull of recent articles/posts, so there is more to find
   setTimeout(()=>{ const i=document.getElementById('xSearchInp'); if(i) i.focus(); }, 280);
 };
 window.closeSearchScreen = function(){
@@ -5023,18 +5043,15 @@ window.clearXSearch = function(){
 // which meant searching "MindShift" or "MindShift Books" (its actual name)
 // never found it.
 const OFFICIAL_ALIASES = ['official','mindshift','mindshift books'];
-async function searchAccountsList(q){
-  const isOfficialMatch = OFFICIAL_ALIASES.some(alias => alias.includes(q) || q.includes(alias));
+async function searchAccountsList(qa){
+  const isOfficialMatch = OFFICIAL_ALIASES.some(alias => alias.includes(qa.raw) || qa.raw.includes(alias)) ||
+    qa.core.some(t => t.w.length >= 6 && MSBSearch.editDistance(t.w, 'mindshift', 2) <= 2);
   await ensureUsersCache();
-  const matches = _allUsersCache.filter(u=>{
-    if(u.uid==='official') return false; // canonical entry added below — avoid a duplicate
-    const name=(u.name||u.displayName||'').toLowerCase();
-    const job=(u.jobTitle||'').toLowerCase();
-    const cat=(u.category||'').toLowerCase();
-    return name.includes(q) || job.includes(q) || cat.includes(q);
-  });
+  const pool = _allUsersCache.filter(u => u.uid !== 'official');   // canonical entry added below — avoid a duplicate
+  const item = u => u._si || (u._si = { title: u.name || u.displayName || '', extra: [u.jobTitle, u.category].filter(Boolean).join(' ') });
+  let matches = qa.browse ? (qa.intents.has('person') ? pool.slice(0, 40) : []) : MSBSearch.rank(pool, item, qa).map(r => r.rec);
   if(isOfficialMatch){
-    matches.unshift({uid:'official', name:'MindShift Books', photo:'MINDSHIFT.jpg', jobTitle:'Official Account', isMindshift:true});
+    matches = [{uid:'official', name:'MindShift Books', photo:'MINDSHIFT.jpg', jobTitle:'Official Account', isMindshift:true}].concat(matches);
   }
   return matches;
 }
@@ -5100,7 +5117,46 @@ function xMore(tab, total){
 }
 window.xShowMore = function(tab){ _xShown[tab] += 20; renderXTab(); };
 
-async function runXSearch(){
+/* ── SEARCH ENGINE WIRING ──
+   search-smart.js understands typos, natural sentences ("I need something to help me stop procrastinating"),
+   content words ("videos", "books", "people") and related ideas. Search runs on what's loaded in the app plus a
+   one-time, wider pull of recent articles and posts (SEARCH_CORPUS_LIMIT each) so there is more to find. */
+const SEARCH_CORPUS_LIMIT = 120;
+let _searchCorpus = { articles: [], posts: [] }, _searchCorpusPromise = null, _xVocab = null, _xVocabSig = '', _xAuto = false;
+function ensureSearchCorpus(){
+  if(_searchCorpusPromise) return _searchCorpusPromise;
+  _searchCorpusPromise = (async () => {
+    try{
+      const [as, ps] = await Promise.all([
+        rgetDocs(query(collection(db,'articles'), where('status','==','published'), orderBy('publishedAt','desc'), limit(SEARCH_CORPUS_LIMIT))),
+        rgetDocs(query(collection(db,'posts'),    where('status','==','published'), orderBy('publishedAt','desc'), limit(SEARCH_CORPUS_LIMIT)))
+      ]);
+      _searchCorpus = { articles: as.docs.map(mapArticleDoc), posts: ps.docs.map(mapPostDoc) };
+      _xVocabSig = '';
+      const on = document.getElementById('searchScreen').classList.contains('on');
+      if(on && xQuery) runXSearch(true);          // widen what's already on screen, without jumping back to the top
+    }catch(e){ console.error('search corpus', e); _searchCorpusPromise = null; }
+  })();
+  return _searchCorpusPromise;
+}
+function _mergeById(a, b, need){
+  const seen = new Set(), out = [];
+  a.concat(b).forEach(x => { if(x && x.id && !seen.has(x.id) && (!need || x[need])){ seen.add(x.id); out.push(x); } });
+  return out;
+}
+const searchArticles = () => _mergeById(ARTICLES, _searchCorpus.articles, 'title');
+const searchPosts    = () => _mergeById(POSTS, _searchCorpus.posts);
+function getSearchVocab(){
+  const arts = searchArticles(), posts = searchPosts(), people = _allUsersCache || [];
+  const sig = [arts.length, posts.length, _shelfAll.length, people.length].join('|');
+  if(_xVocab && sig === _xVocabSig) return _xVocab;
+  _xVocabSig = sig;
+  return (_xVocab = MSBSearch.buildVocab({ categories: window.MSB_CATEGORIES || [], articles: arts, posts, books: _shelfAll, people }));
+}
+const xArtItem  = a => a._si || (a._si = (() => { const c = (window.MSB_CAT_BY_CODE || {})[a.cat]; return { title: a.title, brief: a.brief, author: a.author, cat: a.cat, extra: c ? [c.label].concat(c.sub || []).join(' ') : a.cat }; })());
+const xPostItem = p => p._si || (p._si = { text: p.text, author: p.author });
+
+async function runXSearch(quiet){
   const token = ++_xToken;
   const inp = document.getElementById('xSearchInp');
   xQuery = inp.value.trim().toLowerCase();
@@ -5110,7 +5166,7 @@ async function runXSearch(){
   const body = document.getElementById('xBody');
 
   if(!xQuery){
-    _xState = null;
+    _xState = null; window._xQA = null; window._xHL = null;
     discover.style.display = 'block'; if(recent) recent.style.display = 'block';
     chips.classList.remove('show'); res.style.display = 'none'; empty.style.display = 'none';
     renderRecentSearches(); fadeIn(discover);
@@ -5118,49 +5174,103 @@ async function runXSearch(){
   }
   discover.style.display = 'none'; if(recent) recent.style.display = 'none';
   chips.classList.add('show'); empty.style.display = 'none';
+  ensureSearchCorpus();
 
-  const artMatches = ARTICLES.filter(a =>
-    (a.title||'').toLowerCase().includes(xQuery) || (a.brief||'').toLowerCase().includes(xQuery) ||
-    (a.cat||'').toLowerCase().includes(xQuery)   || (a.author||'').toLowerCase().includes(xQuery));
-  const postMatches = POSTS.filter(p =>
-    (p.text||'').toLowerCase().includes(xQuery) || (p.author||'').toLowerCase().includes(xQuery));
-  const vidMatches = postMatches.filter(p=>p.videoUrl);
-  const bookMatches = searchBooksFor(xQuery);
+  const qa = MSBSearch.analyze(xQuery, getSearchVocab());
+  window._xQA = qa; window._xHL = MSBSearch.highlightRegex(qa);
+  const allArts = searchArticles(), allPosts = searchPosts();
+  let artMatches, postMatches, vidMatches, bookMatches;
+  const newest = (a, b) => _pubMs(b) - _pubMs(a);
+  if(qa.browse){
+    // Just a kind of content ("videos", "books"): show that kind, newest first
+    artMatches  = qa.intents.has('article') ? allArts.slice().sort(newest) : [];
+    postMatches = qa.intents.has('post')    ? allPosts.filter(p => !p.videoUrl).sort(newest) : [];
+    vidMatches  = qa.intents.has('video')   ? allPosts.filter(p => p.videoUrl).sort(newest) : [];
+    bookMatches = qa.intents.has('book')    ? _shelfAll.slice() : [];
+  } else {
+    artMatches  = MSBSearch.rank(allArts, xArtItem, qa, _pubMs);
+    const pr    = MSBSearch.rank(allPosts, xPostItem, qa, _pubMs);
+    postMatches = pr;
+    vidMatches  = pr.filter(r => r.rec.videoUrl);
+    bookMatches = searchBooksFor(qa);
+  }
+  const direct = !qa.browse ? [artMatches, postMatches].reduce((n, l) => n + l.filter(r => r.direct).length, 0) : 1;
+  if(!qa.browse){ artMatches = artMatches.map(r => r.rec); postMatches = postMatches.map(r => r.rec); vidMatches = vidMatches.map(r => r.rec); }
   window._xvLists.results = vidMatches.map(p=>p.id);   // video rows anywhere in results swipe through all matching videos
 
   if(!_allUsersCache){            // first search of the session: people list still loading
     res.style.display = 'block'; res.innerHTML = xSkeleton();
   }
-  const accMatches = await searchAccountsList(xQuery);
+  const accMatches = await searchAccountsList(qa);
   if(token !== _xToken) return;   // a newer keystroke superseded this one
 
-  _xState = { art:artMatches, post:postMatches, vid:vidMatches, acc:accMatches, book:bookMatches, topics:relatedTopics(xQuery) };
-  Object.keys(_xShown).forEach(k=>{ _xShown[k] = k==='accounts' ? 30 : 20; });
   const counts = { articles:artMatches.length, posts:postMatches.length, videos:vidMatches.length, accounts:accMatches.length, books:bookMatches.length };
+  _xState = { art:artMatches, post:postMatches, vid:vidMatches, acc:accMatches, book:bookMatches, topics:relatedTopics(qa), qa, direct, counts };
+  Object.keys(_xShown).forEach(k=>{ _xShown[k] = k==='accounts' ? 30 : 20; });
   chips.querySelectorAll('.xs-chip').forEach(c=>{
     const t = c.dataset.xtab, n = counts[t];
     if(t==='top') return;
     c.querySelector('.xs-chip-n').textContent = xCount(n);
     c.classList.toggle('dim', !n);
   });
+  // naming a kind of content ("videos", "money books") opens that tab
+  if(qa.tab && counts[qa.tab]){ _xActiveTab = qa.tab; _xAuto = true; }
+  else if(_xAuto){ _xActiveTab = 'top'; _xAuto = false; }
   if(_xActiveTab!=='top' && !counts[_xActiveTab]) _xActiveTab = 'top';
-  const total = counts.articles + counts.posts + counts.accounts + counts.books;
-  if(!total){ showXEmpty(); return; }
-  body.scrollTop = 0;
+  const total = counts.articles + counts.posts + counts.videos + counts.accounts + counts.books;
+  if(!total){ showXEmpty(qa); return; }
+  if(!quiet) body.scrollTop = 0;
   renderXTab();
 }
 
-function showXEmpty(){
+// Shown above results when we corrected a typo, or when nothing matches exactly and we're showing related things.
+function xNoteHtml(){
+  const st = _xState; if(!st || !st.qa) return '';
+  const qa = st.qa; let h = '';
+  if(qa.corrected && qa.didYouMean){
+    h += `<div class="xs-dym">Did you mean <button type="button" onclick="runDidYouMean()">${esc(qa.didYouMean)}</button>?<span>Showing results for it.</span></div>`;
+  }
+  const KIND = { videos:'videos', articles:'articles', books:'books', accounts:'people', posts:'posts' };
+  if(!qa.browse && qa.tab && st.counts && !st.counts[qa.tab] && qa.core.length){
+    h += `<div class="xs-note">There are no ${KIND[qa.tab]} about “${esc(qa.core.map(t => t.fixed || t.w).join(' '))}” yet. Here is what we do have.</div>`;
+  } else if(!qa.browse && st.direct === 0 && !qa.corrected){
+    h += `<div class="xs-note">Nothing matches exactly, so here is what’s related to “${esc(document.getElementById('xSearchInp').value.trim())}”.</div>`;
+  }
+  return h;
+}
+window.runDidYouMean = function(){
+  const qa = window._xQA; if(!qa || !qa.didYouMean) return;
+  const i = document.getElementById('xSearchInp'); i.value = qa.didYouMean; onXSearchInput();
+};
+
+// Nothing found: say so kindly, say what to try, then keep them reading with Recommended for you.
+function showXEmpty(qa){
   const res = document.getElementById('xResults'), empty = document.getElementById('xEmpty');
   res.style.display = 'none'; res.innerHTML = '';
   document.getElementById('xTabs').classList.remove('show');
   const q = document.getElementById('xSearchInp').value.trim();
-  const topics = buildTrendingTopics().slice(0,6).map(t=>({code:t}));
+  qa = qa || window._xQA;
+  const related = qa ? relatedTopics(qa) : [];
+  const topics = (related.length ? related : buildTrendingTopics().slice(0,6).map(t=>({code:t})));
+  const words = qa ? qa.core.map(t => t.fixed || t.w).filter((w,i,a) => a.indexOf(w) === i).slice(0,4) : [];
+  const dym = qa && qa.didYouMean ? `<div class="xs-dym" style="text-align:center">Did you mean <button type="button" onclick="runDidYouMean()">${esc(qa.didYouMean)}</button>?</div>` : '';
+  const fewer = words.length > 1
+    ? `<div class="xs-topics xs-wrapped" style="justify-content:flex-start;margin:8px 0 0">${words.map(w => `<button type="button" class="xs-topic-pill" onclick="runTopicSearch('${esc(w).replace(/'/g,'')}')">${esc(w)}</button>`).join('')}</div>` : '';
+  const rec = buildDiscoverFeed().slice(0,4).map(buildXArticleRow).join('');
+  const recHtml = suggestedVideosHtml() + discoverBooksHtml() + (rec ? `<div class="xs-section-lbl">Articles for you</div><div class="xres-list">${rec}</div>` : '');
   empty.innerHTML = `<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="m21 21-4.35-4.35"/></svg>
-    <h4>No results for “${esc(q)}”</h4>
-    <p>Check the spelling, or try a broader word.</p>
-    ${topics.length ? `<div class="xs-section-lbl" style="justify-content:center;padding:6px 0 10px;font-size:14px">Try a topic</div>${topicChipsHtml(topics,true,'empty')}` : ''}`;
+    <h4>We couldn’t find exactly what you were looking for</h4>
+    ${dym}
+    <div class="xs-tryhd">Try</div>
+    <ul class="xs-tips">
+      <li><span>1</span><div>Checking your spelling${fewer ? '' : ''}</div></li>
+      <li><span>2</span><div>Using fewer words${fewer}</div></li>
+      <li><span>3</span><div>Exploring related topics</div></li>
+    </ul>
+    ${topics.length ? topicChipsHtml(topics, true, 'empty') : ''}
+    <div class="xs-rec"><div class="xs-rec-hd">Recommended for you</div>${recHtml}</div>`;
   empty.style.display = 'block'; fadeIn(empty);
+  window.MSBAuthorLive && window.MSBAuthorLive.refresh(db, { doc, getDoc }, empty);
 }
 
 function renderXTab(){
@@ -5180,7 +5290,8 @@ function renderXTab(){
       books:    book.length ? ()=>xSec('Books', book.slice(0,3).map(buildXBookRow).join(''), book.length>3?'books':null) : null
     };
     // Books go near the top: a reader searching a topic or title is the best moment to show what they can buy.
-    const order = personHit ? ['accounts','books','articles','videos','posts'] : ['books','articles','videos','posts','accounts'];
+    let order = personHit ? ['accounts','books','articles','videos','posts'] : ['books','articles','videos','posts','accounts'];
+    if(_xState.qa && _xState.qa.tab) order = [_xState.qa.tab].concat(order.filter(k => k !== _xState.qa.tab));
     if(topics.length) html += `<div class="xs-sec-hd"><span>Related topics</span></div>${topicChipsHtml(topics,true,'related')}`;
     order.forEach(k=>{ if(sections[k]) html += sections[k](); });
     html += '<div style="height:40px"></div>';
@@ -5196,7 +5307,7 @@ function renderXTab(){
   } else {
     html = `<div id="xAccTab"></div>` + xMore('accounts', acc.length) + '<div style="height:30px"></div>';
   }
-  res.innerHTML = html; res.style.display = 'block';
+  res.innerHTML = xNoteHtml() + html; res.style.display = 'block';
   const ta = document.getElementById('xTopAcc'); if(ta){ renderXAccounts(acc.slice(0,3), ta); }
   const tb = document.getElementById('xAccTab'); if(tb){ renderXAccounts(acc.slice(0,_xShown.accounts), tb); }
   window.MSBAuthorLive && window.MSBAuthorLive.refresh(db, { doc, getDoc }, res);
