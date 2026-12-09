@@ -34,6 +34,49 @@ module.exports = function createAuthorRoyalties({ admin, db, PRODUCTS, requireAd
     return value;
   }
 
+  // ── Author analytics ──────────────────────────────────────────────────────
+  // authorDaily/{authorUid}_{YYYY-MM-DD} -> { byBook: { [bookId]: { views, checkouts, sales, revenue, royalty, affiliateCommission } } }
+  // Powers the author's Analytics screen. Document-id range queries only, so no Firestore index is needed.
+  function bump(authorUid, bookId, fields, day) {
+    if (!db || !authorUid || !bookId) return Promise.resolve();
+    const inc = {}; Object.keys(fields).forEach(k => { inc[k] = FV.increment(fields[k]); });
+    const d = day || lagosDay();
+    return db.collection('authorDaily').doc(`${authorUid}_${d}`).set({ uid: authorUid, date: d, byBook: { [bookId]: inc } }, { merge: true }).catch(() => null);
+  }
+  const hashEmail = (e) => crypto.createHash('sha256').update(String(e || '').trim().toLowerCase()).digest('hex').slice(0, 16);
+
+  // Checkouts that started for an author's book (abandoned-checkout tracking). No buyer details are stored —
+  // only a one-way hash of the email, used to tell "abandoned" from "came back and paid".
+  async function recordCheckoutStarts({ reference, items, email }) {
+    if (!db) return;
+    try {
+      const eh = hashEmail(email);
+      for (const it of (items || [])) {
+        const p = PRODUCTS[it.id];
+        if (!p || p.source !== 'author' || !p.authorUid) continue;
+        await db.collection('authorCheckouts').doc(`${p.authorUid}_${invertedTs()}_${String(it.id).slice(0, 8)}`).set({
+          authorUid: p.authorUid, bookId: it.id, reference, amount: Math.round(Number(it.ngn) || 0), status: 'started', emailHash: eh, startedAt: TS.now()
+        });
+        bump(p.authorUid, it.id, { checkouts: 1 });
+      }
+    } catch (e) { console.warn('[royalties] recordCheckoutStarts failed', e.message || e); }
+  }
+  // A paid order closes its own started-checkout and any earlier attempt by the same buyer for the same book.
+  async function closeCheckouts(reference, bookId, authorUid) {
+    try {
+      const mine = await db.collection('authorCheckouts').where('bookId', '==', bookId).where('reference', '==', reference).get();
+      if (mine.empty) return;
+      const eh = mine.docs[0].data().emailHash;
+      const batch = db.batch();
+      mine.forEach(d => batch.update(d.ref, { status: 'paid', paidAt: TS.now() }));
+      if (eh) {
+        const earlier = await db.collection('authorCheckouts').where('bookId', '==', bookId).where('emailHash', '==', eh).get();
+        earlier.forEach(d => { if (d.data().status === 'started' && d.data().reference !== reference) batch.update(d.ref, { status: 'recovered' }); });
+      }
+      await batch.commit();
+    } catch (e) { console.warn('[royalties] closeCheckouts failed', e.message || e); }
+  }
+
   // Called once per paid order (inside fulfillOrder's already-processed guard). Only books that are NOT in the
   // static PRODUCTS map and exist as a published authorBooks doc earn royalties.
   async function createRoyalties({ reference, metadataItems, voucherApplied, voucherAmount, commissions }) {
@@ -52,6 +95,7 @@ module.exports = function createAuthorRoyalties({ admin, db, PRODUCTS, requireAd
         if (!bookSnap.exists) continue;
         const book = bookSnap.data();
         if (!book.authorUid) continue;
+        await closeCheckouts(reference, it.id, book.authorUid);
         const gross = Number(it.ngn || 0);
         const net = Math.max(0, gross - (cartTotal > 0 ? voucher * (gross / cartTotal) : 0));
         const affAmount = (commissions || []).filter(c => c.productId === it.id).reduce((s, c) => s + (c.amount || 0), 0);
@@ -70,6 +114,7 @@ module.exports = function createAuthorRoyalties({ admin, db, PRODUCTS, requireAd
         batch.update(authorRef, { sales: FV.increment(1), pendingRoyalty: FV.increment(amount) });
         batch.update(bookSnap.ref, { sales: FV.increment(1) });
         await batch.commit();
+        bump(book.authorUid, it.id, { sales: 1, revenue: Math.round(net), royalty: amount, affiliateCommission: affAmount });
         created.push({ royaltyId: id, productId: it.id, authorUid: book.authorUid, amount });
       }
     } catch (e) { console.error('[royalties] createRoyalties FAILED', { reference }, e); }
@@ -111,7 +156,7 @@ module.exports = function createAuthorRoyalties({ admin, db, PRODUCTS, requireAd
     if (!db) return { reversed: 0 };
     if (!['refunded', 'cancelled'].includes(newStatus)) throw new Error('status must be refunded or cancelled');
     const snap = await db.collection('authorRoyalties').where('orderReference', '==', reference).get();
-    let reversed = 0;
+    let reversed = 0; const reversedRows = [];
     for (const doc of snap.docs) {
       if (productId && doc.data().productId !== productId) continue;
       await db.runTransaction(async tx => {
@@ -124,8 +169,10 @@ module.exports = function createAuthorRoyalties({ admin, db, PRODUCTS, requireAd
           ? { earned: FV.increment(-c.amount), sales: FV.increment(-1) }
           : { pendingRoyalty: FV.increment(-c.amount), sales: FV.increment(-1) });
         reversed += 1;
+        reversedRows.push(c);
       });
     }
+    for (const c of reversedRows) bump(c.authorUid, c.productId, { sales: -1, revenue: -(c.saleAmount || 0), royalty: -(c.amount || 0), affiliateCommission: -(c.affiliateCommission || 0) }, c.day);
     return { reversed };
   }
 
@@ -139,5 +186,5 @@ module.exports = function createAuthorRoyalties({ admin, db, PRODUCTS, requireAd
     });
   }
 
-  return { router, getSettings, createRoyalties, settleDueRoyalties, startSettlementJob, reverseRoyaltiesForOrder };
+  return { router, getSettings, bump, recordCheckoutStarts, createRoyalties, settleDueRoyalties, startSettlementJob, reverseRoyaltiesForOrder };
 };
