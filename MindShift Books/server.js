@@ -2461,6 +2461,17 @@ app.post('/api/track', (req, res) => {
     if (type.startsWith('whoami_') && typeof archetype === 'string' && archetype.trim()) {
       payload.archetype = archetype.trim().slice(0, 40);
     }
+    // Page views of a book published through MindShift Publishing (author analytics).
+    if (type === 'review' && payload.productId && PRODUCTS[payload.productId] && PRODUCTS[payload.productId].source === 'author') {
+      // One view per visitor per book per (Lagos) day, so refreshes and bots don't inflate the numbers.
+      const bk = PRODUCTS[payload.productId];
+      const vkey = (typeof clientVid === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(clientVid))
+        ? clientVid : crypto.createHash('sha1').update(String(req.ip || '') + '|' + String(req.get('user-agent') || '')).digest('hex').slice(0, 24);
+      const vday = new Date(Date.now() + 3600000).toISOString().slice(0, 10);
+      db.collection('authorViewKeys').doc(`${payload.productId}_${vkey}_${vday}`).create({
+        createdAt: admin.firestore.Timestamp.now(), expireAt: admin.firestore.Timestamp.fromMillis(Date.now() + 3 * 86400000)
+      }).then(() => authorRoyalties.bump(bk.authorUid, payload.productId, { views: 1 })).catch(() => null);   // ALREADY_EXISTS = repeat visit today
+    }
     if (type === 'affiliate_click' && typeof affCode === 'string' && affCode.trim()) {
       const code = affCode.trim().toUpperCase().slice(0, 40);
       payload.affCode = code;
@@ -4160,6 +4171,7 @@ app.post('/api/pay', optionalUser, payLimiter, async (req, res) => {
         }).catch(()=>null);
       }
       affiliateAttr.recordCheckoutStarts({ reference: fakeRef, attributions: affAttribution, items });
+      authorRoyalties.recordCheckoutStarts({ reference: fakeRef, items, email });
       return res.json({ authorization_url: null, reference: fakeRef, amount: finalAmount, voucherAmount });
     }
 
@@ -4182,6 +4194,7 @@ app.post('/api/pay', optionalUser, payLimiter, async (req, res) => {
       }).catch(()=>null);
     }
     affiliateAttr.recordCheckoutStarts({ reference: initJson.data.reference, attributions: affAttribution, items });
+    authorRoyalties.recordCheckoutStarts({ reference: initJson.data.reference, items, email });
     return res.json({ authorization_url: initJson.data.authorization_url, reference: initJson.data.reference, amount: finalAmount, voucherAmount });
   } catch (err) {
     console.error('/api/pay error', err);
