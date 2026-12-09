@@ -1845,7 +1845,8 @@ function ensureSearchOverlay() {
     const filtered = (window.MSB_PRODUCTS || PRODUCTS).filter(p =>
       (p.title || '').toLowerCase().includes(q) ||
       (p.author || '').toLowerCase().includes(q) ||
-      (p.genre || '').toLowerCase().includes(q)
+      (p.genre || '').toLowerCase().includes(q) ||
+      (p.keywords || []).some(k => String(k).toLowerCase().includes(q))
     );
     if (!filtered.length) {
       body.innerHTML = `
