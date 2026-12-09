@@ -392,7 +392,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 #afPrev h2.af-sp-r{margin:10px 0 10px!important}
 #afPrev hr{margin:20px 0!important}
 #afPrev hr[hidden]{display:none}
-#afPrev hr.dv-short{margin:20px auto!important}
+#afPrev hr:not(.dv-line):not(.dv-dots){margin:20px auto!important}
 #afPrev ul.checks{margin:8px 0 0!important;padding:12px 14px!important}
 #afPrev ul.checks li{margin-bottom:8px;font-size:13px}
 .af-modes{grid-template-columns:repeat(auto-fit,minmax(0,1fr))!important}
@@ -415,7 +415,8 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 .af-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:10px 20px 6px}
 .af-hd h3{font-size:20px;font-weight:800;letter-spacing:-.02em}
 .af-hd p{margin-top:3px;font-size:13px;line-height:1.45;color:var(--sub)}
-.af-x{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:var(--ds-fill,rgba(15,23,42,.07));color:var(--sub);font-size:21px;line-height:1;cursor:pointer}
+.af-x{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:0;background:var(--ds-fill,rgba(15,23,42,.08));color:var(--txt);cursor:pointer}
+.af-x:active{transform:scale(.92)}
 .af-body{overflow-y:auto;padding:6px 20px 16px;-webkit-overflow-scrolling:touch}
 .af-lbl{margin:18px 0 8px;font:800 11px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .af-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -2215,7 +2216,7 @@ window.showToast = function(msg){
   <div class="af-grab"></div>
   <div class="af-hd">
     <div><h3>Auto format</h3><p>Tidies your headings, bolds the key points and adds checklists. Your words never change.</p></div>
-    <button type="button" class="af-x" id="afClose" aria-label="Close">&times;</button>
+    <button type="button" class="af-x" id="afClose" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="af-body">
     <div class="af-lbl">Choose a look</div>
@@ -2298,7 +2299,7 @@ window.showToast = function(msg){
     pv.querySelectorAll('h2').forEach(n => { clean(n, ['af-h-s','af-h-l','af-sp-t','af-sp-r']); if(HS[o.headSize]) n.classList.add(HS[o.headSize]); if(SP[o.spacing]) n.classList.add(SP[o.spacing]); });
     const lead = $('afPrevLead'); lead.classList.toggle('lead', !!o.dropcap); lead.classList.toggle('dropcap', !!o.dropcap);
     const hr = $('afPrevHr'), d = o.divider === 'mix' ? 'auto' : o.divider;
-    hr.hidden = d === 'none'; hr.className = d === 'line' ? 'dv-line' : (d === 'short' || d === 'auto') ? 'dv-short' : '';
+    hr.hidden = d === 'none'; hr.className = d === 'line' ? 'dv-line' : d === 'dots' ? 'dv-dots' : '';
   }
 
   function render(){
@@ -2393,6 +2394,8 @@ window.showToast = function(msg){
   background:linear-gradient(180deg,rgba(79,70,229,.06),transparent 220px),var(--card);box-shadow:0 -30px 70px -18px rgba(15,23,42,.42);
   padding:14px 24px max(26px,calc(env(safe-area-inset-bottom) + 18px));transform:translateY(100%);transition:transform .9s cubic-bezier(.16,1,.3,1)}
 .fx-sheet.on{transform:none}
+.fx-x{position:absolute;top:14px;right:16px;z-index:2;display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:50%;background:var(--ds-fill,rgba(15,23,42,.08));color:var(--txt);cursor:pointer;transition:transform .15s}
+.fx-x:active{transform:scale(.92)}
 .fx-grab{width:38px;height:4px;border-radius:4px;background:rgba(100,116,139,.38);margin:0 auto 26px}
 .fx-sheet .fx-in{opacity:0;transform:translateY(14px);filter:blur(6px);transition:opacity .9s ease,transform .9s cubic-bezier(.16,1,.3,1),filter .9s ease}
 .fx-sheet.on .fx-in{opacity:1;transform:none;filter:none}
@@ -2430,6 +2433,7 @@ window.showToast = function(msg){
 <div class="fx-back" id="fxBack"></div>
 <div class="fx-sheet" id="fxSheet" role="dialog" aria-label="Introducing Auto format" aria-hidden="true">
   <div class="fx-grab"></div>
+  <button type="button" class="fx-x" id="fxX" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <div class="fx-in" style="transition-delay:.5s"><div class="fx-eyebrow">New</div></div>
   <h2 class="fx-title fx-in" style="transition-delay:.7s">Introducing<span>Auto format.</span></h2>
   <p class="fx-sub fx-in" style="transition-delay:.95s">Write the way you think. We’ll make it read beautifully.</p>
@@ -2469,6 +2473,7 @@ window.showToast = function(msg){
     document.dispatchEvent(new Event('msb-fx-closed'));
   }
   document.getElementById('fxSkip').addEventListener('click', close);
+  document.getElementById('fxX').addEventListener('click', close);
   back.addEventListener('click', close);
   document.getElementById('fxTry').addEventListener('click', () => {
     close(); setTimeout(() => { const b = document.getElementById('afBtn'); if(b) b.click(); }, 650);

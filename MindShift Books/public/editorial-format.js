@@ -231,12 +231,13 @@
     const gated = dv === 'auto' || dv === 'mix';
     if(dv === 'auto') dv = 'short';
     if(dv === 'mix') dv = ['line','short','dots'][Math.floor(Math.random() * 3)];
+    out.querySelectorAll('hr').forEach(h => h.remove());   // Auto format owns dividers: old ones are rebuilt from the chosen setting
     if(dv !== 'none'){
       let run = 0;
       [...out.children].forEach(n => {
         if(n.tagName === 'H2'){
           const pv = n.previousElementSibling;
-          if(pv && !/^(HR|H2)$/.test(pv.tagName) && (!gated || run >= 4)){ const h = el('hr'); if(dv !== 'dots') h.className = 'dv-' + dv; n.before(h); }
+          if(pv && !/^(HR|H2)$/.test(pv.tagName) && (!gated || run >= 4)){ const h = el('hr'); if(dv !== 'short') h.className = 'dv-' + dv; n.before(h); }
           run = 0;
         } else if(n.tagName === 'HR') run = 0;
         else if(n.tagName !== 'H3') run++;
