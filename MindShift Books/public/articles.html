@@ -5023,7 +5023,6 @@ window.openSearchScreen = function(){
   initSearchUX();
   renderRecentSearches();          // refreshed every open — cheap, and keeps it current
   ensureUsersCache();              // pre-warm People results so the first search this session is instant, not fired-and-forgotten
-  setTimeout(ensureSearchCorpus, 900);   // one wider pull of recent articles/posts, so there is more to find
   setTimeout(()=>{ const i=document.getElementById('xSearchInp'); if(i) i.focus(); }, 280);
 };
 window.closeSearchScreen = function(){
@@ -5120,22 +5119,24 @@ window.xShowMore = function(tab){ _xShown[tab] += 20; renderXTab(); };
 /* ── SEARCH ENGINE WIRING ──
    search-smart.js understands typos, natural sentences ("I need something to help me stop procrastinating"),
    content words ("videos", "books", "people") and related ideas. Search runs on what's loaded in the app plus a
-   one-time, wider pull of recent articles and posts (SEARCH_CORPUS_LIMIT each) so there is more to find. */
-const SEARCH_CORPUS_LIMIT = 120;
-let _searchCorpus = { articles: [], posts: [] }, _searchCorpusPromise = null, _xVocab = null, _xVocabSig = '', _xAuto = false;
+   wider pool of recent articles and posts (from the server's shared copy) so there is more to find. */
+let _searchCorpus = { articles: [], posts: [] }, _searchCorpusPromise = null, _searchCorpusFailedAt = 0, _xVocab = null, _xVocabSig = '', _xAuto = false;
+// The wider pool comes from ONE shared, text-only copy kept by the server (/api/search-index, refreshed at most every 10 minutes).
+// Phones never query Firestore for it, so search costs the same number of reads whether 10 or 100,000 people use it.
+// It is fetched on the first keystroke, not when search opens, so people who only look don't spend any data.
 function ensureSearchCorpus(){
   if(_searchCorpusPromise) return _searchCorpusPromise;
+  if(_searchCorpusFailedAt && Date.now() - _searchCorpusFailedAt < 60000) return Promise.resolve();   // failed recently: don't retry on every keystroke
   _searchCorpusPromise = (async () => {
     try{
-      const [as, ps] = await Promise.all([
-        rgetDocs(query(collection(db,'articles'), where('status','==','published'), orderBy('publishedAt','desc'), limit(SEARCH_CORPUS_LIMIT))),
-        rgetDocs(query(collection(db,'posts'),    where('status','==','published'), orderBy('publishedAt','desc'), limit(SEARCH_CORPUS_LIMIT)))
-      ]);
-      _searchCorpus = { articles: as.docs.map(mapArticleDoc), posts: ps.docs.map(mapPostDoc) };
-      _xVocabSig = '';
+      const r = await fetch('/api/search-index');
+      if(!r.ok) throw new Error('search index ' + r.status);
+      const j = await r.json(), wrap = o => ({ id: o.id, data: () => o });
+      _searchCorpus = { articles: (j.articles || []).map(a => mapArticleDoc(wrap(a))), posts: (j.posts || []).map(p => mapPostDoc(wrap(p))) };
+      _xVocabSig = ''; _searchCorpusFailedAt = 0;
       const on = document.getElementById('searchScreen').classList.contains('on');
       if(on && xQuery) runXSearch(true);          // widen what's already on screen, without jumping back to the top
-    }catch(e){ console.error('search corpus', e); _searchCorpusPromise = null; }
+    }catch(e){ console.error('search corpus', e); _searchCorpusPromise = null; _searchCorpusFailedAt = Date.now(); }
   })();
   return _searchCorpusPromise;
 }
@@ -5371,8 +5372,8 @@ function openAuthNow(redirectHint){
   const redirect = encodeURIComponent(redirectHint || (location.pathname + location.search));
   const loginBtn = document.getElementById('authLoginBtn');
   const signupBtn = document.getElementById('authSignupBtn');
-  if(loginBtn) loginBtn.href = '/login?returnTo=' + redirect;
-  if(signupBtn) signupBtn.href = '/signup?returnTo=' + redirect;
+  if(loginBtn) loginBtn.href = '/login?redirect=' + redirect;
+  if(signupBtn) signupBtn.href = '/signup?redirect=' + redirect;
   document.getElementById('authOverlay').classList.add('on');
   document.getElementById('authSheet').classList.add('on');
   document.body.style.overflow='hidden';
