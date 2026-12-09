@@ -564,12 +564,14 @@ window.addEventListener('pageshow', e => { if (e.persisted) recoverIfNeeded(); }
 /* ── LIVE COUNTS on the stat tiles (+ prefetch the other tabs so every number fills in) ── */
 function updateStats(){
   const q = (sel) => document.querySelectorAll(sel).length;
-  const put = (id, tab, n) => { const el = document.getElementById(id); if (el) el.textContent = loaded[tab] ? n : '–'; };
+  const put = (id, tab, n) => { const el = document.getElementById(id); const v = String(loaded[tab] ? n : '–'); if (el && el.textContent !== v) el.textContent = v; };
   put('statSaved','saved', q('#savedList .saved-row'));
   put('statWishlist','wishlist', q('#wishlistGrid .book-card'));
   put('statBooks','books', q('#booksGrid .book-card'));
 }
-new MutationObserver(updateStats).observe(document.body, { childList:true, subtree:true });
+// Watch only the three content sections. Watching the whole page made the counts' own updates re-trigger this forever and froze the page.
+const statsObserver = new MutationObserver(updateStats);
+['secSaved','secWishlist','secBooks'].forEach(id => { const el = document.getElementById(id); if (el) statsObserver.observe(el, { childList:true, subtree:true }); });
 function prefetchOtherTabs(){
   setTimeout(() => {
     if (!loaded.saved && currentTab !== 'saved') loadSaved();
