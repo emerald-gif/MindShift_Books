@@ -500,6 +500,8 @@ function signCloudinaryParams(params) {
 
 // Scheduled posts: save a post to go live later (see ./server/scheduled-posts.js)
 require('./server/scheduled-posts')(app, { db, admin, requireUser, pushNotif: pushRouter.pushNotif });
+// Text-only copy of the newest articles/posts for the in-app search, cached for 10 min so Firestore cost stays flat however many people search
+require('./server/search-index')(app, { db });
 
 app.post('/api/video/upload-signature', requireUser, async (req, res) => {
   try {
