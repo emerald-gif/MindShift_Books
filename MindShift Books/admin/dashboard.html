@@ -4504,13 +4504,16 @@ ${ctaBlock}${captionBlock}${assetsBlock}${affiliateLinkBlock}
   function openPubBook(b) {
     if (!b) return;
     const row = (k, v) => `<div style="display:flex;gap:10px;padding:6px 0;border-top:1px solid #eef0f4;font-size:.84rem;"><span style="width:104px;color:#667085;flex:none;">${k}</span><span style="min-width:0;word-break:break-word;">${v}</span></div>`;
-    const canPublish = b.status !== 'published', ready = b.hasPdf && b.coverUrl;
+    const canPublish = b.status !== 'published', ready = b.hasPdf && b.coverUrl && b.copyrightConfirmed;
     document.getElementById('pubModalBody').innerHTML = `
       <h3 style="margin:0 0 4px;">${pubEsc(b.title)}</h3>
       <div style="color:#667085;font-size:.8rem;margin-bottom:10px;">by ${pubEsc(b.authorName)} · <span class="aff-badge ${PUB_BADGE[b.status] || 'owed'}">${PUB_LABEL[b.status] || b.status}</span></div>
       ${b.coverUrl ? `<img src="${pubEsc(b.coverUrl)}" alt="" style="width:96px;border-radius:8px;margin-bottom:8px;">` : ''}
       ${row('Category', pubEsc(b.category) + (b.subcategories.length ? ' · ' + b.subcategories.map(pubEsc).join(', ') : ''))}
       ${row('Price', fmtNgn(b.priceNGN))}
+      ${row('Language', pubEsc(b.language))}
+      ${row('Keywords', b.keywords.length ? b.keywords.map(pubEsc).join(', ') : '—')}
+      ${row('Copyright', b.copyrightConfirmed ? 'Author confirmed they own the rights' : '<span style="color:#b42318;">Not confirmed</span>')}
       ${row('Description', b.description ? pubEsc(b.description) : '—')}
       ${row('PDF', b.hasPdf ? `<a href="/api/admin/publishing/books/${encodeURIComponent(b.id)}/file" target="_blank" rel="noopener">Open PDF</a>${b.pdfKB ? ' · ' + (b.pdfKB / 1024).toFixed(1) + ' MB' : ''}` : '<span style="color:#b42318;">Not uploaded</span>')}
       ${row('Cover', b.coverUrl ? 'Uploaded' : '<span style="color:#b42318;">Missing</span>')}
@@ -4519,7 +4522,7 @@ ${ctaBlock}${captionBlock}${assetsBlock}${affiliateLinkBlock}
       ${b.reviewNote ? row('Last note', pubEsc(b.reviewNote)) : ''}
       <div class="af-field" style="margin-top:12px;"><label for="pubNote">Note to author (when sending back)</label><input id="pubNote" type="text" maxlength="500" placeholder="e.g. Please add a clearer cover"></div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;">
-        ${canPublish ? `<button type="button" class="pay-btn" data-pubact="published" ${ready ? '' : 'disabled title="Needs a PDF and a cover"'}>Approve &amp; publish</button>` : `<button type="button" class="af-mini danger" data-pubact="unpublished">Unpublish</button>`}
+        ${canPublish ? `<button type="button" class="pay-btn" data-pubact="published" ${ready ? '' : 'disabled title="Needs a PDF, a cover and the copyright confirmation"'}>Approve &amp; publish</button>` : `<button type="button" class="af-mini danger" data-pubact="unpublished">Unpublish</button>`}
         ${b.status === 'review' ? '<button type="button" class="af-mini" data-pubact="draft">Send back to author</button>' : ''}
       </div>
       <span id="pubActMsg" class="af-msg"></span>`;
