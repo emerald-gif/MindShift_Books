@@ -1330,8 +1330,8 @@ function getGatedContent(html){
       <h3>Continue Reading Free</h3>
       <p>Create a free MindShift Books account to read the full article, like posts, save articles, and get a feed picked for you.</p>
       <div class="art-gate-btns">
-        <a href="/login?redirect=${redirect}" class="gate-li">Log in</a>
-        <a href="/signup?redirect=${redirect}" class="gate-su">✨ Sign up free</a>
+        <a href="/login?returnTo=${redirect}" class="gate-li">Log in</a>
+        <a href="/signup?returnTo=${redirect}" class="gate-su">✨ Sign up free</a>
       </div>
       <div class="art-gate-note">Free forever · No card required</div>
     </div>
@@ -1657,8 +1657,8 @@ window.openAuth=function(){
   const redirect = encodeURIComponent(location.pathname + location.search);
   const loginBtn = document.getElementById('authLoginBtn');
   const signupBtn = document.getElementById('authSignupBtn');
-  if(loginBtn) loginBtn.href = '/login?redirect=' + redirect;
-  if(signupBtn) signupBtn.href = '/signup?redirect=' + redirect;
+  if(loginBtn) loginBtn.href = '/login?returnTo=' + redirect;
+  if(signupBtn) signupBtn.href = '/signup?returnTo=' + redirect;
   document.getElementById('authOverlay').classList.add('on');
   document.getElementById('authSheet').classList.add('on');
   document.body.style.overflow='hidden';
@@ -1777,7 +1777,7 @@ function buildCommentsUI(comments){
   const redir=encodeURIComponent(location.pathname+location.search);
   const inputArea=currentUser
     ?`<div class="reply-banner" id="replyBanner"></div><div class="add-comment-row">${avIn}<div class="c-input-wrap"><textarea class="c-input" id="mainCI" placeholder="Add a comment…" rows="1" oninput="onCI(this)" onfocus="document.getElementById('mainCA').classList.add('show')"></textarea><div class="c-input-actions" id="mainCA"><button class="c-cancel-btn" onclick="cancelCI()">Cancel</button><button class="c-post-btn" id="mainCPost" onclick="submitComment()" disabled>Post</button></div></div></div>`
-    :`<div class="c-login-cta"><span>Join the conversation</span><a href="/login?redirect=${redir}">Log in</a></div>`;
+    :`<div class="c-login-cta"><span>Join the conversation</span><a href="/login?returnTo=${redir}">Log in</a></div>`;
   inputEl.innerHTML=inputArea;
   syncReplyUI();
   const pinnedHTML = cPinnedComment ? `<div class="c-pinned-card">${buildCHTML(cPinnedComment,false,true)}</div>` : '';

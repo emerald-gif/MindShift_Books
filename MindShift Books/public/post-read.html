@@ -1671,8 +1671,8 @@ function getGatedContent(html){
       <h3>Continue Reading Free</h3>
       <p>Create a free MindShift Books account to read the full article, like posts, save articles, and get a feed picked for you.</p>
       <div class="art-gate-btns">
-        <a href="/login?redirect=${redirect}" class="gate-li">Log in</a>
-        <a href="/signup?redirect=${redirect}" class="gate-su">✨ Sign up free</a>
+        <a href="/login?returnTo=${redirect}" class="gate-li">Log in</a>
+        <a href="/signup?returnTo=${redirect}" class="gate-su">✨ Sign up free</a>
       </div>
     </div>
   `;
@@ -1874,8 +1874,8 @@ window.openAuth=function(){
   const redirect = encodeURIComponent(window.msbRetPath());
   const loginBtn = document.getElementById('authLoginBtn');
   const signupBtn = document.getElementById('authSignupBtn');
-  if(loginBtn) loginBtn.href = '/login?redirect=' + redirect;
-  if(signupBtn) signupBtn.href = '/signup?redirect=' + redirect;
+  if(loginBtn) loginBtn.href = '/login?returnTo=' + redirect;
+  if(signupBtn) signupBtn.href = '/signup?returnTo=' + redirect;
   document.getElementById('authOverlay').classList.add('on');
   document.getElementById('authSheet').classList.add('on');
   document.body.style.overflow='hidden';
@@ -2004,7 +2004,7 @@ function buildCommentsUI(comments){
   // here we only show a "log in" nudge inline when the user isn't signed in.
   if(inputEl){
     const redir=encodeURIComponent(window.msbRetPath());
-    inputEl.innerHTML=currentUser?'':`<div class="c-login-cta"><span>Join the conversation</span><a href="/login?redirect=${redir}">Log in</a></div>`;
+    inputEl.innerHTML=currentUser?'':`<div class="c-login-cta"><span>Join the conversation</span><a href="/login?returnTo=${redir}">Log in</a></div>`;
   }
   const pinnedHTML = cPinnedComment ? `<div class="c-pinned-card">${buildCHTML(cPinnedComment,false,true)}</div>` : '';
   const listHTML=comments.length

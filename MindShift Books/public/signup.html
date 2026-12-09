@@ -211,7 +211,7 @@ input:-webkit-autofill{-webkit-text-fill-color:var(--ink);-webkit-box-shadow:0 0
   const params = new URLSearchParams(location.search);
   // The landing page's "enter your email" box sends people here with ?email= — pre-fill it.
   (function(){ var e = params.get('email'), el = document.getElementById('email'); if (e && el && !el.value) el.value = e; })();
-  const returnTo = params.get('returnTo') || '/home';
+  const returnTo = params.get('returnTo') || params.get('redirect') || '/home';
   // Guest follow-up emails link here with ?email= so they sign up with the same address.
   (function(){ var pe=params.get('email'); var el=document.getElementById('email'); if(pe&&el&&!el.value) el.value=pe; })();
   document.getElementById('toLoginLink').href = '/login?returnTo=' + encodeURIComponent(returnTo);

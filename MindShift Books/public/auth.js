@@ -278,12 +278,32 @@
 
   function getReturnTo() {
     const params = new URLSearchParams(window.location.search);
-    const rt = params.get('returnTo') || '';
-    // Only same-site destinations: a relative path, or any page on mindshiftbooks.shop / its subdomains
-    // (the affiliate site sends people here and expects to be sent back to itself).
-    if (/^\/(?!\/)/.test(rt) || /^https:\/\/([a-z0-9-]+\.)*mindshiftbooks\.shop(\/|$|\?|#)/i.test(rt)) return rt;
+    // Accept ?returnTo= (canonical) and ?redirect= (older article/post links).
+    // Falls back to the copy stashed in sessionStorage, so the destination survives
+    // switching between /login and /signup, a reload, or a provider redirect that drops the query.
+    let rt = params.get('returnTo') || params.get('redirect') || '';
+    const ok = v => /^\/(?![\/\\])/.test(v) || /^https:\/\/([a-z0-9-]+\.)*mindshiftbooks\.shop(\/|$|\?|#)/i.test(v);
+    if (rt && ok(rt)) {
+      try { sessionStorage.setItem('msb_return_to', rt); } catch (e) {}
+      return rt;
+    }
+    try {
+      const saved = sessionStorage.getItem('msb_return_to') || '';
+      if (saved && ok(saved)) return saved;
+    } catch (e) {}
     return '/home';
   }
+
+  // Any plain "Sign up" / "Log in" link (sidebar, guest bar, etc.) picks up the page the
+  // visitor is on, so they come back to it after authenticating — e.g. an article opened from
+  // an external link. Links that already carry a query string are left alone.
+  document.addEventListener('click', function (e) {
+    const a = e.target.closest && e.target.closest('a[href="/signup"], a[href="/login"]');
+    if (!a) return;
+    const p = window.location.pathname;
+    if (p === '/' || /^\/(login|signup|welcome|verify-email|forgot-password|reset-password|complete-profile)(\/|$|\.html$)/.test(p)) return;
+    a.setAttribute('href', a.getAttribute('href') + '?returnTo=' + encodeURIComponent(p + window.location.search));
+  }, true);
 
   function redirectAfterAuth() {
     // After a brand-new sign-up, land on the one-time onboarding screen
@@ -299,6 +319,8 @@
     // not survive the full navigation to /welcome, so isNewAccount and the
     // claimed username are passed along as query params rather than relied
     // on there.
+    const rt = getReturnTo();
+    try { sessionStorage.removeItem('msb_return_to'); } catch (e) {}   // one-shot; query params carry it from here
     const isNew = lastAccountInit ? lastAccountInit.isNewAccount : (window.location.pathname === '/signup');
     if (isNew) {
       const uname = (lastAccountInit && lastAccountInit.username) || '';
@@ -307,15 +329,15 @@
       const fbUser = auth.currentUser;
       const pd = (fbUser && fbUser.providerData) || [];
       if (fbUser && !fbUser.emailVerified && pd.length && pd.every(x => x.providerId === 'password')) {
-        window.location.href = '/verify-email?new=1&returnTo=' + encodeURIComponent(getReturnTo()) +
+        window.location.href = '/verify-email?new=1&returnTo=' + encodeURIComponent(rt) +
           (uname ? '&u=' + encodeURIComponent(uname) : '');
         return;
       }
-      window.location.href = '/welcome?returnTo=' + encodeURIComponent(getReturnTo()) +
+      window.location.href = '/welcome?returnTo=' + encodeURIComponent(rt) +
         (uname ? '&u=' + encodeURIComponent(uname) : '');
       return;
     }
-    window.location.href = getReturnTo();
+    window.location.href = rt;
   }
 
   // Guards against redirecting twice — getRedirectResult() and
@@ -390,7 +412,7 @@
   function requireSignIn() {
     if (auth.currentUser) return true;
     try { sessionStorage.setItem('msb_resume_action', 'checkout'); } catch (e) {}
-    window.location.href = '/login?returnTo=' + encodeURIComponent(window.location.pathname);
+    window.location.href = '/login?returnTo=' + encodeURIComponent(window.location.pathname + window.location.search);
     return false;
   }
 
