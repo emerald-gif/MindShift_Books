@@ -20,7 +20,7 @@ module.exports = function createAdminPublishing({ admin, db, requireAdminApi, au
     priceNGN: b.priceNGN, status: b.status || 'draft', sales: b.sales || 0, coverUrl: b.coverUrl || null, hasPdf: !!(b.manuscript && b.manuscript.publicId),
     pdfName: b.manuscript ? b.manuscript.name || null : null, pdfKB: b.manuscript && b.manuscript.bytes ? Math.round(b.manuscript.bytes / 1024) : null,
     affiliateEnabled: b.affiliateEnabled === true, affiliatePercent: b.affiliateRate ? Math.round(b.affiliateRate * 1000) / 10 : null,
-    reviewNote: b.reviewNote || null, description: b.description || '', createdAt: tsIso(b.createdAt), submittedAt: tsIso(b.submittedAt)
+    reviewNote: b.reviewNote || null, description: b.description || '', language: b.language || 'English', keywords: b.keywords || [], copyrightConfirmed: !!(b.copyright && b.copyright.confirmed), createdAt: tsIso(b.createdAt), submittedAt: tsIso(b.submittedAt)
   });
 
   // ── Overview ──
@@ -64,6 +64,7 @@ module.exports = function createAdminPublishing({ admin, db, requireAdminApi, au
       if (!(b.manuscript && b.manuscript.publicId)) return res.status(400).json({ error: 'This book has no PDF yet.' });
       if (!b.coverUrl) return res.status(400).json({ error: 'This book has no cover yet.' });
       if (!(Number(b.priceNGN) > 0)) return res.status(400).json({ error: 'This book has no price.' });
+      if (!(b.copyright && b.copyright.confirmed)) return res.status(400).json({ error: 'The author has not confirmed the copyright statement.' });
       upd.publishedAt = b.publishedAt || TS.now(); upd.reviewNote = null;
     }
     if (status === 'draft') upd.reviewNote = String((req.body || {}).note || '').trim().slice(0, 500) || null;   // sent back to the author
@@ -104,7 +105,7 @@ module.exports = function createAdminPublishing({ admin, db, requireAdminApi, au
   router.get('/api/admin/publishing/settings', wrap(async (req, res) => {
     const s = await db.collection('settings').doc('publishing').get();
     const d = s.exists ? s.data() : {};
-    res.json({ royaltyPercent: Math.round((Number(d.authorRoyaltyRate) || 0.90) * 1000) / 10, holdDays: Number.isFinite(Number(d.royaltyHoldDays)) ? Number(d.royaltyHoldDays) : 7 });
+    res.json({ royaltyPercent: Math.round((Number(d.authorRoyaltyRate) || 0.90) * 1000) / 10, holdDays: Number.isFinite(Number(d.royaltyHoldDays)) ? Number(d.royaltyHoldDays) : 1 });
   }, 'Could not load settings.'));
   router.post('/api/admin/publishing/settings', wrap(async (req, res) => {
     const pct = Number((req.body || {}).royaltyPercent), hold = Number((req.body || {}).holdDays);

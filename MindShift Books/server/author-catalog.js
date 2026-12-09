@@ -27,7 +27,9 @@ module.exports = function createAuthorCatalog({ admin, db, PRODUCTS, validateDow
       title: b.title, priceUSD: null, priceNGN: Math.round(Number(b.priceNGN)), originalPriceNGN: null,
       coverPath: null, coverUrl: b.coverUrl || null, pdfPath: null, authorFile: { publicId: b.manuscript.publicId },
       author: b.authorName || 'MindShift Publishing', authorUid: b.authorUid, description: b.description || '',
-      genre: b.categoryLabel || null, language: 'English', pages: null, _at: Date.now()
+      genre: b.categoryLabel || null, language: b.language || 'English', pages: null, _at: Date.now(),
+      // Search: the author's keywords + topics + category all find the book in the store search
+      keywords: [...(b.keywords || []), ...(b.subcategories || [])].slice(0, 12)
     };
   }
   function put(id, b) {

@@ -11,7 +11,7 @@ const express = require('express');
 const crypto = require('crypto');
 
 const DAY_MS = 86400000;
-const DEFAULTS = { authorRoyaltyRate: 0.90, royaltyHoldDays: 7 };
+const DEFAULTS = { authorRoyaltyRate: 0.90, royaltyHoldDays: 1 };
 const lagosDay = (ms = Date.now()) => new Date(ms + 3600000).toISOString().slice(0, 10);
 const invertedTs = (ms = Date.now()) => String(9999999999999 - ms).padStart(13, '0');
 const num = (v, min, max, fb) => { const n = Number(v); return Number.isFinite(n) && n >= min && n <= max ? n : fb; };
@@ -104,7 +104,7 @@ module.exports = function createAuthorRoyalties({ admin, db, PRODUCTS, requireAd
   function startSettlementJob() {
     const run = () => settleDueRoyalties().then(r => { if (r.settled) console.log(`[royalties] confirmed ${r.settled} royalt(ies)`); });
     setTimeout(run, 60 * 1000).unref();
-    setInterval(run, 30 * 60 * 1000).unref();
+    setInterval(run, 10 * 60 * 1000).unref();   // a royalty becomes available ~24h after the sale
   }
 
   async function reverseRoyaltiesForOrder(reference, newStatus, productId) {

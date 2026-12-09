@@ -747,6 +747,7 @@ router.get('/api/products', (req, res) => {
       category: p.category || 'featured',
       author: p.author || null,
       genre: p.genre || null,
+      keywords: p.keywords || [],
       language: p.language || 'English',
       pages: p.pages || null,
       externalUrl: p.externalUrl || null,
