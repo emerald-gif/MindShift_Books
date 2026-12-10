@@ -185,6 +185,33 @@ button{font-family:inherit}
 .setrow-t span{display:block;font-size:14.5px;color:var(--sub);margin-top:2px;line-height:1.35}
 .sw{width:50px;height:30px;border-radius:99px;background:var(--border);position:relative;flex:none;opacity:.7}
 .sw::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+
+/* Stars feature cards (original design) */
+.fcs{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:16px 16px 6px;scrollbar-width:none;scroll-padding-inline:16px;margin-top:6px}
+.fcs::-webkit-scrollbar{display:none}
+.fc{flex:0 0 84%;max-width:340px;scroll-snap-align:start;border-radius:28px;padding:24px 20px 20px;min-height:430px;color:#fff;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.fc.a{background:radial-gradient(120% 70% at 95% 0%,rgba(250,204,21,.30),transparent 60%),linear-gradient(160deg,#1e1b4b,#312e81 60%,#4338ca)}
+.fc.b{background:radial-gradient(120% 70% at 5% 0%,rgba(34,211,238,.32),transparent 60%),linear-gradient(160deg,#0f172a,#164e63 70%,#0e7490)}
+.fc.c{background:radial-gradient(120% 70% at 95% 0%,rgba(244,114,182,.30),transparent 60%),linear-gradient(160deg,#1f1235,#4c1d95 70%,#6d28d9)}
+.fc h3{font-size:28px;font-weight:800;letter-spacing:-.9px;line-height:1.06;max-width:88%}
+.fc p{font-size:15.5px;line-height:1.4;opacity:.86;margin-top:8px;max-width:92%}
+.fc-vis{margin-top:auto;padding-top:24px;display:flex;flex-direction:column;gap:10px;position:relative;z-index:1}
+.glass{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:20px;padding:13px 14px}
+.fc-row{display:flex;align-items:center;gap:12px}
+.fc-ic{width:36px;height:36px;border-radius:12px;background:rgba(255,255,255,.16);display:grid;place-items:center;flex:none}
+.fc-ic svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.fc-t{flex:1;min-width:0;font-size:16px;font-weight:600}
+.fc-star{display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#fde68a,#f59e0b);color:#78350f;font-weight:800;font-size:13px;padding:6px 12px;border-radius:99px;box-shadow:0 6px 14px -6px rgba(245,158,11,.9);white-space:nowrap}
+.fc-star svg{display:block}
+.fc-av{width:30px;height:30px;border-radius:50%;flex:none}
+.fc-big{font-size:40px;font-weight:800;letter-spacing:-1.6px;line-height:1;font-variant-numeric:tabular-nums;margin:6px 0 4px}
+.fc-sm{font-size:13.5px;opacity:.78;font-weight:500}
+.fc-n{font-size:15px;font-weight:600}
+.fc-rank{width:18px;font-weight:800;opacity:.8;text-align:center}
+.fc-top{border-color:rgba(253,230,138,.7);background:rgba(253,230,138,.14)}
+.fl{position:absolute;opacity:0;animation:fcrise 4.5s ease-in infinite;pointer-events:none;z-index:0}
+@keyframes fcrise{0%{transform:translateY(0) scale(.6) rotate(0);opacity:0}20%{opacity:.95}100%{transform:translateY(-150px) scale(1.15) rotate(25deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.fl{animation:none;opacity:.45}}
 /* sticky CTA */
 .cta{position:fixed;left:0;right:0;bottom:0;z-index:90;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,var(--bg) 70%,rgba(255,255,255,0))}
 .cta-in{max-width:560px;margin:0 auto}
@@ -279,20 +306,35 @@ button{font-family:inherit}
 
     <div class="rate">When someone sends Stars, you earn USD 0.01 for each one.</div>
 
-    <div class="swipe">
-      <div class="sc">
-        <h3>Stars = earnings</h3><p>Readers buy Stars to send you gifts</p>
-        <div class="phone"><div class="ph-top"><div class="ph-av"></div><div><div class="ph-l" style="width:70px"></div><div class="ph-l" style="width:44px;margin-top:4px;opacity:.6"></div></div></div><div class="ph-t">Your article, your audience</div><div class="ph-img"></div>
-          <div class="ph-sheet"><b>Buy Stars <em>★ 0</em></b><div class="ph-row"><div class="ph-chip">★<small>10</small></div><div class="ph-chip">★<small>50</small></div><div class="ph-chip">★<small>100</small></div></div></div></div>
+    <div class="fcs">
+      <div class="fc a">
+        <span class="fl" style="left:70%;bottom:150px;animation-delay:0s"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.5l-6 3.4 1.3-6.7-5-4.7 6.8-.8z" fill="#fde68a" stroke="#f59e0b" stroke-width="1" stroke-linejoin="round"/></svg></span><span class="fl" style="left:84%;bottom:120px;animation-delay:1.4s"><svg viewBox="0 0 24 24" width="13" height="13"><path d="M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.5l-6 3.4 1.3-6.7-5-4.7 6.8-.8z" fill="#fde68a" stroke="#f59e0b" stroke-width="1" stroke-linejoin="round"/></svg></span><span class="fl" style="left:58%;bottom:170px;animation-delay:2.6s"><svg viewBox="0 0 24 24" width="11" height="11"><path d="M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.5l-6 3.4 1.3-6.7-5-4.7 6.8-.8z" fill="#fde68a" stroke="#f59e0b" stroke-width="1" stroke-linejoin="round"/></svg></span>
+        <h3>Every Star pays you</h3>
+        <p>Readers send Stars. You earn USD 0.01 for each one.</p>
+        <div class="fc-vis">
+          <div class="glass fc-row"><div class="fc-av" style="background:linear-gradient(135deg,#f59e0b,#ec4899)"></div><div class="fc-t" style="font-size:15px"><b>Amaka</b> sent you</div><span class="fc-star"><svg viewBox="0 0 24 24" width="13" height="13"><path d="M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.5l-6 3.4 1.3-6.7-5-4.7 6.8-.8z" fill="#fde68a" stroke="#f59e0b" stroke-width="1" stroke-linejoin="round"/></svg> 10</span></div>
+          <div class="glass"><div class="fc-sm">Earned this month</div><div class="fc-big">USD 1.20</div><div class="fc-sm">120 Stars &times; USD 0.01</div></div>
+        </div>
       </div>
-      <div class="sc g">
-        <h3>Gift anywhere</h3><p>On articles, posts and profiles</p>
-        <div class="phone"><div class="ph-top"><div class="ph-av"></div><div><div class="ph-l" style="width:70px"></div><div class="ph-l" style="width:44px;margin-top:4px;opacity:.6"></div></div></div><div class="ph-t">Loved this? Send a Star.</div><div class="ph-img" style="height:70px"></div>
-          <div class="ph-btn">★ Send a gift</div></div>
+      <div class="fc b">
+        <span class="fl" style="left:78%;bottom:160px;animation-delay:0.6s"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.5l-6 3.4 1.3-6.7-5-4.7 6.8-.8z" fill="#fde68a" stroke="#f59e0b" stroke-width="1" stroke-linejoin="round"/></svg></span><span class="fl" style="left:64%;bottom:130px;animation-delay:2s"><svg viewBox="0 0 24 24" width="12" height="12"><path d="M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.5l-6 3.4 1.3-6.7-5-4.7 6.8-.8z" fill="#fde68a" stroke="#f59e0b" stroke-width="1" stroke-linejoin="round"/></svg></span>
+        <h3>Gift from anywhere</h3>
+        <p>Readers can send Stars right where they enjoy your work.</p>
+        <div class="fc-vis">
+          <div class="glass fc-row"><div class="fc-ic"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg></div><div class="fc-t">Articles</div><span class="fc-star"><svg viewBox="0 0 24 24" width="13" height="13"><path d="M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.5l-6 3.4 1.3-6.7-5-4.7 6.8-.8z" fill="#fde68a" stroke="#f59e0b" stroke-width="1" stroke-linejoin="round"/></svg> Send</span></div>
+          <div class="glass fc-row"><div class="fc-ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 15l5-5 4 4 3-3 6 6"/></svg></div><div class="fc-t">Posts</div><span class="fc-star"><svg viewBox="0 0 24 24" width="13" height="13"><path d="M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.5l-6 3.4 1.3-6.7-5-4.7 6.8-.8z" fill="#fde68a" stroke="#f59e0b" stroke-width="1" stroke-linejoin="round"/></svg> Send</span></div>
+          <div class="glass fc-row"><div class="fc-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg></div><div class="fc-t">Profiles</div><span class="fc-star"><svg viewBox="0 0 24 24" width="13" height="13"><path d="M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.5l-6 3.4 1.3-6.7-5-4.7 6.8-.8z" fill="#fde68a" stroke="#f59e0b" stroke-width="1" stroke-linejoin="round"/></svg> Send</span></div>
+        </div>
       </div>
-      <div class="sc v">
-        <h3>Get paid</h3><p>Turn Stars into real earnings</p>
-        <div class="phone"><div class="ph-t" style="margin-top:4px">Your Stars</div><div style="font-size:30px;font-weight:800;letter-spacing:-1px;margin-top:6px">★ 0</div><div class="ph-l" style="width:80%;margin-top:12px"></div><div class="ph-l" style="width:55%;margin-top:7px;opacity:.6"></div><div class="ph-btn" style="margin-top:16px">Cash out</div></div>
+      <div class="fc c">
+        <span class="fl" style="left:80%;bottom:170px;animation-delay:0.3s"><svg viewBox="0 0 24 24" width="17" height="17"><path d="M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.5l-6 3.4 1.3-6.7-5-4.7 6.8-.8z" fill="#fde68a" stroke="#f59e0b" stroke-width="1" stroke-linejoin="round"/></svg></span><span class="fl" style="left:66%;bottom:140px;animation-delay:1.8s"><svg viewBox="0 0 24 24" width="12" height="12"><path d="M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.5l-6 3.4 1.3-6.7-5-4.7 6.8-.8z" fill="#fde68a" stroke="#f59e0b" stroke-width="1" stroke-linejoin="round"/></svg></span>
+        <h3>Celebrate your Top Gifters</h3>
+        <p>Your biggest supporters get a gold star beside their name.</p>
+        <div class="fc-vis">
+          <div class="glass fc-top fc-row"><div class="fc-rank">1</div><div class="fc-av" style="background:linear-gradient(135deg,#f59e0b,#ec4899)"></div><div class="fc-n" style="flex:1">Amaka <svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.5l-6 3.4 1.3-6.7-5-4.7 6.8-.8z" fill="#fde68a" stroke="#f59e0b" stroke-width="1" stroke-linejoin="round"/></svg></div><span class="fc-star"><svg viewBox="0 0 24 24" width="13" height="13"><path d="M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.5l-6 3.4 1.3-6.7-5-4.7 6.8-.8z" fill="#fde68a" stroke="#f59e0b" stroke-width="1" stroke-linejoin="round"/></svg> 240</span></div>
+          <div class="glass fc-row"><div class="fc-rank">2</div><div class="fc-av" style="background:linear-gradient(135deg,#8b5cf6,#3b82f6)"></div><div class="fc-n" style="flex:1">Ifeoma</div><span class="fc-sm">&#9733; 150</span></div>
+          <div class="glass fc-row"><div class="fc-rank">3</div><div class="fc-av" style="background:linear-gradient(135deg,#10b981,#06b6d4)"></div><div class="fc-n" style="flex:1">Tunde</div><span class="fc-sm">&#9733; 90</span></div>
+        </div>
       </div>
     </div>
 
