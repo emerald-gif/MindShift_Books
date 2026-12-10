@@ -1140,6 +1140,8 @@ async function getExchangeRate() {
 // of the same module.
 const bookstoreRouter = require('./server/bookstore');
 const { PRODUCTS, mintDownloadToken } = bookstoreRouter;
+// In-app notices for the Publishing + Affiliate dashboards (server/work-notify.js). Defined here, ahead of everything that uses it.
+const workNotify = require('./server/work-notify')({ admin, db });
 // Books published through MindShift Publishing are loaded into PRODUCTS (see server/author-catalog.js). This router
 // must come BEFORE the store router: it serves author-book downloads and loads them on demand.
 const authorCatalog = require('./server/author-catalog')({ admin, db, PRODUCTS, validateDownloadToken: bookstoreRouter.validateDownloadToken });
@@ -1148,19 +1150,19 @@ app.use(authorCatalog.router);
 app.use(bookstoreRouter);
 if (db) authorCatalog.startSyncJob();
 // Publishing tab of the admin dashboard (review books, authors, settings).
-app.use(require('./server/admin-publishing')({ admin, db, requireAdminApi, authorCatalog }));
+app.use(require('./server/admin-publishing')({ admin, db, requireAdminApi, authorCatalog, notify: workNotify }));
 
 // Product-specific affiliate attribution (click tracking, commissions, settlement, refunds).
 // See server/affiliate-attribution.js. The affiliate dashboard itself is the separate affiliate service.
 const affiliateAttr = require('./server/affiliate-attribution')({
-  admin, db, PRODUCTS, getExchangeRate, requireAdminApi,
+  admin, db, PRODUCTS, getExchangeRate, requireAdminApi, notify: workNotify,
   publicBaseUrl: process.env.PUBLIC_URL
 });
 app.use(affiliateAttr.router);
 if (db) affiliateAttr.startSettlementJob();
 
 // Author royalties for books published through MindShift Publishing (see server/author-royalties.js).
-const authorRoyalties = require('./server/author-royalties')({ admin, db, PRODUCTS, requireAdminApi });
+const authorRoyalties = require('./server/author-royalties')({ admin, db, PRODUCTS, requireAdminApi, notify: workNotify });
 app.use(authorRoyalties.router);
 if (db) authorRoyalties.startSettlementJob();
 
