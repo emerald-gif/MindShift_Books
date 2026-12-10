@@ -425,6 +425,17 @@ body{background:var(--bg)!important;background-attachment:scroll!important;-webk
 .pf-views svg,.pf-s svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pf-s{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--sub)}
 .pf-s svg{width:14px;height:14px}
+
+/* text-only items: the writing is the card face */
+.pf-media.txt{display:flex;align-items:center;padding:60px 18px 20px;background-image:none}
+.pf-media.txt.g0{background-image:linear-gradient(145deg,#e0e7ff,#c7d2fe)}
+.pf-media.txt.g1{background-image:linear-gradient(145deg,#cffafe,#a5f3fc)}
+.pf-media.txt.g2{background-image:linear-gradient(145deg,#fef3c7,#fde68a)}
+.pf-media.txt.g3{background-image:linear-gradient(145deg,#ffe4e6,#fecdd3)}
+.pf-media.txt.g4{background-image:linear-gradient(145deg,#d1fae5,#a7f3d0)}
+.pf-media.txt.g5{background-image:linear-gradient(145deg,#ede9fe,#ddd6fe)}
+.pf-quote{font-size:19px;font-weight:700;line-height:1.28;letter-spacing:-.3px;color:#1e1b4b;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.pf-kind{font-size:15px;font-weight:600;color:var(--sub)}
 </style>
 
 <link rel="stylesheet" href="/theme.css?v=1">
@@ -551,28 +562,6 @@ body{background:var(--bg)!important;background-attachment:scroll!important;-webk
         <div class="stat-value" id="statEngagement"><div class="skel skel-stat-val"></div></div>
       </div>
       <div class="stat-label">Total Engagement</div>
-    </div>
-  </div>
-</div>
-
-<!-- BEST ARTICLE -->
-<div class="section" id="bestSection" style="display:none">
-  <div class="section-title">Top Content</div>
-  <div class="section-sub">Your best performing article or post overall</div>
-  <div class="best-card">
-    <div class="best-media">
-      <div class="best-thumb" id="bestThumb">
-        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-      </div>
-      <div class="best-badge">
-        <svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v3a5 5 0 01-10 0V4z"/><path d="M5 4H3v2a4 4 0 004 4M19 4h2v2a4 4 0 01-4 4"/></svg>
-        Top Content
-      </div>
-      <span class="best-type" id="bestType"></span>
-    </div>
-    <div class="best-info">
-      <div class="best-title" id="bestTitle"></div>
-      <div class="best-stats" id="bestStats"></div>
     </div>
   </div>
 </div>
@@ -1222,6 +1211,7 @@ function renderAnalyticsBoxes(days){
 
 /* ── BEST CONTENT (article or post) ── */
 function renderBestArticle(items){
+  if(!document.getElementById('bestSection')) return; // Top Content section removed
   const withScore = items.filter(a=>a.score>0);
   if(!withScore.length) return;
   const best = withScore.reduce((a,b)=> b.score>a.score ? b : a);
@@ -1340,30 +1330,47 @@ function renderPerfList(items){
   const list = document.getElementById('perfList');
   const DOC = '<path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/>';
   const IMG = '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="9" r="1.6"/><path d="M21 16l-5-5L5 21"/>';
+  const LINES = '<path d="M4 6h16M4 12h16M4 18h10"/>';
+  const clip = (t,n)=> t.length>n ? t.slice(0,n).trimEnd()+'\u2026' : t;
   list.innerHTML = sorted.map((a,i)=>{
     const isPost = a.type==='post';
-    const title = isPost ? (a.text ? a.text.slice(0,70) : 'Untitled post') : (a.title||'Untitled');
+    const raw = (isPost ? (a.text||'') : (a.title||'')).trim();
+    const title = isPost ? (raw ? raw.slice(0,70) : 'Untitled post') : (raw||'Untitled');
     const href  = `/content-insights?id=${a.id}&type=${a.type}`;
     const img = isPost ? (a.images && a.images[0]) : a.cover;
-    const bg = img ? ` style="background-image:url('${String(img).replace(/'/g,'%27')}')"` : '';
     const pinBadge = a.pinned ? `<span class="pf-pin" title="Has a pinned comment">\ud83d\udccc</span>` : '';
     const unanswered = (a.needsReply != null) ? a.needsReply : 0;
     const nudge = (unanswered >= 3) ? `<span class="perf-nudge">${unanswered} need a reply</span>` : '';
-    return `
-    <div class="pf-card" onclick="location.href='${href}'">
-      <div class="pf-media${img ? '' : ' empty'}"${bg}>
-        ${img ? '' : `<svg class="pf-ph" viewBox="0 0 24 24">${isPost ? IMG : DOC}</svg>`}
-        <span class="pf-type"><svg viewBox="0 0 24 24">${isPost ? IMG : DOC}</svg></span>
-        <span class="pf-rank">${i+1}</span>
-      </div>
-      <div class="pf-body">
-        <div class="pf-title">${esc(title)}${pinBadge}</div>
+    const meta = `
         <div class="pf-meta">
           <span class="pf-views"><svg viewBox="0 0 24 24">${ICONS.eye}</svg>${a.views}</span>
           <span class="pf-s"><svg viewBox="0 0 24 24">${ICONS.heart}</svg>${a.likes}</span>
           <span class="pf-s"><svg viewBox="0 0 24 24">${ICONS.comment}</svg>${a.comments}</span>
         </div>
-        ${nudge}
+        ${nudge}`;
+    if(img){
+      const bg = ` style="background-image:url('${String(img).replace(/'/g,'%27')}')"`;
+      return `
+    <div class="pf-card" onclick="location.href='${href}'">
+      <div class="pf-media"${bg}>
+        <span class="pf-type"><svg viewBox="0 0 24 24">${isPost ? IMG : DOC}</svg></span>
+        <span class="pf-rank">${i+1}</span>
+      </div>
+      <div class="pf-body">
+        <div class="pf-title">${esc(title)}${pinBadge}</div>${meta}
+      </div>
+    </div>`;
+    }
+    // No image: the writing itself becomes the card face (quote-card style)
+    return `
+    <div class="pf-card" onclick="location.href='${href}'">
+      <div class="pf-media txt g${i%6}">
+        <span class="pf-type"><svg viewBox="0 0 24 24">${isPost ? LINES : DOC}</svg></span>
+        <span class="pf-rank">${i+1}</span>
+        <div class="pf-quote">${esc(clip(raw || (isPost ? 'Untitled post' : 'Untitled'),140))}</div>
+      </div>
+      <div class="pf-body">
+        <div class="pf-kind">${isPost ? 'Text post' : 'Article'}${pinBadge}</div>${meta}
       </div>
     </div>`;
   }).join('');
