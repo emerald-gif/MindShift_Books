@@ -76,7 +76,8 @@ app.use(helmet({
 const ALLOWED_ORIGINS = [
   'https://mindshiftbooks.shop',
   'https://www.mindshiftbooks.shop',
-  'https://affiliate.mindshiftbooks.shop'
+  'https://affiliate.mindshiftbooks.shop',
+  'https://support.mindshiftbooks.shop'
 ];
 app.use(cors({
   origin: (origin, cb) => {
@@ -127,6 +128,35 @@ app.use((req, res, next) => {
   if (AFFILIATE_ECOSYSTEM_PATHS.has(req.path)) {
     const suffix = req.path.replace(/^\/affiliate/, '') || '/';
     return res.redirect(301, `${AFFILIATE_SITE_URL}${suffix}${req.url.slice(req.path.length)}`);
+  }
+  return next();
+});
+
+// ── Support subdomain routing ───────────────────────────────────────────────
+// The Help Center and support chat live at support.mindshiftbooks.shop. Same app, one extra custom domain on the
+// Render service, so no second deployment. Runs before express.static (like the affiliate block above).
+//   - On the support subdomain:  "/" -> the Help Center,  "/chat" -> the support chat. Assets and APIs pass straight through.
+//   - On the main domain:  /support and /support-chat (and their .html forms) redirect to the subdomain, keeping ?query
+//     (browsers keep #anchors on their own, so /support#faq-payment-methods still lands on that question).
+// Only the real main-site hosts redirect, so localhost and the *.onrender.com address still serve /support for testing.
+// SAFETY: the redirect is temporary (302) until you set SUPPORT_REDIRECT_PERMANENT=1, and
+//         SUPPORT_SUBDOMAIN_REDIRECT=off turns the redirect off instantly if the subdomain ever has a problem.
+const SUPPORT_HOST = 'support.mindshiftbooks.shop';
+const SUPPORT_SITE_URL = process.env.SUPPORT_URL || `https://${SUPPORT_HOST}`;
+const SUPPORT_REDIRECT_ON = process.env.SUPPORT_SUBDOMAIN_REDIRECT !== 'off';
+const SUPPORT_REDIRECT_CODE = process.env.SUPPORT_REDIRECT_PERMANENT === '1' ? 301 : 302;
+const SUPPORT_SUBDOMAIN_PAGE_MAP = { '/': '/support', '/chat': '/support-chat' };
+const SUPPORT_MAIN_TO_SUB = { '/support': '/', '/support.html': '/', '/support-chat': '/chat', '/support-chat.html': '/chat' };
+const MAIN_SITE_HOSTS = new Set(['mindshiftbooks.shop', 'www.mindshiftbooks.shop']);
+app.use((req, res, next) => {
+  const host = (req.hostname || '').toLowerCase();
+  if (host === SUPPORT_HOST) {
+    const mapped = SUPPORT_SUBDOMAIN_PAGE_MAP[req.path];
+    if (mapped) req.url = mapped + req.url.slice(req.path.length);
+    return next();
+  }
+  if (SUPPORT_REDIRECT_ON && MAIN_SITE_HOSTS.has(host) && Object.prototype.hasOwnProperty.call(SUPPORT_MAIN_TO_SUB, req.path)) {
+    return res.redirect(SUPPORT_REDIRECT_CODE, SUPPORT_SITE_URL + SUPPORT_MAIN_TO_SUB[req.path] + req.url.slice(req.path.length));
   }
   return next();
 });
