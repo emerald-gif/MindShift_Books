@@ -195,7 +195,9 @@ input:-webkit-autofill{-webkit-text-fill-color:var(--ink);-webkit-box-shadow:0 0
 <script src="/auth.js"></script>
 <script>
   const params = new URLSearchParams(location.search);
-  const returnTo = params.get('returnTo') || params.get('redirect') || '/home';
+  const returnTo = params.get('returnTo') || '/home';
+  // Coming from sign-up with an email that already has an account: pre-fill it.
+  (function(){ var e = params.get('email'), el = document.getElementById('email'); if (e && el && !el.value) el.value = e; })();
   document.getElementById('toSignupLink').href = '/signup?returnTo=' + encodeURIComponent(returnTo);
 
   const form = document.getElementById('loginForm');

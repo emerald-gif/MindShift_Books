@@ -278,66 +278,62 @@
 
   function getReturnTo() {
     const params = new URLSearchParams(window.location.search);
-    // Accept ?returnTo= (canonical) and ?redirect= (older article/post links).
-    // Falls back to the copy stashed in sessionStorage, so the destination survives
-    // switching between /login and /signup, a reload, or a provider redirect that drops the query.
-    let rt = params.get('returnTo') || params.get('redirect') || '';
-    const ok = v => /^\/(?![\/\\])/.test(v) || /^https:\/\/([a-z0-9-]+\.)*mindshiftbooks\.shop(\/|$|\?|#)/i.test(v);
-    if (rt && ok(rt)) {
-      try { sessionStorage.setItem('msb_return_to', rt); } catch (e) {}
-      return rt;
-    }
-    try {
-      const saved = sessionStorage.getItem('msb_return_to') || '';
-      if (saved && ok(saved)) return saved;
-    } catch (e) {}
+    const rt = params.get('returnTo') || '';
+    // Only same-site destinations: a relative path, or any page on mindshiftbooks.shop / its subdomains
+    // (the affiliate site sends people here and expects to be sent back to itself).
+    if (/^\/(?!\/)/.test(rt) || /^https:\/\/([a-z0-9-]+\.)*mindshiftbooks\.shop(\/|$|\?|#)/i.test(rt)) return rt;
     return '/home';
   }
 
-  // Any plain "Sign up" / "Log in" link (sidebar, guest bar, etc.) picks up the page the
-  // visitor is on, so they come back to it after authenticating — e.g. an article opened from
-  // an external link. Links that already carry a query string are left alone.
-  document.addEventListener('click', function (e) {
-    const a = e.target.closest && e.target.closest('a[href="/signup"], a[href="/login"]');
-    if (!a) return;
-    const p = window.location.pathname;
-    if (p === '/' || /^\/(login|signup|welcome|verify-email|forgot-password|reset-password|complete-profile)(\/|$|\.html$)/.test(p)) return;
-    a.setAttribute('href', a.getAttribute('href') + '?returnTo=' + encodeURIComponent(p + window.location.search));
-  }, true);
+  // Is the person who just signed in brand new (send to /welcome) or already registered (send straight on)?
+  // 1) Trust the server: /api/account/init says isNewAccount.
+  // 2) If that answer is missing (slow or failed request), use Firebase's own record: an account is brand new only if this
+  //    is its very first sign-in. 3) Otherwise assume returning. We never guess from which page they were on:
+  //    that used to push existing members who signed in on /signup through onboarding again.
+  function decideIsNew(init, user) {
+    if (init && typeof init.isNewAccount === 'boolean') return init.isNewAccount;
+    const m = user && user.metadata;
+    if (m && m.creationTime && m.lastSignInTime) {
+      const created = Date.parse(m.creationTime), last = Date.parse(m.lastSignInTime);
+      if (created && last) return Math.abs(last - created) < 5000;
+    }
+    return false;
+  }
 
-  function redirectAfterAuth() {
-    // After a brand-new sign-up, land on the one-time onboarding screen
-    // (pick interests, confirm handle) instead of dropping straight into
-    // the store. Gated on isNewAccount from the server response — not just
-    // "did this start on /signup" — so a returning user whose Google
-    // account happens to already exist never sees onboarding again, even
-    // if they landed on /signup by mistake and signed in from there.
-    // Falls back to the old path-based guess only if that response is
-    // unavailable (e.g. the /api/account/init call itself failed).
-    //
-    // lastAccountInit lives in THIS page's in-memory closure only — it does
-    // not survive the full navigation to /welcome, so isNewAccount and the
-    // claimed username are passed along as query params rather than relied
-    // on there.
-    const rt = getReturnTo();
-    try { sessionStorage.removeItem('msb_return_to'); } catch (e) {}   // one-shot; query params carry it from here
-    const isNew = lastAccountInit ? lastAccountInit.isNewAccount : (window.location.pathname === '/signup');
+  async function redirectAfterAuth() {
+    // Wait (up to 8s) for the server to say whether this account is new, so we never decide before it has answered.
+    try {
+      const u = auth.currentUser;
+      await Promise.race([accountInitPromise || initAccountOnServer(u && u.displayName || null), new Promise(r => setTimeout(r, 8000))]);
+    } catch (e) {}
+    const isNew = decideIsNew(lastAccountInit, auth.currentUser);
     if (isNew) {
+      // lastAccountInit lives in THIS page's memory only and does not survive the navigation to /welcome,
+      // so the claimed username is passed along as a query param.
       const uname = (lastAccountInit && lastAccountInit.username) || '';
       // Email + password sign-ups confirm their email with a 6-digit code first
       // (Google/Facebook emails already come verified).
       const fbUser = auth.currentUser;
       const pd = (fbUser && fbUser.providerData) || [];
       if (fbUser && !fbUser.emailVerified && pd.length && pd.every(x => x.providerId === 'password')) {
-        window.location.href = '/verify-email?new=1&returnTo=' + encodeURIComponent(rt) +
+        window.location.href = '/verify-email?new=1&returnTo=' + encodeURIComponent(getReturnTo()) +
           (uname ? '&u=' + encodeURIComponent(uname) : '');
         return;
       }
-      window.location.href = '/welcome?returnTo=' + encodeURIComponent(rt) +
+      window.location.href = '/welcome?returnTo=' + encodeURIComponent(getReturnTo()) +
         (uname ? '&u=' + encodeURIComponent(uname) : '');
       return;
     }
-    window.location.href = rt;
+    // Already registered. If they came through the sign-up page, say so instead of silently moving on.
+    if (window.location.pathname === '/signup') {
+      const box = document.getElementById('authError');
+      if (box) {
+        box.textContent = 'You already have an account, so we signed you in. Taking you in…';
+        box.style.cssText += ';display:block;background:#ecfdf5;border-color:#a7f3d0;color:#065f46';
+        await new Promise(r => setTimeout(r, 1400));
+      }
+    }
+    window.location.href = getReturnTo();
   }
 
   // Guards against redirecting twice — getRedirectResult() and
@@ -412,7 +408,7 @@
   function requireSignIn() {
     if (auth.currentUser) return true;
     try { sessionStorage.setItem('msb_resume_action', 'checkout'); } catch (e) {}
-    window.location.href = '/login?returnTo=' + encodeURIComponent(window.location.pathname + window.location.search);
+    window.location.href = '/login?returnTo=' + encodeURIComponent(window.location.pathname);
     return false;
   }
 
@@ -560,14 +556,18 @@
     renderNavSlot(user);
     try { localStorage.setItem(LAST_SIGNED_IN_KEY, user ? '1' : '0'); } catch (e) {}
     if (user) {
-      initAccountOnServer(user.displayName || null);
+      const initP = initAccountOnServer(user.displayName || null);
       const syncDone = syncCrossDomainSession(user);
       // Safety net for the getRedirectResult() quirk above: if we're on
       // /login or /signup and the SDK now says we're signed in, leave.
       // IMPORTANT: wait (max 3s) until the cross-site cookie is planted first. Leaving straight away
       // cancelled that request, so the affiliate site never saw the login and bounced back here in a loop.
       const onAuthPage = window.location.pathname === '/login' || window.location.pathname === '/signup';
-      if (onAuthPage) { try { await Promise.race([syncDone, new Promise(r => setTimeout(r, 3000))]); } catch (e) {} }
+      if (onAuthPage) {
+        try { await Promise.race([syncDone, new Promise(r => setTimeout(r, 3000))]); } catch (e) {}
+        // Also wait for the server to say whether this account is new, before deciding where to send them.
+        try { await Promise.race([initP, new Promise(r => setTimeout(r, 8000))]); } catch (e) {}
+      }
       maybeLeaveAuthPage();
     }
     resumeCheckoutIfPending();
@@ -590,6 +590,7 @@
     completeReset,
     friendlyAuthError,
     redirectAfterAuth,
+    _decideIsNew: decideIsNew,        // exposed so the new-vs-returning rule can be tested
     getReturnTo,
     // The username /api/account/init just claimed for THIS sign-up (auto-
     // generated for Google/Facebook, or the one typed on /signup) — read by

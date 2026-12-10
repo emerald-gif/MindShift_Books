@@ -211,7 +211,7 @@ input:-webkit-autofill{-webkit-text-fill-color:var(--ink);-webkit-box-shadow:0 0
   const params = new URLSearchParams(location.search);
   // The landing page's "enter your email" box sends people here with ?email= — pre-fill it.
   (function(){ var e = params.get('email'), el = document.getElementById('email'); if (e && el && !el.value) el.value = e; })();
-  const returnTo = params.get('returnTo') || params.get('redirect') || '/home';
+  const returnTo = params.get('returnTo') || '/home';
   // Guest follow-up emails link here with ?email= so they sign up with the same address.
   (function(){ var pe=params.get('email'); var el=document.getElementById('email'); if(pe&&el&&!el.value) el.value=pe; })();
   document.getElementById('toLoginLink').href = '/login?returnTo=' + encodeURIComponent(returnTo);
@@ -307,7 +307,13 @@ input:-webkit-autofill{-webkit-text-fill-color:var(--ink);-webkit-box-shadow:0 0
       );
       window.MSBAuth.redirectAfterAuth();
     } catch (err) {
-      errorBox.textContent = window.MSBAuth.friendlyAuthError(err);
+      if (err && err.code === 'auth/email-already-in-use') {
+        // Already registered: point them to sign in, with their email carried over
+        const em = document.getElementById('email').value.trim();
+        errorBox.innerHTML = 'That email already has an account. <a href="/login?email=' + encodeURIComponent(em) + '&returnTo=' + encodeURIComponent(returnTo) + '" style="color:inherit;text-decoration:underline;font-weight:800">Sign in instead</a>';
+      } else {
+        errorBox.textContent = window.MSBAuth.friendlyAuthError(err);
+      }
       errorBox.style.display = 'block';
       submitBtn.disabled = false;
       submitBtn.textContent = 'Create Account';
