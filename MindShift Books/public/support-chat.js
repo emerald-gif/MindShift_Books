@@ -22,6 +22,10 @@
   var Search = window.MSBSearch;
 
   /* ───────────────────────── knowledge: the Help Center FAQ ───────────────────────── */
+  // On support.mindshiftbooks.shop, links to the rest of the site must go to the main domain
+  var onSupportHost = location.hostname.indexOf('support.') === 0;
+  var mainOrigin = location.protocol + '//' + location.hostname.replace(/^support\./, '') + (location.port ? ':' + location.port : '');
+  function siteHref(h) { return onSupportHost && /^\/(?!\/)/.test(h) && !/^\/(support|support-chat|chat)(\/|\?|#|$)/.test(h) ? mainOrigin + h : h; }
   function cleanHtml(html) {
     var t = document.createElement('template'); t.innerHTML = html;
     var out = document.createElement('div');
@@ -33,7 +37,7 @@
         if (tag === 'a') {
           var href = n.getAttribute('href') || '';
           if (/^(\/|#|mailto:|https:\/\/)/.test(href)) {
-            var a = document.createElement('a'); a.href = href;
+            var a = document.createElement('a'); a.href = siteHref(href);
             if (/^https:/.test(href)) { a.target = '_blank'; a.rel = 'noopener'; }
             walk(n, a); dst.append(a);
           } else walk(n, dst);

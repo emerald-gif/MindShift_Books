@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Help &amp; Support | MindShift Books</title>
 <meta name="description" content="MindShift Books — frequently asked questions about your account, writing and reading articles, buying eBooks, and the affiliate program.">
-<link rel="canonical" href="https://mindshiftbooks.shop/support">
+<link rel="canonical" href="https://support.mindshiftbooks.shop/">
 <meta property="og:site_name" content="MindShift Books">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://mindshiftbooks.shop/support">
+<meta property="og:url" content="https://support.mindshiftbooks.shop/">
 <meta property="og:title" content="Help &amp; Support | MindShift Books">
 <meta property="og:description" content="Answers to common questions about your account, writing and reading articles, buying eBooks, and the affiliate program.">
 <meta property="og:image" content="https://mindshiftbooks.shop/og-image.jpg">
@@ -919,6 +919,15 @@ function filterFaq(){
 try{if(window.MSBAuth&&MSBAuth.onAuthReady)MSBAuth.onAuthReady(function(u){
   if(u){var c=document.querySelector('nav .cta');if(c)c.innerHTML='<a class="btn p" href="/home">Open app</a>'}
 })}catch(e){}
+</script>
+<script>
+// On support.mindshiftbooks.shop, links to the rest of the site (sign in, library, home...) go to the main domain; support's own pages stay here.
+(function(){
+  if(location.hostname.indexOf('support.')!==0) return;
+  var main=location.protocol+'//'+location.hostname.replace(/^support\./,'')+(location.port?':'+location.port:'');
+  var KEEP=/^\/(support|support-chat|chat)(\/|\?|#|$)/, ASSET=/\.(js|css|jpe?g|png|webp|svg|ico|json|woff2?)(\?|$)/i;
+  document.querySelectorAll('a[href^="/"]').forEach(function(a){var h=a.getAttribute('href');if(h.charAt(1)!=='/'&&!KEEP.test(h)&&!ASSET.test(h))a.setAttribute('href',main+h);});
+})();
 </script>
 </body>
 </html>

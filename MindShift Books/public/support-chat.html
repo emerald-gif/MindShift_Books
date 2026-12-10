@@ -133,5 +133,14 @@ body{background:var(--bg)}
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="/auth.js"></script>
 <script src="/support-chat.js?v=1"></script>
+<script>
+// On support.mindshiftbooks.shop, links to the rest of the site (sign in, library, home...) go to the main domain; support's own pages stay here.
+(function(){
+  if(location.hostname.indexOf('support.')!==0) return;
+  var main=location.protocol+'//'+location.hostname.replace(/^support\./,'')+(location.port?':'+location.port:'');
+  var KEEP=/^\/(support|support-chat|chat)(\/|\?|#|$)/, ASSET=/\.(js|css|jpe?g|png|webp|svg|ico|json|woff2?)(\?|$)/i;
+  document.querySelectorAll('a[href^="/"]').forEach(function(a){var h=a.getAttribute('href');if(h.charAt(1)!=='/'&&!KEEP.test(h)&&!ASSET.test(h))a.setAttribute('href',main+h);});
+})();
+</script>
 </body>
 </html>
