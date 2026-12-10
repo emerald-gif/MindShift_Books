@@ -16,7 +16,9 @@ const lagosDay = (ms = Date.now()) => new Date(ms + 3600000).toISOString().slice
 const invertedTs = (ms = Date.now()) => String(9999999999999 - ms).padStart(13, '0');
 const num = (v, min, max, fb) => { const n = Number(v); return Number.isFinite(n) && n >= min && n <= max ? n : fb; };
 
-module.exports = function createAuthorRoyalties({ admin, db, PRODUCTS, requireAdminApi }) {
+module.exports = function createAuthorRoyalties({ admin, db, PRODUCTS, requireAdminApi, notify }) {
+  const ngn = (n) => '₦' + Math.round(n).toLocaleString('en-NG');
+  const holdWords = (d) => d === 0 ? 'right away' : d === 1 ? 'in 24 hours' : `in ${d} days`;
   const router = express.Router();
   const FV = admin.firestore.FieldValue;
   const TS = admin.firestore.Timestamp;
@@ -115,6 +117,7 @@ module.exports = function createAuthorRoyalties({ admin, db, PRODUCTS, requireAd
         batch.update(bookSnap.ref, { sales: FV.increment(1) });
         await batch.commit();
         bump(book.authorUid, it.id, { sales: 1, revenue: Math.round(net), royalty: amount, affiliateCommission: affAmount });
+        if (notify) notify({ uid: book.authorUid, app: 'author', kind: 'sale', title: `New sale: ${book.title}`, body: `You earned ${ngn(amount)}${affAmount ? ` after a ${ngn(affAmount)} affiliate commission` : ''}. It becomes available ${holdWords(settings.royaltyHoldDays)}.`, link: '#sales' });
         created.push({ royaltyId: id, productId: it.id, authorUid: book.authorUid, amount });
       }
     } catch (e) { console.error('[royalties] createRoyalties FAILED', { reference }, e); }
@@ -123,7 +126,7 @@ module.exports = function createAuthorRoyalties({ admin, db, PRODUCTS, requireAd
 
   async function settleDueRoyalties() {
     if (!db) return { settled: 0 };
-    let settled = 0;
+    let settled = 0; const confirmedBy = {};
     try {
       const snap = await db.collection('authorRoyalties').where('status', '==', 'pending').limit(500).get();
       const now = Date.now();
@@ -140,9 +143,11 @@ module.exports = function createAuthorRoyalties({ admin, db, PRODUCTS, requireAd
             tx.update(doc.ref, { status: 'confirmed', confirmedAt: TS.now() });
             tx.update(db.collection('authors').doc(c.authorUid), { earned: FV.increment(c.amount), pendingRoyalty: FV.increment(-c.amount) });
             settled += 1;
+            const cb = confirmedBy[c.authorUid] || (confirmedBy[c.authorUid] = { n: 0, amount: 0 }); cb.n += 1; cb.amount += c.amount;
           });
         } catch (e) { console.warn('[royalties] settle failed for', doc.id, e.message || e); }
       }
+      if (notify) for (const uid of Object.keys(confirmedBy)) notify({ uid, app: 'author', kind: 'available', title: `${ngn(confirmedBy[uid].amount)} is now available`, body: `${confirmedBy[uid].n} sale${confirmedBy[uid].n === 1 ? '' : 's'} cleared and moved to your available balance.`, link: '#wallet' });
     } catch (e) { console.warn('[royalties] settleDueRoyalties failed', e.message || e); }
     return { settled };
   }
@@ -172,6 +177,7 @@ module.exports = function createAuthorRoyalties({ admin, db, PRODUCTS, requireAd
         reversedRows.push(c);
       });
     }
+    if (notify) for (const c of reversedRows) notify({ uid: c.authorUid, app: 'author', kind: 'refund', title: `Sale ${newStatus}: ${c.bookTitle || 'a book'}`, body: `Your ${ngn(c.amount)} royalty on this order was reversed.`, link: '#sales' });
     for (const c of reversedRows) bump(c.authorUid, c.productId, { sales: -1, revenue: -(c.saleAmount || 0), royalty: -(c.amount || 0), affiliateCommission: -(c.affiliateCommission || 0) }, c.day);
     return { reversed };
   }

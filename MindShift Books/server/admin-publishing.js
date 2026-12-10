@@ -7,7 +7,7 @@ const BOOK_STATUSES = ['draft', 'review', 'published', 'unpublished'];
 const tsIso = t => (t && t.toDate ? t.toDate().toISOString() : null);
 const tsMs = t => (t && t.toMillis ? t.toMillis() : 0);
 
-module.exports = function createAdminPublishing({ admin, db, requireAdminApi, authorCatalog }) {
+module.exports = function createAdminPublishing({ admin, db, requireAdminApi, authorCatalog, notify }) {
   const router = express.Router();
   const TS = admin.firestore.Timestamp;
   const wrap = (fn, msg) => async (req, res) => {
@@ -70,6 +70,11 @@ module.exports = function createAdminPublishing({ admin, db, requireAdminApi, au
     if (status === 'draft') upd.reviewNote = String((req.body || {}).note || '').trim().slice(0, 500) || null;   // sent back to the author
     await ref.update(upd);
     await authorCatalog.sync();   // go on / off sale in the store right away
+    if (notify && b.authorUid && status !== (b.status || 'draft')) {
+      if (status === 'published') notify({ uid: b.authorUid, app: 'author', kind: 'book', title: `Your book is on sale: ${b.title}`, body: 'MindShift approved it. Readers can buy it now.', link: '#books' });
+      else if (status === 'draft') notify({ uid: b.authorUid, app: 'author', kind: 'alert', title: `Changes needed: ${b.title || 'your book'}`, body: upd.reviewNote || 'MindShift sent your book back. Open it to see what to change.', link: '#books/' + snap.id });
+      else if (status === 'unpublished') notify({ uid: b.authorUid, app: 'author', kind: 'alert', title: `Taken off sale: ${b.title}`, body: 'Your book is no longer on sale. Contact support if you have questions.', link: '#books' });
+    }
     res.json({ ok: true });
   }, 'Could not update that book.'));
 
@@ -98,6 +103,7 @@ module.exports = function createAdminPublishing({ admin, db, requireAdminApi, au
     const ref = db.collection('authors').doc(String(req.params.uid || ''));
     if (!(await ref.get()).exists) return res.status(404).json({ error: 'Author not found.' });
     await ref.update({ status });
+    if (notify) notify({ uid: String(req.params.uid), app: 'author', kind: 'alert', title: status === 'suspended' ? 'Your author account is suspended' : 'Your author account is active again', body: status === 'suspended' ? 'Payouts are paused. Contact support for help.' : 'Payouts and publishing are back to normal.', link: '#overview' });
     res.json({ ok: true });
   }, 'Could not update that author.'));
 

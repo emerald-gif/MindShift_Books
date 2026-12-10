@@ -51,7 +51,8 @@ function num(v, min, max, fallback) {
   return Number.isFinite(n) && n >= min && n <= max ? n : fallback;
 }
 
-module.exports = function createAffiliateAttribution({ admin, db, PRODUCTS, getExchangeRate, requireAdminApi, publicBaseUrl }) {
+module.exports = function createAffiliateAttribution({ admin, db, PRODUCTS, getExchangeRate, requireAdminApi, publicBaseUrl, notify }) {
+  const ngn = (n) => '₦' + Math.round(n).toLocaleString('en-NG');
   const router = express.Router();
   const FV = admin.firestore.FieldValue;
   const TS = admin.firestore.Timestamp;
@@ -399,6 +400,7 @@ module.exports = function createAffiliateAttribution({ admin, db, PRODUCTS, getE
         batch.update(db.collection('affiliateLinks').doc(a.linkId), { sales: FV.increment(1) });
         await batch.commit();
         created.push({ commissionId, productId: a.productId, affiliateCode: a.affiliateCode, amount });
+        if (notify && affSnap.data().uid) notify({ uid: affSnap.data().uid, app: 'affiliate', kind: 'sale', title: `New sale: ${cfg.product.title}`, body: `You earned ${ngn(amount)} commission${terms.invited ? ' (your special rate)' : ''}. It shows as Pending until it’s confirmed.`, link: '#sales' });
       }
     } catch (e) {
       console.error('[affiliate] createCommissions FAILED', { reference }, e);
@@ -422,10 +424,11 @@ module.exports = function createAffiliateAttribution({ admin, db, PRODUCTS, getE
       });
       // A suspended affiliate's pending commissions are held (not auto-confirmed) until an admin
       // reactivates them or reverses the commissions by hand.
-      const statusByCode = {};
+      const statusByCode = {}, uidByCode = {}, confirmedBy = {};
       for (const code of new Set(due.map(d => d.data().affiliateCode))) {
         const a = await db.collection('affiliates').doc(code).get();
         statusByCode[code] = a.exists ? (a.data().status || 'active') : 'missing';
+        uidByCode[code] = a.exists ? a.data().uid : null;
       }
       for (const doc of due) {
         if (statusByCode[doc.data().affiliateCode] !== 'active') continue;
@@ -440,9 +443,11 @@ module.exports = function createAffiliateAttribution({ admin, db, PRODUCTS, getE
               pendingCommission: FV.increment(-c.amount)
             });
             settled += 1;
+            const cb = confirmedBy[c.affiliateCode] || (confirmedBy[c.affiliateCode] = { n: 0, amount: 0 }); cb.n += 1; cb.amount += c.amount;
           });
         } catch (e) { console.warn('[affiliate] settle failed for', doc.id, e.message || e); }
       }
+      if (notify) for (const code of Object.keys(confirmedBy)) if (uidByCode[code]) notify({ uid: uidByCode[code], app: 'affiliate', kind: 'available', title: `${ngn(confirmedBy[code].amount)} is now available`, body: `${confirmedBy[code].n} commission${confirmedBy[code].n === 1 ? ' was' : 's were'} confirmed and added to your available balance.`, link: '#wallet' });
     } catch (e) { console.warn('[affiliate] settleDueCommissions failed', e.message || e); }
     return { settled };
   }
@@ -460,7 +465,7 @@ module.exports = function createAffiliateAttribution({ admin, db, PRODUCTS, getE
     if (!db) return { reversed: 0 };
     if (!['refunded', 'cancelled'].includes(newStatus)) throw new Error('status must be refunded or cancelled');
     const snap = await db.collection('affiliateCommissions').where('orderReference', '==', reference).get();
-    let reversed = 0;
+    let reversed = 0; const reversedRows = [];
     for (const doc of snap.docs) {
       if (productId && doc.data().productId !== productId) continue;
       await db.runTransaction(async t => {
@@ -477,7 +482,12 @@ module.exports = function createAffiliateAttribution({ admin, db, PRODUCTS, getE
           byProduct: { [c.productId]: { sales: FV.increment(-1), commission: FV.increment(-c.amount) } }
         }, { merge: true });
         reversed += 1;
+        reversedRows.push(c);
       });
+    }
+    if (notify) for (const c of reversedRows) {
+      const a = await db.collection('affiliates').doc(c.affiliateCode).get();
+      if (a.exists && a.data().uid) notify({ uid: a.data().uid, app: 'affiliate', kind: 'refund', title: `Sale ${newStatus}: ${c.bookTitle || 'a book'}`, body: `Your ${ngn(c.amount)} commission on this order was reversed.`, link: '#sales' });
     }
     return { reversed };
   }
