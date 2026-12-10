@@ -436,6 +436,10 @@ body{background:var(--bg)!important;background-attachment:scroll!important;-webk
 .pf-media.txt.g5{background-image:linear-gradient(145deg,#ede9fe,#ddd6fe)}
 .pf-quote{font-size:19px;font-weight:700;line-height:1.28;letter-spacing:-.3px;color:#1e1b4b;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
 .pf-kind{font-size:15px;font-weight:600;color:var(--sub)}
+
+/* Comments Manager: standard section header, card without its own small label */
+#cmSection .cm-center-card{margin:0}
+#cmSection .cm-center-lbl{display:none}
 </style>
 
 <link rel="stylesheet" href="/theme.css?v=1">
@@ -626,15 +630,19 @@ body{background:var(--bg)!important;background-attachment:scroll!important;-webk
 <!-- PERMANENT: Comment Center — always visible, points into whichever post/article
      needs attention most, and into that item's Comment Manager. Same shortcut that
      lives on content-insights.html, surfaced here at the hub level too. -->
-<div class="cm-center-card" id="cmCenterCard">
+<div class="section" id="cmSection">
+  <div class="section-title">Comments Manager</div>
+  <div class="section-sub">Manage all the comments you get</div>
+  <div class="cm-center-card" id="cmCenterCard">
   <div class="cm-center-icon">
     <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>
   </div>
   <div class="cm-center-body">
-    <div class="cm-center-lbl">Your comments</div>
+    <div class="cm-center-lbl">Comments manager</div>
     <div class="cm-center-txt skel" style="height:13px;width:75%;border-radius:6px"></div>
   </div>
   <div class="cm-center-chev"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></div>
+</div>
 </div>
 
 <!-- HELP TIPS (added) -->
@@ -910,7 +918,7 @@ async function loadInsights(uid){
     const _actCard = document.getElementById('activityCard');
     if(_actCard) _actCard.innerHTML = emptyState(ICONS.eye, `Activity unavailable.`);
     const cmCenterBody = document.querySelector('#cmCenterCard .cm-center-body');
-    if (cmCenterBody) cmCenterBody.innerHTML = `<div class="cm-center-lbl">Your comments</div>
+    if (cmCenterBody) cmCenterBody.innerHTML = `<div class="cm-center-lbl">Comments manager</div>
       <div class="cm-center-txt" style="color:var(--c-mute,#94a3b8)">Couldn't load your comments. Check your connection and try again.</div>`;
     fcHideRings();
   }
@@ -1301,13 +1309,13 @@ function renderCommentCenter(enriched, needs){
   const href = '/comment-manager';
 
   if (!enriched.length) {
-    body.innerHTML = `<div class="cm-center-lbl">Your comments</div>
+    body.innerHTML = `<div class="cm-center-lbl">Comments manager</div>
       <div class="cm-center-txt" style="color:var(--c-mute,#94a3b8)">No comments yet. When someone comments on your posts or articles, you'll see it here.</div>`;
     card.onclick = null;
     return;
   }
   if (!needs) {   // couldn't read comments — don't guess
-    body.innerHTML = `<div class="cm-center-lbl">Your comments</div>
+    body.innerHTML = `<div class="cm-center-lbl">Comments manager</div>
       <div class="cm-center-txt big">Open your comments</div>
       <div class="cm-center-sub">Read and reply to what people wrote · Tap to open</div>`;
     card.onclick = () => location.href = href;
@@ -1316,12 +1324,12 @@ function renderCommentCenter(enriched, needs){
   const totalUnanswered = Object.values(needs).reduce((s, n) => s + n, 0);
   const spread = Object.keys(needs).length;
   body.innerHTML = totalUnanswered > 0
-    ? `<div class="cm-center-lbl">Your comments</div>
+    ? `<div class="cm-center-lbl">Comments manager</div>
        <div class="cm-center-txt big">${totalUnanswered} comment${totalUnanswered===1?'':'s'} ${totalUnanswered===1?'needs':'need'} your reply</div>
-       <div class="cm-center-sub">${spread===1?'On 1 of your posts or articles':`Across ${spread} of your posts &amp; articles`} · Tap to reply</div>`
-    : `<div class="cm-center-lbl">Your comments</div>
+       <div class="cm-center-sub">${spread===1?'On 1 of your posts or articles':`Across ${spread} of your posts &amp; articles`} · Tap to manage your comments</div>`
+    : `<div class="cm-center-lbl">Comments manager</div>
        <div class="cm-center-txt big">You're all caught up 🎉</div>
-       <div class="cm-center-sub">No comments are waiting for a reply · Tap to view</div>`;
+       <div class="cm-center-sub">No comments are waiting for a reply · Tap to manage all your comments</div>`;
   card.onclick = () => location.href = href;
 }
 
