@@ -390,6 +390,41 @@ body{background:var(--bg)!important;background-attachment:scroll!important;-webk
 #perfList .perf-row:last-child{border-bottom:0!important}
 #perfList .perf-row:active{transform:none;background:var(--c-surface,#f4f6f9)!important}
 #perfList .skel-perf{border-radius:0;margin:0;border-bottom:1px solid var(--border2)}
+
+/* ══ Insights polish: Top Content hero card + Top Performing swipe cards ══ */
+.best-card{display:block!important;padding:0!important;border-radius:24px!important;overflow:hidden;position:relative;border:1px solid var(--border2)}
+.best-media{position:relative}
+.best-thumb{width:100%!important;height:auto!important;aspect-ratio:16/10;border-radius:0!important;background-image:linear-gradient(135deg,#c7d2fe,#a5f3fc);background-size:cover;background-position:center;color:rgba(79,70,229,.55)}
+.best-thumb svg{width:56px;height:56px;stroke-width:1.5}
+.best-media::after{content:"";position:absolute;inset:auto 0 0 0;height:45%;background:linear-gradient(to top,rgba(0,0,0,.28),transparent);pointer-events:none}
+.best-badge{position:absolute!important;top:12px!important;left:12px!important;grid-column:auto;background:rgba(255,255,255,.95)!important;color:#4f46e5!important;font-size:11px!important;font-weight:800;padding:6px 11px;z-index:2;box-shadow:0 4px 14px -4px rgba(0,0,0,.35)}
+.best-badge svg{stroke:#4f46e5!important;width:13px;height:13px}
+.best-type{position:absolute;right:12px;bottom:12px;z-index:2;font-size:12px;font-weight:700;color:#fff;background:rgba(15,23,42,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:5px 11px;border-radius:99px}
+.best-info{padding:16px 18px 18px!important}
+.best-title{font-size:19px!important;font-weight:800!important;letter-spacing:-.3px;line-height:1.3!important;margin-bottom:12px!important}
+.best-stats{gap:18px}
+.best-stat-item{font-size:14px;font-weight:700;color:var(--sub);gap:6px}
+.best-stat-item svg{width:17px;height:17px}
+
+#perfList{display:flex!important;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:16px;scrollbar-width:none;background:transparent!important;border:0!important;border-radius:0!important;margin:0 -16px;padding:2px 16px 6px;overflow-y:hidden}
+#perfList::-webkit-scrollbar{display:none}
+#perfList .skel-perf{flex:0 0 62%;max-width:250px;height:290px;border-radius:20px;margin:0;border:0}
+.pf-card{flex:0 0 62%;max-width:250px;scroll-snap-align:start;background:var(--card);border:1px solid var(--border2);border-radius:20px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column}
+.pf-card:active{opacity:.9}
+.pf-media{position:relative;aspect-ratio:1/1;background:#e0e7ff center/cover no-repeat}
+.pf-media.empty{background-image:linear-gradient(135deg,#c7d2fe,#a5f3fc);display:flex;align-items:center;justify-content:center}
+.pf-ph{width:46px;height:46px;fill:none;stroke:rgba(79,70,229,.5);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.pf-type{position:absolute;top:10px;left:10px;width:36px;height:36px;border-radius:11px;background:rgba(255,255,255,.95);display:grid;place-items:center;box-shadow:0 4px 12px -4px rgba(0,0,0,.3)}
+.pf-type svg{width:19px;height:19px;fill:none;stroke:#111827;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.pf-rank{position:absolute;top:10px;right:10px;min-width:26px;height:26px;padding:0 8px;border-radius:99px;background:rgba(15,23,42,.6);color:#fff;font-size:12.5px;font-weight:800;display:grid;place-items:center}
+.pf-body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px;flex:1}
+.pf-title{font-size:16px;font-weight:700;line-height:1.3;color:var(--txt);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
+.pf-pin{margin-left:5px;font-size:12px}
+.pf-meta{display:flex;align-items:center;gap:8px;margin-top:auto;flex-wrap:wrap}
+.pf-views{display:inline-flex;align-items:center;gap:6px;background:var(--c-surface,#f3f4f8);color:var(--txt);font-size:14px;font-weight:700;padding:6px 11px;border-radius:10px}
+.pf-views svg,.pf-s svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pf-s{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--sub)}
+.pf-s svg{width:14px;height:14px}
 </style>
 
 <link rel="stylesheet" href="/theme.css?v=1">
@@ -428,20 +463,6 @@ body{background:var(--bg)!important;background-attachment:scroll!important;-webk
 </div>
 
 <div id="studioTop"></div>
-
-<!-- PERMANENT: Comment Center — always visible, points into whichever post/article
-     needs attention most, and into that item's Comment Manager. Same shortcut that
-     lives on content-insights.html, surfaced here at the hub level too. -->
-<div class="cm-center-card" id="cmCenterCard">
-  <div class="cm-center-icon">
-    <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>
-  </div>
-  <div class="cm-center-body">
-    <div class="cm-center-lbl">Your comments</div>
-    <div class="cm-center-txt skel" style="height:13px;width:75%;border-radius:6px"></div>
-  </div>
-  <div class="cm-center-chev"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></div>
-</div>
 
 <!-- CREATOR — weekly progress rings (Facebook-dashboard style) -->
 <div class="section" id="fcSection" style="display:none">
@@ -539,12 +560,15 @@ body{background:var(--bg)!important;background-attachment:scroll!important;-webk
   <div class="section-title">Top Content</div>
   <div class="section-sub">Your best performing article or post overall</div>
   <div class="best-card">
-    <div class="best-badge">
-      <svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v3a5 5 0 01-10 0V4z"/><path d="M5 4H3v2a4 4 0 004 4M19 4h2v2a4 4 0 01-4 4"/></svg>
-      Top Content
-    </div>
-    <div class="best-thumb" id="bestThumb">
-      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+    <div class="best-media">
+      <div class="best-thumb" id="bestThumb">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      </div>
+      <div class="best-badge">
+        <svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v3a5 5 0 01-10 0V4z"/><path d="M5 4H3v2a4 4 0 004 4M19 4h2v2a4 4 0 01-4 4"/></svg>
+        Top Content
+      </div>
+      <span class="best-type" id="bestType"></span>
     </div>
     <div class="best-info">
       <div class="best-title" id="bestTitle"></div>
@@ -610,6 +634,20 @@ body{background:var(--bg)!important;background-attachment:scroll!important;-webk
   </div>
 </div>
 
+<!-- PERMANENT: Comment Center — always visible, points into whichever post/article
+     needs attention most, and into that item's Comment Manager. Same shortcut that
+     lives on content-insights.html, surfaced here at the hub level too. -->
+<div class="cm-center-card" id="cmCenterCard">
+  <div class="cm-center-icon">
+    <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>
+  </div>
+  <div class="cm-center-body">
+    <div class="cm-center-lbl">Your comments</div>
+    <div class="cm-center-txt skel" style="height:13px;width:75%;border-radius:6px"></div>
+  </div>
+  <div class="cm-center-chev"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></div>
+</div>
+
 <!-- HELP TIPS (added) -->
 <div class="section" id="tipsSec">
   <div class="section-title">Suggested for you</div>
@@ -662,8 +700,7 @@ document.querySelectorAll('#itTips .it-tip').forEach(function(t){t.style.display
 document.addEventListener('DOMContentLoaded',function(){var S=window.MSBStudio,m=document.getElementById('studioTop');if(!S||!m)return;
 m.innerHTML=S.tools([{ico:'star',label:'Creator Studio',href:'/creator',badge:'New',wide:true}])
 +'<div id="fcSlot"></div>'
-+'<div class="ms-h"><b>Activities</b></div>'
-+S.banners([{title:'Grow with your numbers',sub:'Check your best days below, then post just before they hit.',cta:'See my chart',href:'#analyticsSec',bg:'night'},{title:'Earn as an affiliate',sub:'Share a book link and get paid when someone buys through it.',cta:'Learn more',href:'/affiliate',bg:'orange'},{title:'The Who Am I Challenge',sub:'5 quick questions. 60 seconds. Find out who you are.',cta:'Take the challenge',href:'/whoami',bg:'forest'}]);
+;
 S.wire(m);
 var fc=document.getElementById('fcSection'),slot=document.getElementById('fcSlot');if(fc&&slot){fc.classList.add('fc-top');slot.appendChild(fc);}});
 </script>
@@ -1191,6 +1228,7 @@ function renderBestArticle(items){
   const isPost = best.type==='post';
 
   document.getElementById('bestSection').style.display='block';
+  const _bt=document.getElementById('bestType'); if(_bt) _bt.textContent = isPost ? 'Post' : 'Article';
   document.getElementById('bestTitle').textContent = isPost
     ? (best.text ? best.text.slice(0,80) : 'Untitled post')
     : (best.title || 'Untitled');
@@ -1298,32 +1336,36 @@ function renderCommentCenter(enriched, needs){
 }
 
 function renderPerfList(items){
-  const sorted = [...items].sort((a,b)=>b.score-a.score).slice(0,5);
+  const sorted = [...items].sort((a,b)=>b.score-a.score).slice(0,8);
   const list = document.getElementById('perfList');
+  const DOC = '<path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/>';
+  const IMG = '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="9" r="1.6"/><path d="M21 16l-5-5L5 21"/>';
   list.innerHTML = sorted.map((a,i)=>{
     const isPost = a.type==='post';
-    const title = isPost ? (a.text ? a.text.slice(0,60) : 'Untitled post') : (a.title||'Untitled');
+    const title = isPost ? (a.text ? a.text.slice(0,70) : 'Untitled post') : (a.title||'Untitled');
     const href  = `/content-insights?id=${a.id}&type=${a.type}`;
-    // Pin badge + a nudge when comments are piling up unanswered — the same
-    // pin/reply-rate fields comment-manager.html writes, surfaced at the top level.
-    const pinBadge = a.pinned ? `<span class="perf-pin" title="Has a pinned comment">📌</span>` : '';
+    const img = isPost ? (a.images && a.images[0]) : a.cover;
+    const bg = img ? ` style="background-image:url('${String(img).replace(/'/g,'%27')}')"` : '';
+    const pinBadge = a.pinned ? `<span class="pf-pin" title="Has a pinned comment">\ud83d\udccc</span>` : '';
     const unanswered = (a.needsReply != null) ? a.needsReply : 0;
     const nudge = (unanswered >= 3) ? `<span class="perf-nudge">${unanswered} need a reply</span>` : '';
     return `
-    <div class="perf-row" onclick="location.href='${href}'">
-      <div class="perf-rank">${i+1}</div>
-      <div class="perf-info">
-        <div class="perf-title">${esc(title)}${isPost ? ' <span style="color:var(--mute);font-weight:600;font-size:11px">· Post</span>' : ''}${pinBadge}</div>
-        <div class="perf-meta">
-          <span class="perf-meta-item"><svg viewBox="0 0 24 24">${ICONS.eye}</svg>${a.views}</span>
-          <span class="perf-meta-item"><svg viewBox="0 0 24 24">${ICONS.heart}</svg>${a.likes}</span>
-          <span class="perf-meta-item"><svg viewBox="0 0 24 24">${ICONS.comment}</svg>${a.comments}</span>
-          <span class="perf-meta-item"><svg viewBox="0 0 24 24">${ICONS.repost}</svg>${a.reposts||0}</span>
-          ${nudge}
-        </div>
+    <div class="pf-card" onclick="location.href='${href}'">
+      <div class="pf-media${img ? '' : ' empty'}"${bg}>
+        ${img ? '' : `<svg class="pf-ph" viewBox="0 0 24 24">${isPost ? IMG : DOC}</svg>`}
+        <span class="pf-type"><svg viewBox="0 0 24 24">${isPost ? IMG : DOC}</svg></span>
+        <span class="pf-rank">${i+1}</span>
       </div>
-    </div>
-  `;
+      <div class="pf-body">
+        <div class="pf-title">${esc(title)}${pinBadge}</div>
+        <div class="pf-meta">
+          <span class="pf-views"><svg viewBox="0 0 24 24">${ICONS.eye}</svg>${a.views}</span>
+          <span class="pf-s"><svg viewBox="0 0 24 24">${ICONS.heart}</svg>${a.likes}</span>
+          <span class="pf-s"><svg viewBox="0 0 24 24">${ICONS.comment}</svg>${a.comments}</span>
+        </div>
+        ${nudge}
+      </div>
+    </div>`;
   }).join('');
 }
 
