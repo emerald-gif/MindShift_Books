@@ -6,7 +6,7 @@
   'use strict';
 
   /* ── words that carry no topic ── */
-  const STOP = new Set(('a an and are as at be been being but by can could did do does doing for from had has have having he her him his how i if in into is it its just me my of off on or our out she so than that the their them then there these they this those to up us was we were what whats when where which who whom why will with would you your yours about over under again some any more most very really also too own same such only both each few other another much many').split(' '));
+  const STOP = new Set(('a an and are as at be been being but by can could did do does doing for from had has have having he her him his how i if in into is it its just me my of off on or our out she so than that the their them then there these they this those to up us was we were what whats when where which who whom why will with would you your yours about over under again some any more most very really also too own same such only both each few other another much many didn doesn don isn aren wasn weren haven hasn hadn couldn wouldn shouldn won ll ve re').split(' '));
   // words that describe the request, not the topic ("I need something to help me...")
   const FILLER = new Set(('need needs needed want wants wanted looking look looks find finding show showing give get getting something anything everything stuff thing things help helps helping please best good great top new latest recommend recommended recommendation suggestion suggestions suggest tips tip way ways learn learning know let lets stop start starting try trying go going make makes making use using like feel feeling feels bit lot kind kinda sort become becoming becomes better being').split(' '));
 
@@ -81,6 +81,7 @@
   function stem(w) {
     w = String(w || '').toLowerCase();
     if (w.length <= 3) return w;
+    if (/^e-?books?$/.test(w)) return 'book';                // ebook(s) and book(s) are the same thing
     for (let i = 0; i < SUFFIXES.length; i++) {
       const s = SUFFIXES[i];
       if (w.length - s.length >= 4 && w.endsWith(s)) { w = w.slice(0, -s.length); break; }
@@ -251,9 +252,11 @@
       }));
       if (best > 0) { matched++; total += best; }
     });
-    const need = qa.core.length ? Math.max(1, Math.ceil(qa.core.length * 0.5)) : 0;
+    // words flagged opt (added helper synonyms) can raise a match but are never required for one
+    const required = qa.core.filter(t => !t.opt).length || qa.core.length;
+    const need = qa.core.length ? Math.max(1, Math.ceil(required * 0.5)) : 0;
     let direct = 0;
-    if (qa.core.length && matched >= need) direct = total * (0.6 + 0.4 * matched / qa.core.length);
+    if (qa.core.length && matched >= need) direct = total * (0.6 + 0.4 * Math.min(1, matched / required));
     // whole phrase found as typed
     if (direct && qa.raw.length >= 4) {
       if (F.some(f => f.w === 3 && f.text.includes(qa.raw))) direct += 3;
@@ -300,7 +303,7 @@
   root.MSBSearch = {
     analyze: analyze, buildVocab: buildVocab, scoreItem: scoreItem, rank: rank,
     relatedCategories: relatedCategories, highlightRegex: highlightRegex,
-    tokenize: tokenize, stem: stem, editDistance: editDistance, CONCEPTS: CONCEPTS
+    tokenize: tokenize, stem: stem, editDistance: editDistance, CONCEPTS: CONCEPTS, INTENT_OF: INTENT_OF, READ_WORDS: READ_WORDS
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.MSBSearch;
 })(typeof window !== 'undefined' ? window : globalThis);

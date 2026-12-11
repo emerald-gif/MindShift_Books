@@ -55,121 +55,237 @@
   function textOf(html) { var d = document.createElement('div'); d.innerHTML = html; return (d.textContent || '').replace(/\s+/g, ' ').trim(); }
   function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
 
-  // Used only if the Help Center cannot be loaded (offline, blocked)
-  var FALLBACK_KB = [
-    { id: 'faq-contact', q: 'How do I contact support?', cat: 'General', a: 'Email <a href="mailto:' + SUPPORT_EMAIL + '">' + SUPPORT_EMAIL + '</a>. We typically reply within a day.' },
-    { id: 'faq-refund', q: 'Can I get a refund?', cat: 'General', a: 'Since each purchase unlocks an instant digital download, refund requests are reviewed case by case. Email <a href="mailto:' + SUPPORT_EMAIL + '">' + SUPPORT_EMAIL + '</a> with your order details. Refund requests are answered within 2 business days.' },
-    { id: 'faq-no-email', q: 'I paid but never got the email. What do I do?', cat: 'My Library', a: 'First, check your spam or promotions folder. Still not there? Sign in and open <a href="/settings#orders">Order History in Settings</a> to download your book, or talk to an agent and we will sort it out.' }
+  /* ───────── what the assistant knows ─────────
+     1) the Help Center FAQ (/support)   2) the Terms & Privacy page (/legal), split into small passages
+     3) a built-in guide to the site and its newer features (below)
+     Anything it learns from the pages updates automatically when the pages change. */
+  function L(path, label) { return '<a href="' + path + '">' + label + '</a>'; }
+  var MAIL = '<a href="mailto:' + SUPPORT_EMAIL + '">' + SUPPORT_EMAIL + '</a>';
+  function g(id, q, cat, keys, a) { return { id: id, q: q, cat: cat, keys: keys, a: a, src: 'guide' }; }
+  var STATIC_KB = [
+    g('g-library', 'Where do I find my library?', 'Finding things', 'library my books saved wishlist wishlisted owned bought downloaded shelf', 'Your library holds everything you have saved, wishlisted and bought, in one place: ' + L('/library', 'open My Library') + '.'),
+    g('g-orders', 'Where is my order history and receipts?', 'Finding things', 'order history receipt receipts invoice purchase purchases past bought redownload', 'Open ' + L('/settings#orders', 'Order History in Settings') + '. Every book you have bought is listed there, and you can download it again any time.'),
+    g('g-settings', 'Where are my account settings?', 'Finding things', 'settings account preferences username change email password theme privacy', 'Your account and preferences live in ' + L('/settings', 'Settings') + '. You can also change your username there.'),
+    g('g-profile', 'Where do I change my profile photo, name or bio?', 'Finding things', 'profile photo picture avatar name bio edit change display', 'Open ' + L('/profile', 'your profile') + ' to edit your photo, name and bio.'),
+    g('g-write', 'Where do I write an article?', 'Finding things', 'write article publish post create editor draft blog', 'Open ' + L('/write', 'Write an Article') + ': add a title, cover image and category, write your piece and publish. Your article goes live immediately with your name and profile, with no review wait. New to the editor? Read the ' + L('/article-guide', 'Writing Guide') + '.'),
+    g('g-autoformat', 'How does Auto format work in the article editor?', 'Writing', 'auto format formatting format bold italic italics checklist checklists headings style sparkle button tidy', 'In the article editor, tap the <strong>sparkle button</strong> in the toolbar, pick a look (Classic or Surprise me) and tap <strong>Format my article</strong>. It tidies headings, bolds key points and turns steps into checklists, without changing your words. You can undo it straight away, and <em>Customize</em> lets you change text size, spacing and dividers.'),
+    g('g-guide', 'Where is the writing guide?', 'Writing', 'writing guide tutorial editor help how to write tips tools shortcuts', 'The ' + L('/article-guide', 'Writing Guide') + ' is a quick tour of every formatting tool, shortcut and smart feature in the editor, and how it turns into a published article.'),
+    g('g-post', 'Where do I create a quick post?', 'Writing', 'create post share update community quick short', 'Open ' + L('/create-post', 'Create a Post') + ' to share a quick update with the MindShift Books community.'),
+    g('g-search', 'How does search work?', 'Finding things', 'search find look lookup typo spelling videos books people articles', 'Open search and type anything: a topic, a book, a person, or a whole sentence like “help me stop procrastinating”. It understands typos, and typing a word like <em>videos</em> or <em>books</em> shows just that kind of content.'),
+    g('g-books', 'Where can I browse and buy books?', 'Finding things', 'books store shop catalog catalogue browse buy ebooks titles', 'Browse the ' + L('/books', 'store') + ' or the ' + L('/all-books', 'full catalog') + '. Books are PDF eBooks delivered instantly by email.'),
+    g('g-free', 'Where are the free eBooks?', 'Finding things', 'free ebooks classics read free no cost', L('/free-ebooks', 'Free eBooks') + ' has classic titles on mindset, money, productivity and purpose that you can read free on the site.'),
+    g('g-student', 'Do you have student resources?', 'Finding things', 'student students resources study learn school university exam', L('/student-resources', 'Student Resources') + ' has material to help you learn, grow and stay ahead.'),
+    g('g-challenge', 'What is the 7-Day No Complaint Challenge?', 'Finding things', 'challenge 7 day seven complaint complaining mindset habit streak', L('/challenge', 'The 7-Day No Complaint Challenge') + ' is something you can do right on the site: log each day, track your progress and see how your mindset shifts over the week. Your progress saves to your account.'),
+    g('g-whatsnew', 'What is new on MindShift Books?', 'Finding things', 'new latest updates features changes release launched', 'See everything that just landed on ' + L('/whats-new', 'What’s New') + '.'),
+    g('g-creator', 'Where is Creator Studio?', 'Finding things', 'creator studio weekly goal lessons stats', L('/creator', 'Creator Studio') + ' shows your weekly goal, your numbers, your top content and short lessons. Your numbers are in ' + L('/insights', 'Insights') + '.'),
+    g('g-messages', 'Where are my messages?', 'Finding things', 'messages inbox dm chat conversations requests', 'Your conversations are in ' + L('/messages', 'Messages') + ', and you can change who can message you and what others see in ' + L('/message-settings', 'Message settings') + '.'),
+    g('g-comments', 'How do I manage comments on my content?', 'Finding things', 'comments comment manage moderate delete reply', 'Use the ' + L('/comment-manager', 'Comment Manager') + ' to review the comments on your content.'),
+    g('g-follow', 'How do I find people to follow?', 'Finding things', 'follow people authors suggestions discover creators friends', L('/suggestions', 'Suggestions') + ' lists real people to follow on MindShift Books.'),
+    g('g-affdash', 'Where is my affiliate dashboard and payout page?', 'Finding things', 'affiliate dashboard payout balance earnings link track', 'Your links and earnings are on the ' + L('/affiliate/dashboard', 'affiliate dashboard') + ', and your balance and payout schedule are on the ' + L('/affiliate/payout', 'payout page') + '.'),
+    g('g-legal', 'Where are your terms and privacy policy?', 'Policies & privacy', 'terms privacy policy conditions legal tos rules agreement cookies data rights', 'Our ' + L('/legal', 'Terms and Privacy') + ' are on one page. Jump straight to ' + L('/legal#privacy', 'privacy') + ', ' + L('/legal#storage', 'cookies') + ', ' + L('/legal#rights', 'your rights and choices') + ', ' + L('/legal#buying', 'buying books') + ', ' + L('/legal#affiliate', 'the affiliate terms') + ' or ' + L('/legal#community', 'the community rules') + '.'),
+    g('g-cantlogin', 'I can’t log in', 'Getting Started', 'cant cannot login log sign in locked password wrong incorrect access account stuck', 'Try these: use the same way you signed up (email and password, Google or Facebook), check for typing mistakes, and use ' + L('/forgot-password', 'Forgot password') + ' if you can’t remember it. After too many attempts you may need to wait a few minutes. Still stuck? Tap <strong>Agent</strong> and tell us the email you used.'),
+    g('g-troubleshoot', 'A page or the site is not loading or not working', 'Support', 'not working broken error bug glitch crash slow loading load blank white screen stuck freezing site page problem', 'Try these quick fixes: refresh the page, check your internet connection, update your browser, and sign out and back in. If it still doesn’t work, tap <strong>Agent</strong> and tell us what you see and what phone or computer you’re using.'),
+    g('g-support', 'How does this support chat work?', 'Support', 'support chat assistant bot help automated agent human person', 'I’m an automated assistant. I answer from our Help Center and Terms, and you can ask me in your own words. If I can’t sort something out, tap <strong>Agent</strong> and a MindShift agent will take over by email.')
   ];
 
+  function fetchText(url, ms) {
+    var ctl = window.AbortController ? new AbortController() : null, t = ctl && setTimeout(function () { ctl.abort(); }, ms || 6000);
+    return fetch(url, { credentials: 'same-origin', signal: ctl ? ctl.signal : undefined }).then(function (r) { if (t) clearTimeout(t); if (!r.ok) throw 0; return r.text(); });
+  }
+  function parseFaq(text) {
+    var doc = new DOMParser().parseFromString(text, 'text/html'), items = [];
+    doc.querySelectorAll('[data-cat]').forEach(function (cat) {
+      var h = cat.querySelector('h2'), catName = h ? h.textContent.trim() : '';
+      cat.querySelectorAll('[data-faq]').forEach(function (it) {
+        var q = it.querySelector('.faq-question'), a = it.querySelector('.faq-answer-inner');
+        if (q && a) items.push({ id: it.id, q: q.textContent.replace(/\s+/g, ' ').trim(), a: cleanHtml(a.innerHTML), cat: catName, src: 'faq' });
+      });
+    });
+    return items;
+  }
+  // Terms & Privacy: every paragraph and bullet becomes a small answerable passage that links back to its section
+  function parseLegal(text) {
+    var doc = new DOMParser().parseFromString(text, 'text/html'), out = [];
+    doc.querySelectorAll('.legal-card[id]').forEach(function (card) {
+      var h = card.querySelector('h2'); if (!h) return;
+      var title = h.textContent.replace(/\s+/g, ' ').trim(), id = card.id;
+      card.querySelectorAll(':scope > p, :scope > ul > li').forEach(function (n, i) {
+        var st = n.querySelector('strong'), label = st && n.firstElementChild === st ? st.textContent.replace(/[.:\s]+$/, '').trim() : '';
+        var a = cleanHtml(n.innerHTML); if (textOf(a).length < 45) return;
+        out.push({ id: 'legal-' + id + '-' + i, q: label ? title + ': ' + label : title, cat: 'Policies & privacy', src: 'legal',
+          a: a + '<br><span class="mut">From our ' + L('/legal#' + id, esc(title)) + ' section.</span>' });
+      });
+    });
+    return out;
+  }
   function loadKb() {
     try {
       var c = JSON.parse(sessionStorage.getItem(KB_KEY) || 'null');
       if (c && Array.isArray(c.items) && c.items.length && Date.now() - c.at < 3600 * 1000) return Promise.resolve(c.items);
     } catch (e) {}
-    function parse(text) {
-      var doc = new DOMParser().parseFromString(text, 'text/html'), items = [];
-      doc.querySelectorAll('[data-cat]').forEach(function (cat) {
-        var h = cat.querySelector('h2'), catName = h ? h.textContent.trim() : '';
-        cat.querySelectorAll('[data-faq]').forEach(function (it) {
-          var q = it.querySelector('.faq-question'), a = it.querySelector('.faq-answer-inner');
-          if (q && a) items.push({ id: it.id, q: q.textContent.replace(/\s+/g, ' ').trim(), a: cleanHtml(a.innerHTML), cat: catName });
-        });
-      });
+    var faq = fetchText('/support').catch(function () { return fetchText('/support.html'); }).then(parseFaq).catch(function () { return []; });
+    var legal = fetchText('/legal').catch(function () { return fetchText('/legal.html'); }).then(parseLegal).catch(function () { return []; });
+    return Promise.all([faq, legal]).then(function (r) {
+      var items = r[0].concat(STATIC_KB, r[1]);
+      if (r[0].length) { try { sessionStorage.setItem(KB_KEY, JSON.stringify({ at: Date.now(), items: items })); } catch (e) {} }   // only cache a complete load
       return items;
-    }
-    return fetch('/support', { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw 0; return r.text(); })
-      .catch(function () { return fetch('/support.html').then(function (r) { if (!r.ok) throw 0; return r.text(); }); })
-      .then(function (t) {
-        var items = parse(t); if (!items.length) throw 0;
-        try { sessionStorage.setItem(KB_KEY, JSON.stringify({ at: Date.now(), items: items })); } catch (e) {}
-        return items;
-      }).catch(function () { return FALLBACK_KB; });
+    });
   }
+  var TOPICS = [   // short label -> Help Center category
+    ['Buying & payment', 'Buying Books & Payment'], ['My library', 'My Library'], ['Getting started', 'Getting Started'], ['Affiliate program', 'Affiliate Program'],
+    ['Writing & articles', 'Articles & Community'], ['Creators & badges', 'Creators & Badges'], ['Messages & safety', 'Messages & Safety'], ['Settings & privacy', 'Settings & Privacy']
+  ];
 
   /* ───────────────────────── plug point 1: the brain ───────────────────────── */
   // Everyday words people use, mapped to the words the Help Center uses
   var SYN = {
-    paid: 'payment pay', pay: 'payment', payed: 'payment', charged: 'payment', charge: 'payment', debited: 'payment', debit: 'payment',
+    paid: 'payment pay', pay: 'payment', payed: 'payment', charged: 'payment', charge: 'payment', debited: 'payment', debit: 'payment', card: 'payment',
     bought: 'buy purchase order', purchase: 'buy order', purchased: 'buy order', receipt: '=order past find', faded: 'miss week badge', inactive: 'miss week badge', lost: 'removed back badge', cancel: 'refund', money: 'refund payment', refunded: 'refund',
     reset: 'password forgot', passcode: 'password', login: 'log sign', signin: 'log sign', signup: 'sign up', register: 'sign up', registration: 'sign up',
     download: 'download pdf', downloads: 'download pdf', pdf: 'pdf download', epub: 'format', ebook: 'book', ebooks: 'book', file: 'format pdf',
-    earn: 'earn commission', earnings: 'earn commission paid', withdraw: 'paid payout', payout: 'paid', payouts: 'paid', referral: 'affiliate link',
-    delete: 'delete data account', deactivate: 'delete account', remove: 'delete', hacked: 'safe', scam: 'safe', secure: 'safe', safe: 'safe', trust: 'safe',
-    verified: 'badge', verification: 'badge', bluetick: 'badge', unblock: 'block', mute: 'block', dm: 'message', inbox: 'message',
-    night: 'dark mode', dark: 'dark mode', naira: 'currency price dollar', usd: 'currency dollar', dollars: 'currency dollar', dollar: 'currency',
-    laptop: 'computer desktop', pc: 'computer desktop', desktop: 'computer', followers: 'audience grow', views: 'insights', likes: 'insights',
-    email: 'email', notif: 'notifications', notification: 'notifications', alerts: 'notifications', ad: 'ads', ads: 'ads'
+    earn: 'earn commission', earnings: 'earn commission paid', withdraw: 'paid payout', payout: 'paid', payouts: 'paid', referral: 'affiliate link', affiliates: 'affiliate',
+    delete: 'delete data account', deactivate: 'delete account', remove: 'delete', hacked: 'safe', scam: 'safe', secure: 'safe', safe: 'safe', trust: 'safe', legit: 'safe',
+    verified: 'badge', verification: 'badge', bluetick: 'badge', unblock: 'block', mute: 'block', dm: 'message', inbox: 'message', text: 'message',
+    night: 'dark mode', dark: 'dark mode', naira: 'currency price dollar', usd: 'currency dollar', dollars: 'currency dollar', dollar: 'currency', price: 'currency price',
+    laptop: 'computer desktop', pc: 'computer desktop', desktop: 'computer', app: 'computer desktop phone', android: 'phone computer', iphone: 'phone computer',
+    followers: 'audience grow', views: 'insights', likes: 'insights', grow: 'audience grow', fans: 'audience followers',
+    email: 'email', notif: 'notifications', notification: 'notifications', alerts: 'notifications', ad: 'ads', ads: 'ads',
+    privacy: 'privacy data', cookies: 'cookies storage', gdpr: 'rights data privacy', terms: 'terms', rules: 'community rules', ban: 'moderation rules', banned: 'moderation rules', suspended: 'moderation rules',
+    copyright: 'intellectual property content', plagiarism: 'intellectual property content', ip: 'intellectual property', children: 'children age', kids: 'children age', age: 'children age', minor: 'children age',
+    report: 'report moderation', abuse: 'report block safe', harassment: 'report block safe', spam: 'report block', fake: 'report safe',
+    copyrighted: 'copyright', owns: 'own content rights', ownership: 'own content rights', own: 'own content rights', policy: 'terms privacy', policies: 'terms privacy', underage: 'children age', kids: 'children age', wahala: 'problem'
   };
-  var KEEP = { become: 1, start: 1, join: 1, stop: 1, learn: 1, change: 1, switch: 1, turn: 1, use: 1 };   // everyday words that do matter for support questions
+  var KEEP = { become: 1, start: 1, join: 1, stop: 1, learn: 1, change: 1, switch: 1, turn: 1 };
+  var NOISE = /\b(take|bring|tell|see|view|open|site|website|page|thing|things|stuff|abeg|sef|una|dey|na)\b/ig;   // words that never say what the question is about
+  var NAV = /^\s*(where|take me|show me|open|go to|how (do|can) i (find|get to|see))\b/i;   // everyday words that do matter for support questions
   // The most common problems: matched by meaning first, so they never get lost in word matching
   var RULES = [
-    { id: 'faq-no-email', re: /((paid|payment|bought|purchas\w*|ordered).{0,40}(never|didn'?t|did not|not|haven'?t|no|without).{0,25}(get|got|receiv\w*|email|book|pdf|download|link|access))|((never|didn'?t|did not|haven'?t|not|can'?t|cannot).{0,15}(get|got|receiv\w*|find|see).{0,25}(my )?(book|pdf|email|download|link))|((where|how).{0,14}(is|are|do i (get|find)|can i (get|find)).{0,10}my (book|pdf|download|purchase))/i },
+    { id: 'faq-no-email', re: /((paid|payment|bought|purchas\w*|ordered).{0,40}(never|didn'?t|did not|not|haven'?t|no|without).{0,25}(get|got|receiv\w*|email|book|pdf|download|link|access))|((never|didn'?t|did not|haven'?t|not|can'?t|cannot).{0,15}(get|got|receiv\w*|find|see).{0,25}(my )?(book|pdf|email|download|link))|(\bwhere\b.{0,6}\b(is|are)\b.{0,10}my (book|pdf|download|purchase))/i },
+    { id: 'g-cantlogin', re: /\b(can'?t|cannot|unable to|won'?t|not able to|trouble|problem|issue|struggling).{0,14}(log ?in|sign ?in|access my account|get into my account|get in)\b/i },
+    { id: 'faq-get-pdf', re: /\b(how|where|wetin).{0,24}(get|download|access|collect|receive|find|open|read).{0,14}(my )?(book|ebook|pdf|purchase)s?\b/i },
     { id: 'faq-refund', re: /\b(money back|cancel (my )?(order|purchase)|return (the|my) (book|order))\b/i }
   ];
-  var GREET = /^(hi|hii+|hello|hey+|hiya|yo|hola|good (morning|afternoon|evening)|howdy|sup|what'?s up)\b[\s!.,?]*$/i;
-  var THANKS = /\b(thanks|thank you|thank u|thx|appreciate|cheers)\b/i;
+  var GREET = /^(hi|hii+|hello|hey+|hiya|yo|hola|good (morning|afternoon|evening)|howdy|sup|what'?s up|how far)\b[\s!.,?]*$/i;
+  var THANKS = /\b(thanks|thank you|thank u|thx|appreciate|cheers|tnx)\b/i;
   var BYE = /^(bye|goodbye|see you|that'?s all|that is all|nothing else|no thanks|i'?m good|all good|ok(ay)? thanks?)[\s!.]*$/i;
   var AGENT = /\b(agent|human|representative|operator|real person|live person|live chat)\b|\b(talk|speak|chat|connect|transfer|escalate|get|need|want|request|contact|reach)\b.{0,24}\b(person|someone|somebody|staff|team|support team|customer (care|service))\b/i;
   var URGENT = /\b(scam|scammed|fraud|stolen|hacked|charged (me )?twice|double[- ]?charged?|lost (my )?money|money (gone|taken|deducted)|deducted|unauthori[sz]ed)\b/i;
+  var WHO = /\b(who|what) are you\b|\byour name\b|\bare you (a |an )?(bot|human|real|ai|robot|person|machine)\b|\bam i (talking|speaking|chatting) (to|with)\b/i;
+  var CAN = /^(help|menu|options|topics|start|what can you (do|help)|how can you help|what do you (do|know)|what (can|do) i (ask|do)|commands)[\s?!.]*$/i;
+  var HOWRU = /\bhow are you\b|\bhow'?s it going\b|\bhow do you do\b/i;
+  var PRAISE = /\b(good|great|nice|awesome|amazing|excellent|brilliant|perfect|love)\b.{0,12}\b(job|bot|help|answer|service|chat|assistant)\b|\byou('?re| are) (great|awesome|amazing|helpful|the best|good|smart)\b/i;
+  var ANNOYED = /\b(stupid|useless|dumb|idiot|rubbish|trash|hate you|worst|nonsense|waste of time|not helpful|you don'?t understand|you dont understand|is this even working)\b/i;
+  var YESNO = /^(yes|yeah|yep|yup|sure|ok|okay|alright|fine|no|nope|nah|nothing|maybe|hmm+|hmm|oh|i see|cool|nice|great)[\s.!]*$/i;
+  var VAGUE = /^(i (have|got|am having|'?m having|got a) (a |an |some )?(problem|issue|trouble|question|complaint)s?|(i )?need (some )?help( please)?|something('?s| is) (wrong|off|broken|not right)|(it|this|that|the (site|app|page|website)) (is not|isn'?t|is n'?t|does not|doesn'?t|won'?t|is) (working|work|loading|load|opening|open)|not working|doesn'?t work|isn'?t working|broken|help me( please)?|please help|i('?m| am) (stuck|confused|lost))[\s!.?]*(with .{0,30}|on .{0,30}|again)?[\s!.?]*$/i;
+  var OFFTOPIC = /\b(weather|joke|funny|riddle|song|lyrics|football|soccer|match score|president|election|politic\w*|bitcoin|crypto price|stock price|horoscope|recipe|translate|capital of|solve|calculate|what is \d|\d+\s*[+*\/x-]\s*\d+|tell me a story|sing|poem|movie|netflix|girlfriend|boyfriend|date me|marry me)\b/i;
+  function pidgin(t) { return t.replace(/\bhow i go( take)?\b/ig, 'how do i').replace(/\bwetin\b/ig, 'what').replace(/\bwahala\b/ig, 'problem').replace(/\b(abeg|sef|una)\b/ig, ' '); }
+  var _lastPick = {};
+  function pick(key, arr) { var i, n = 0; do { i = Math.floor(Math.random() * arr.length); } while (arr.length > 1 && i === _lastPick[key] && ++n < 5); _lastPick[key] = i; return arr[i]; }
 
   var Brain = {
     kb: [], vocab: null, ready: false,
     init: function (kb) {
       this.kb = kb;
-      this.vocab = Search.buildVocab({ articles: kb.map(function (k) { return { title: k.q, brief: textOf(k.a), author: k.cat }; }) });
-      this.items = kb.map(function (k) { return { title: k.q, extra: k.cat, text: textOf(k.a), _kb: k }; });
+      this.vocab = Search.buildVocab({ articles: kb.map(function (k) { return { title: k.q, brief: textOf(k.a) + ' ' + (k.keys || ''), author: k.cat }; }) });
+      this.items = kb.map(function (k) { return { title: k.q, extra: k.cat + ' ' + (k.keys || ''), text: textOf(k.a), _kb: k }; });
       this.ready = true;
     },
     expand: function (text) {          // add Help Center words for everyday words (and near-misspellings of them)
       var extra = [], keys = Object.keys(SYN), readReceipts = /read receipt/i.test(text);
+      text = pidgin(text).replace(NOISE, ' ');   // Nigerian Pidgin + filler
+      var orig = {}; Search.tokenize(text).forEach(function (w) { orig[w] = 1; });
       Search.tokenize(text).forEach(function (w) {
-        if (SYN[w]) {
+        if (SYN[w] != null) {
           if (SYN[w].charAt(0) === '=') { if (!readReceipts) { text = text.replace(new RegExp('\\b' + w + 's?\\b', 'ig'), ' '); extra.push(SYN[w].slice(1)); } return; }
           extra.push(SYN[w]); return;
         }
         if (w.length >= 5) for (var i = 0; i < keys.length; i++) if (keys[i].length >= 5 && Search.editDistance(w, keys[i], 1) <= 1) { extra.push(SYN[keys[i]]); break; }
       });
-      return text + ' ' + extra.join(' ');
+      var added = extra.join(' '), opt = {};
+      Search.tokenize(added).forEach(function (w) { if (!orig[w]) opt[w] = 1; });     // helper words: may help a match, never required
+      this._opt = opt;
+      return text + ' ' + added;
     },
-    rank: function (text) {
-      var qa = Search.analyze(this.expand(text), this.vocab);
-      // "book", "videos"... are topic words here, not content filters
+    // loose = also allow related ideas (lets "I can't focus" reach "grow my audience"-style neighbours); exact = words only
+    rank: function (text, loose) {
+      var qa = Search.analyze(this.expand(text), this.vocab), opt = this._opt || {};
+      qa.core.forEach(function (t) { if (opt[t.w]) t.opt = true; });
       qa.toks.forEach(function (w) { if ((Search.INTENT_OF[w] || Search.READ_WORDS.has(w) || KEEP[w]) && !qa.core.some(function (t) { return t.w === w; })) qa.core.push({ w: w, stem: Search.stem(w) }); });
-      qa.expand = new Set(); qa.cats = new Set();       // exact meaning only: no loose "related" matches for support answers
-      return Search.rank(this.items, function (i) { return i; }, qa).filter(function (r) { return r.direct; });
+      if (!loose) { qa.expand = new Set(); qa.cats = new Set(); }
+      var r = Search.rank(this.items, function (i) { return i; }, qa);
+      // The answer whose TITLE is what was asked beats a long answer that merely mentions the words
+      var req = qa.core.filter(function (t) { return !t.opt; }), nav = NAV.test(text);
+      r.forEach(function (x) {
+        var k = x.rec._kb, ts = k._ts || (k._ts = Search.tokenize(k.q).filter(function (w) { return w.length > 2; }).map(Search.stem));
+        var hit = req.filter(function (t) { return ts.indexOf(t.stem) >= 0 || (t.fstem && ts.indexOf(t.fstem) >= 0); }).length, cov = req.length ? hit / req.length : 0;
+        x.score += 3 * cov + (cov === 1 ? 1.5 : 0) - 0.12 * Math.max(0, ts.length - 7) + (nav && k.src === 'guide' ? 1.5 : 0);
+        if (k.src === 'legal') x.score *= 0.85;                                           // Terms passages rank just below Help Center answers
+      });
+      r = r.filter(function (x) { return loose || x.direct; }).sort(function (a, b) { return b.score - a.score; });
+      return r;
     },
-    // returns the reply object described at the top of this file
+    byId: function (id) { return this.kb.filter(function (x) { return x.id === id; })[0]; },
+    // One answer for one question. level: high / medium / low / none
+    answerFor: function (t) {
+      t = pidgin(t);
+      for (var ri = 0; ri < RULES.length; ri++) if (RULES[ri].re.test(t)) { var hit = this.byId(RULES[ri].id); if (hit) return { level: 'high', kb: hit, alts: [], sensitive: true }; }
+      var r = this.rank(t, false), top = r[0], second = r[1];
+      var ratio = top && second ? top.score / second.score : Infinity;
+      var alts = r.slice(1, 4).filter(function (x) { return x.rec._kb.id !== (top && top.rec._kb.id) && x.score >= 0.8; }).map(function (x) { return x.rec._kb; });
+      if (top && ((top.score >= 2.8 && ratio >= 1.25) || (top.score >= 1.8 && ratio >= 1.5))) {
+        var k = top.rec._kb;
+        return { level: top.score >= 2.8 && ratio >= 1.25 ? 'high' : 'medium', kb: k, alts: alts, sensitive: /refund|no-email|contact|delete|aff-get-paid|aff-update-bank|badge-winback/.test(k.id) };
+      }
+      if (top && top.score >= 1.2) return { level: 'medium', kb: top.rec._kb, alts: alts, sensitive: false };
+      var loose = this.rank(t, true);          // nothing exact: widen to related ideas, still never a dead end
+      if (loose.length && loose[0].score >= 0.7) return { level: 'low', kb: loose[0].rec._kb, alts: loose.slice(1, 4).filter(function (x) { return x.score >= 0.6; }).map(function (x) { return x.rec._kb; }), sensitive: false };
+      return { level: 'none', kb: null, alts: [] };
+    },
+    topicMenu: function (intro) {
+      return { parts: [{ html: intro }], chips: TOPICS.map(function (t) { return { label: t[0], action: 'cat', data: t[1] }; }).concat([{ label: 'Talk to an agent', action: 'agent', primary: true }]), confidence: 'none', offerAgent: true };
+    },
+    // returns the reply object described at the top of this file. It ALWAYS returns something useful.
     reply: function (text, ctx) {
-      var t = text.trim(), lower = t.toLowerCase();
-      if (GREET.test(t)) return { parts: [{ html: 'Hi' + (ctx.name ? ' ' + esc(ctx.name.split(' ')[0]) : '') + '! What can I help you with today?' }], chips: starterChips(), confidence: 'high' };
-      if (BYE.test(t)) return { parts: [{ html: 'Happy to help! Come back any time. 👋' }], chips: [], confidence: 'high' };
+      var t = text.trim(), lower = t.toLowerCase(), first = ctx.name ? ' ' + esc(ctx.name.split(' ')[0]) : '';
+      if (!/[a-z0-9]/i.test(t)) return { parts: [{ html: pick('emoji', ['😊 Tell me what you need help with, or pick a topic.', '😊 I’m here! What can I help you with?']) }], chips: starterChips(), confidence: 'high' };
+      if (/[\u0400-\u04ff\u0590-\u06ff\u0900-\u097f\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]/.test(t) || /\b(hola|gracias|como estas|buenos dias|bonjour|merci|comment (ca|ça) va|salut|obrigad[oa]|bom dia|tudo bem|ciao|danke|hallo)\b/i.test(t)) return { parts: [{ html: 'I can only chat in English right now. If you’d prefer to talk to a person, tap <strong>Agent</strong> at the top, or email ' + MAIL + '.' }], chips: [{ label: 'Talk to an agent', action: 'agent', primary: true }], confidence: 'none', offerAgent: true };
+      if (GREET.test(t)) return { parts: [{ html: 'Hi' + first + '! What can I help you with today?' }], chips: starterChips(), confidence: 'high' };
+      if (BYE.test(t)) return { parts: [{ html: pick('bye', ['Happy to help! Come back any time. 👋', 'Take care! I’m here whenever you need me. 👋']) }], chips: [], confidence: 'high' };
       if (AGENT.test(lower)) return { parts: [], chips: [], confidence: 'high', handoff: true };
-      if (THANKS.test(lower) && t.split(/\s+/).length <= 6) return { parts: [{ html: 'You’re welcome! Is there anything else I can help with?' }], chips: [], confidence: 'high' };
+      if (WHO.test(lower)) return { parts: [{ html: 'I’m the MindShift support assistant, an automated helper. I answer questions about MindShift Books from our Help Center and Terms, and I’m not a person. If you need one, I can connect you with a MindShift agent.' }], chips: [{ label: 'What can you help with?', send: 'what can you do' }, { label: 'Talk to an agent', action: 'agent' }], confidence: 'high' };
+      if (CAN.test(t)) return this.topicMenu('I can help with questions about your account, buying and downloading books, writing and publishing, creator badges, the affiliate program, messages, safety and privacy. Pick a topic, or just ask in your own words:');
+      if (HOWRU.test(lower)) return { parts: [{ html: 'Doing well, thanks for asking! What can I help you with?' }], chips: starterChips(), confidence: 'high' };
+      if (PRAISE.test(lower)) return { parts: [{ html: pick('praise', ['Thank you, that means a lot! Anything else I can help with?', 'Glad to hear it! Is there anything else you’d like to know?']) }], chips: [], confidence: 'high' };
+      if (THANKS.test(lower) && t.split(/\s+/).length <= 6) return { parts: [{ html: pick('thanks', ['You’re welcome! Is there anything else I can help with?', 'Anytime! Anything else on your mind?']) }], chips: [], confidence: 'high' };
       if (URGENT.test(lower)) {
         return { parts: [{ html: 'I’m sorry, that sounds stressful. Payment and account problems need a person to look at your details, so I’d like to pass this to a MindShift agent.' }],
           chips: [{ label: 'Talk to an agent', action: 'agent', primary: true }, { label: 'Not now', action: 'dismiss' }], confidence: 'high', offerAgent: true };
       }
-      for (var ri = 0; ri < RULES.length; ri++) {
-        if (RULES[ri].re.test(t)) {
-          var hit = this.kb.filter(function (x) { return x.id === RULES[ri].id; })[0];
-          if (hit) return { parts: [{ html: hit.a }], chips: feedbackChips(true), confidence: 'high', faq: hit.id, offerAgent: true };
-        }
+      if (ANNOYED.test(lower)) return { parts: [{ html: 'I’m sorry I haven’t been much help. Let me get a real person for you.' }], chips: [{ label: 'Talk to an agent', action: 'agent', primary: true }, { label: 'Try again', action: 'dismiss' }], confidence: 'none', offerAgent: true };
+      if (YESNO.test(t)) {
+        if (ctx.hadChips) return { parts: [{ html: 'Tap one of the options above, or just type your question. 👆' }], chips: [], confidence: 'high' };
+        return { parts: [{ html: /^(no|nope|nah|nothing)/i.test(t) ? 'No problem. I’m here whenever you need me.' : 'Great! What would you like to know?' }], chips: /^(no|nope|nah|nothing)/i.test(t) ? [] : starterChips(), confidence: 'high' };
       }
-      var r = this.rank(t), top = r[0], second = r[1];
-      var ratio = top && second ? top.score / second.score : Infinity;
-      if (top && ((top.score >= 2.8 && ratio >= 1.25) || (top.score >= 1.8 && ratio >= 1.5))) {
-        var k = top.rec._kb, sure = top.score >= 2.8 && ratio >= 1.25;
-        var lead = sure ? '' : '<em>I think you’re asking: ' + esc(k.q) + '</em><br>';
-        var sensitive = /refund|no-email|contact|delete|aff-get-paid|aff-update-bank|badge-winback/.test(k.id);
-        return { parts: [{ html: lead + k.a }], chips: feedbackChips(sensitive), confidence: sure ? 'high' : 'medium', faq: k.id, offerAgent: sensitive };
-      }
-      if (r.length) {
-        return { parts: [{ html: 'I’m not completely sure what you mean. Did you mean one of these?' }],
-          chips: r.slice(0, 3).map(function (x) { return { label: x.rec._kb.q, send: x.rec._kb.q }; }).concat([{ label: 'Talk to an agent', action: 'agent' }]), confidence: 'low' };
-      }
-      return { parts: [{ html: 'I couldn’t find an answer to that in our Help Center. You can rephrase it, pick a popular question, or ask for a MindShift agent.' }],
-        chips: starterChips().slice(0, 4).concat([{ label: 'Talk to an agent', action: 'agent', primary: true }]), confidence: 'none', offerAgent: true };
+      if (VAGUE.test(t) && t.split(/\s+/).length <= 9) return { parts: [{ html: pick('vague', ['I’m sorry about that, let’s sort it out. What kind of problem is it? Tap the closest one, or describe it in a sentence:', 'Sorry you’re having trouble. What’s going on? Pick the closest one, or tell me in your own words:']) }],
+        chips: [{ label: 'I can’t log in', send: 'I can’t log in' }, { label: 'I didn’t get my book', send: 'I paid but never got my book' }, { label: 'Payment problem', send: 'I was charged but something went wrong' }, { label: 'A page won’t load', send: 'a page is not loading' }, { label: 'Something else', action: 'agent' }], confidence: 'medium' };
+      var _top = OFFTOPIC.test(lower) ? this.rank(t, false)[0] : null;
+      if (OFFTOPIC.test(lower) && (!_top || _top.score < 3.2)) return this.topicMenu('That one’s outside what I can help with, since I’m here for MindShift Books questions. Here’s what I can help with:');
+
+      // Real questions. If the message holds more than one question, answer the first two.
+      var segs = t.slice(0, 600).split(/\?+\s+|\n+|\s+and also\s+|\s+also,?\s+/i).map(function (x) { return x.trim(); }).filter(function (x) { return Search.tokenize(x).length >= 3; });
+      if (segs.length < 2) segs = [t.slice(0, 600)];
+      var answers = [], seen = {}, self = this;
+      segs.slice(0, 3).forEach(function (sg) { var a = self.answerFor(sg); if (a.kb && !seen[a.kb.id]) { seen[a.kb.id] = 1; answers.push(a); } });
+      if (!answers.length) return this.topicMenu(pick('none', ['I’m not sure I have that one yet. Which of these is closest to what you need?', 'I don’t have an exact answer for that. Pick the topic that fits best, or ask for a MindShift agent.', 'That’s a tricky one for me. Choose a topic and I’ll narrow it down, or I can bring in a person.']));
+      answers = answers.slice(0, 2);
+      var parts = [], best = answers[0], conf = best.level === 'high' ? 'high' : best.level === 'medium' ? 'medium' : 'low';
+      answers.forEach(function (a, i) {
+        var lead = a.level === 'high' ? '' : '<em>' + (a.level === 'medium' ? 'Closest match: ' : 'This looks closest: ') + esc(a.kb.q) + '</em><br>';
+        parts.push({ html: lead + a.kb.a });
+      });
+      var chips = feedbackChips(best.sensitive || conf !== 'high');
+      var alts = (best.alts || []).slice(0, conf === 'high' ? 0 : 2).map(function (k) { return { label: k.q.length > 60 ? k.q.slice(0, 58) + '…' : k.q, send: k.q }; });
+      return { parts: parts, chips: alts.length ? alts.concat(chips) : chips, confidence: conf, faq: best.kb.id, offerAgent: best.sensitive || conf !== 'high' };
     }
   };
   function starterChips() {
@@ -177,7 +293,7 @@
       { label: 'Where is my book?', send: 'I paid but never got my book' }, { label: 'Refunds', send: 'Can I get a refund?' },
       { label: 'Become an affiliate', send: 'How do I become an affiliate?' }, { label: 'Payment methods', send: 'What payment methods can I use?' },
       { label: 'Forgot password', send: 'I forgot my password' }, { label: 'Write an article', send: 'How do I write an article?' },
-      { label: 'Creator badge', send: 'What is the Creator badge?' }
+      { label: 'More topics', action: 'topics' }
     ];
   }
   function feedbackChips(showAgent) {
@@ -263,23 +379,34 @@
   /* ───────────────────────── conversation flow ───────────────────────── */
   function handle(text) {
     var t = text.trim(); if (!t) return Promise.resolve();
+    var lastM = state.messages[state.messages.length - 1], hadChips = !!(lastM && lastM.chips && lastM.chips.length);
     clearChips(); push('user', t);
     if (state.mode === 'ask_email') return takeEmail(t);
     if (state.mode === 'ask_issue') return takeIssue(t);
-    return botTurn(t);
+    return botTurn(t, hadChips);
   }
-  function botTurn(t) {
-    var r = Brain.reply(t, { name: user.name });
-    if (r.handoff) return startHandoff();
-    if (r.confidence === 'none' || r.confidence === 'low') state.misses++; else state.misses = 0;
-    if (state.misses >= 2 && r.confidence !== 'high') {
-      state.misses = 0;
-      return say(r.parts, null).then(function () {
-        return say([{ html: 'I’m not getting this right. Would you like a MindShift agent to take over?' }], [{ label: 'Yes, talk to an agent', action: 'agent', primary: true }, { label: 'No, I’ll rephrase', action: 'dismiss' }]);
-      });
-    }
-    if (state.mode === 'requested' && r.confidence !== 'none') r.chips = (r.chips || []).filter(function (c) { return c.action !== 'agent'; });
-    return say(r.parts, r.chips);
+  // Whatever goes wrong, the person always gets a reply and a way forward
+  function fallbackReply() {
+    return { parts: [{ html: 'Sorry, something went wrong on my side. You can try again, or email ' + MAIL + ' and a person will help.' }], chips: [{ label: 'Talk to an agent', action: 'agent', primary: true }], confidence: 'none' };
+  }
+  function botTurn(t, hadChips) {
+    var r;
+    try { r = Brain.ready ? Brain.reply(t, { name: user.name, hadChips: hadChips }) : fallbackReply(); } catch (e) { console.error(e); r = fallbackReply(); }
+    return Promise.resolve(r).catch(function () { return fallbackReply(); }).then(function (r) {
+      if (r.handoff) return startHandoff();
+      if (r.confidence === 'none' || r.confidence === 'low') state.misses++; else state.misses = 0;
+      if (state.misses >= 2 && r.confidence !== 'high') {
+        state.misses = 0;
+        return say(r.parts, null).then(function () {
+          return say([{ html: 'I’m not getting this right. Would you like a MindShift agent to take over?' }], [{ label: 'Yes, talk to an agent', action: 'agent', primary: true }, { label: 'No, I’ll rephrase', action: 'dismiss' }]);
+        });
+      }
+      if (state.mode === 'requested' && r.confidence !== 'none') r.chips = (r.chips || []).filter(function (c) { return c.action !== 'agent'; });
+      return say(r.parts, r.chips);
+    });
+  }
+  function topicChips() {
+    return TOPICS.map(function (t) { return { label: t[0], action: 'cat', data: t[1] }; }).concat([{ label: 'Talk to an agent', action: 'agent', primary: true }]);
   }
 
   // ----- talking to a person -----
@@ -343,6 +470,14 @@
         push('user', 'That helped'); return say([{ html: 'Glad I could help! Anything else?' }], null);
       case 'nothelpful': push('user', 'Not quite'); return say([{ html: 'Sorry about that. You can rephrase your question, or I can pass you to a MindShift agent.' }], [{ label: 'Talk to an agent', action: 'agent', primary: true }, { label: 'I’ll rephrase', action: 'dismiss' }]);
       case 'dismiss': return say([{ html: 'Okay. Go ahead and type your question.' }], null);
+      case 'topics': return say([{ html: 'Pick a topic, or just type your question:' }], topicChips());
+      case 'cat': {
+        push('user', c.label);
+        var qs = Brain.kb.filter(function (k) { return k.src === 'faq' && k.cat === c.data; }).slice(0, 7);
+        if (!qs.length) return say([{ html: 'Pick a topic, or just type your question:' }], topicChips());
+        return say([{ html: 'Here are common questions about <strong>' + esc(c.label.toLowerCase()) + '</strong>. Tap one, or type your own.' }],
+          qs.map(function (k) { return { label: k.q.length > 60 ? k.q.slice(0, 58) + '…' : k.q, send: k.q }; }).concat([{ label: 'More topics', action: 'topics' }]));
+      }
     }
     return Promise.resolve();
   }
@@ -391,7 +526,7 @@
   }
 
   loadKb().then(function (kb) {
-    Brain.init(kb);
+    try { Brain.init(kb); } catch (e) { console.error(e); }
     if (load()) { render(); $('app').classList.add('ready'); } else { $('app').classList.add('ready'); greet(); }
     var q = new URLSearchParams(location.search).get('q');           // e.g. /support-chat?q=refund opens with that question
     if (q) enqueue(function () { return handle(q); });
