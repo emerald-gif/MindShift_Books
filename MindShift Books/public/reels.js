@@ -26,7 +26,28 @@ html.msb-reels-open body{background:transparent !important}
 #msbReels .rl-frame{position:relative;height:100%;max-width:520px;margin:0 auto;overflow:hidden}
 #msbReels video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
 #msbReels video.fill{object-fit:cover}
-#msbReels .rl-tap{position:absolute;inset:0;z-index:1}
+#msbReels .rl-tap{position:absolute;inset:0;z-index:1;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#msbReels .rl-ff{position:absolute;top:calc(max(12px,env(safe-area-inset-top)) + 58px);left:50%;transform:translateX(-50%);z-index:6;display:none;align-items:center;gap:6px;padding:7px 14px;border-radius:99px;background:rgba(20,20,26,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;font-weight:800;font-size:13px;pointer-events:none}
+#msbReels .rl-ff svg{width:14px;height:14px;fill:#fff}
+#msbReels .rl-slide.ff .rl-ff{display:flex}
+#msbReels .rl-mute{flex:none;width:34px;height:34px;margin-left:-6px;border:none;background:none;color:#fff;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
+#msbReels .rl-mute svg{width:22px;height:22px}
+#msbReels .rl-mute:active{transform:scale(.9)}
+/* menu sheet */
+#msbReels .rl-mn-bg{position:absolute;inset:0;z-index:40;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s}
+#msbReels .rl-mn{position:absolute;left:8px;right:8px;bottom:8px;max-width:500px;margin:0 auto;z-index:41;background:var(--c-bg,#fff);color:var(--txt,#0f172a);border-radius:28px;padding:18px 18px max(10px,env(safe-area-inset-bottom));transform:translateY(110%);transition:transform .3s cubic-bezier(.32,.72,0,1)}
+#msbReels.mn-open .rl-mn-bg{opacity:1;pointer-events:auto}
+#msbReels.mn-open .rl-mn{transform:none;box-shadow:0 -10px 40px rgba(0,0,0,.35)}
+#msbReels .rl-mn-sp{display:flex;background:var(--c-surface,#f1f5f9);border-radius:99px;padding:3px;margin-bottom:8px}
+#msbReels .rl-mn-sp button{flex:1;height:38px;border:none;background:none;border-radius:99px;font-weight:600;font-size:14px;font-family:inherit;color:inherit;cursor:pointer}
+#msbReels .rl-mn-sp button.on{background:var(--c-bg,#fff);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+#msbReels .rl-mn-row{display:flex;align-items:center;gap:16px;width:100%;padding:14px 4px;border:none;background:none;color:inherit;font-weight:600;font-size:16px;font-family:inherit;text-align:left;cursor:pointer}
+#msbReels .rl-mn-row svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#msbReels .rl-mn-row span{flex:1}
+#msbReels .rl-mn-tg{width:46px;height:28px;border-radius:99px;background:#cbd5e1;position:relative;transition:background .2s;flex:none}
+#msbReels .rl-mn-tg::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+#msbReels .rl-mn-tg.on{background:#10b981}
+#msbReels .rl-mn-tg.on::after{transform:translateX(18px)}
 #msbReels .rl-pause{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(.8);width:76px;height:76px;border-radius:50%;
   background:rgba(0,0,0,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;
   z-index:2;pointer-events:none;opacity:0;transition:opacity .18s,transform .18s}
@@ -190,7 +211,8 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
 
   var cmtOpen = false, cmtPushed = false, cmtSkipPop = false, cmtId = null, cmtCounts = {}, cmtVV = false;
   var scrollerEl = null, loadingMore = false, exhausted = false, endFlashed = false, prevOv = ['',''], savedY = 0, muted = false, speed = 1, observer = null, pushed = false, syncTimer = null, cfg = null, activeId = null, items = [];
-  var SPEEDS = [1, 1.5, 2, 0.5];
+  var SPEEDS = [0.5, 1, 1.25, 1.5, 2], autoAdv = false;
+  try{ autoAdv = localStorage.getItem('msb_reels_autoadv') === '1'; }catch(_){}
 
   function muteIcon(){
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
@@ -205,6 +227,7 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
       '<video src="'+esc(p.videoUrl)+'" poster="'+esc(p.thumbnailUrl||'')+'" loop playsinline webkit-playsinline preload="metadata"></video>'+
       '<div class="rl-spin"></div><div class="rl-err">Couldn\u2019t load this video</div>'+
       '<div class="rl-tap"></div><div class="rl-pause">'+I.play+'</div>'+
+      '<div class="rl-ff">2\u00d7 <svg viewBox="0 0 24 24"><polygon points="3 5 12 12 3 19"/><polygon points="12 5 21 12 12 19"/></svg></div>'+
       '<div class="rl-rail">'+
         '<button class="rl-act" data-a="like" aria-label="Like"><div class="rl-ic">'+I.heart+'</div><span data-c="like"></span></button>'+
         (p.commentsOff ? '' : '<button class="rl-act" data-a="comment" aria-label="Comments"><div class="rl-ic">'+I.comment+'</div><span data-c="comment"></span></button>')+
@@ -218,7 +241,7 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
         (p.text ? '<div class="rl-cap">'+esc(p.text)+'</div><button class="rl-more" data-a="more">more</button>' : '')+
         '<div class="rl-swipe"><span>Swipe up for the next video</span><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg></div>'+
       '</div>'+
-      '<div class="rl-scrub" data-scrub><div class="rl-track"><div class="rl-fill"></div><div class="rl-knob"></div></div><div class="rl-time">0:00 / 0:00</div></div>'+
+      '<div class="rl-scrub" data-scrub><button class="rl-mute" type="button" aria-label="Sound">'+muteIcon()+'</button><div class="rl-track"><div class="rl-fill"></div><div class="rl-knob"></div></div><div class="rl-time">0:00 / 0:00</div></div>'+
     '</div></section>';
   }
 
@@ -256,12 +279,12 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
   }
   function play(slide){
     var v = slide.querySelector('video');
-    v.muted = muted; v.playbackRate = speed; slide.classList.remove('paused');
+    v.muted = muted; v.playbackRate = speed; v.loop = !autoAdv; slide.classList.remove('paused');
     var pr = v.play();
     if(pr && pr.catch) pr.catch(function(){
       // Browser refused sound-on autoplay — fall back to muted instead of a dead screen.
       muted = true; v.muted = true; v.play().catch(function(){});
-      var mb = document.getElementById('rlMuteBtn'); if(mb) mb.innerHTML = muteIcon();
+      paintMute();
     });
   }
   function measureCaption(slide){
@@ -307,7 +330,23 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
 
     // Tap = pause/play, double-tap = like (with heart burst)
     var last = 0, timer = null, tap = slide.querySelector('.rl-tap');
+    // Press and hold the right side = 2x while held
+    var holdT = null, holding = false, skipClick = false;
+    tap.addEventListener('pointerdown', function(e){
+      skipClick = false; clearTimeout(holdT);
+      var r = tap.getBoundingClientRect();
+      if(cmtOpen || e.clientX - r.left < r.width * 0.55) return;
+      holdT = setTimeout(function(){
+        holding = true; skipClick = true; v.playbackRate = 2;
+        if(v.paused){ v.play().catch(function(){}); slide.classList.remove('paused'); }
+        slide.classList.add('ff');
+      }, 350);
+    });
+    function endHold(){ clearTimeout(holdT); if(!holding) return; holding = false; v.playbackRate = speed; slide.classList.remove('ff'); }
+    ['pointerup','pointercancel','pointerleave'].forEach(function(ev){ tap.addEventListener(ev, endHold); });
+    tap.addEventListener('contextmenu', function(e){ e.preventDefault(); });
     tap.addEventListener('click', function(e){
+      if(skipClick){ skipClick = false; return; }
       if(cmtOpen){ closeComments(); return; }
       var now = Date.now();
       if(now - last < 300){
@@ -330,6 +369,15 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
       fill.style.width = (p*100)+'%'; knob.style.left = (p*100)+'%';
       time.textContent = fmt(p*(v.duration||0))+' / '+fmt(v.duration||0);
     }
+    var mb = slide.querySelector('.rl-mute');
+    mb.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+    mb.addEventListener('click', function(e){ e.stopPropagation(); toggleMute(); });
+    v.addEventListener('ended', function(){
+      if(!autoAdv || !scrollerEl) return;
+      var nx = slide.nextElementSibling;
+      if(nx && !nx.classList.contains('rl-end')) scrollerEl.scrollBy({ top: scrollerEl.clientHeight, behavior: 'smooth' });
+      else { v.currentTime = 0; v.play().catch(function(){}); }
+    });
     scrub.addEventListener('pointerdown', function(e){
       dragging = true; scrub.classList.add('drag'); try{ scrub.setPointerCapture(e.pointerId); }catch(_){}
       seekTo(e.clientX); e.stopPropagation();
@@ -455,10 +503,10 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
     ov.innerHTML =
       '<div class="rl-top"><div class="rl-top-in">'+
         '<button class="rl-chip" data-a="close" aria-label="Back">'+I.back+'</button><div class="rl-sp"></div>'+
-        '<button class="rl-chip" id="rlSpeedBtn" data-a="speed" aria-label="Playback speed">'+speedLabel()+'</button>'+
-        '<button class="rl-chip" id="rlMuteBtn" data-a="mute" aria-label="Sound">'+muteIcon()+'</button>'+
+        '<button class="rl-chip" data-a="menu" aria-label="More options"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>'+
       '</div></div>'+
-      '<div class="rl-scroller">'+items.map(slideHtml).join('')+'</div>';
+      '<div class="rl-scroller">'+items.map(slideHtml).join('')+'</div>'+
+      '<div class="rl-mn-bg" data-a="menu-close"></div><div class="rl-mn" role="dialog" aria-label="Video options"></div>';
     ov.classList.add('open'); document.documentElement.classList.add('msb-reels-open');
     if(window.MSBEdge) MSBEdge.on(ov, '#000');
     prevOv = [document.documentElement.style.overflow, document.body.style.overflow];
@@ -510,7 +558,20 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
       if(a === 'close'){ if(cmtOpen) closeComments(); else close(); }
       else if(a === 'explore') exploreMore();
       else if(a === 'mute') toggleMute();
-      else if(a === 'speed'){ speed = SPEEDS[(SPEEDS.indexOf(speed)+1) % SPEEDS.length]; applySpeed(); }
+      else if(a === 'menu') openMenu();
+      else if(a === 'menu-close') closeMenu();
+      else if(a === 'sp'){ speed = parseFloat(t.getAttribute('data-v')) || 1; applySpeed(); renderMenu(); setTimeout(closeMenu, 180); }
+      else if(a === 'autoadv'){
+        autoAdv = !autoAdv; try{ localStorage.setItem('msb_reels_autoadv', autoAdv ? '1' : '0'); }catch(_){}
+        ov.querySelectorAll('video').forEach(function(v){ v.loop = !autoAdv; }); renderMenu();
+      }
+      else if(a === 'mn-post'){ closeMenu(); if(activeId) cfg.openPost(activeId); }
+      else if(a === 'mn-share'){ closeMenu(); openShare(items.find(function(p){ return p.id === activeId; })); }
+      else if(a === 'mn-copy'){
+        closeMenu(); if(!activeId) return;
+        var u = (cfg && cfg.shareUrl) ? cfg.shareUrl(activeId) : (location.origin + '/post-read?id=' + activeId);
+        if(navigator.clipboard) navigator.clipboard.writeText(u).then(function(){ flash('Link copied'); }, function(){ flash('Couldn\u2019t copy the link'); });
+      }
       else if(a === 'more') toggleCaption(slide);
       else if(a === 'like'){ cfg.like(id); setTimeout(function(){ sync(slide); }, 0); setTimeout(function(){ sync(slide); }, 250); }
       else if(a === 'comment') openComments(id);
@@ -543,8 +604,8 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
     var rows = [
       ['<svg viewBox="0 0 24 24" class="fillh"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>', '<b>Double-tap</b> to like'],
       ['<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5" fill="#fff" stroke="none"/><circle cx="12" cy="12" r="7" opacity=".55"/></svg>', '<b>Tap once</b> to pause or play'],
-      ['<span class="rl-tip-sp">1\u00d7</span>', '<b>Speed</b> button, top right'],
-      [muteIcon(), '<b>Sound</b> on / off, top right'],
+      ['<span class="rl-tip-sp">2\u00d7</span>', '<b>Hold the right side</b> for 2\u00d7 speed'],
+      [muteIcon(), '<b>Sound</b> on / off, bottom left'],
       ['<svg viewBox="0 0 24 24"><polyline points="18 14 12 8 6 14"/><polyline points="18 20 12 14 6 20" opacity=".5"/></svg>', '<b>Swipe up</b> for the next video']
     ];
     var t = document.createElement('div'); t.className = 'rl-tips';
@@ -649,10 +710,23 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
     });
   }
 
+  function renderMenu(){
+    var m = document.querySelector('#msbReels .rl-mn'); if(!m) return;
+    var ic = function(p){ return '<svg viewBox="0 0 24 24">'+p+'</svg>'; };
+    m.innerHTML =
+      '<div class="rl-mn-sp">' + SPEEDS.map(function(x){ return '<button type="button" data-a="sp" data-v="'+x+'" class="'+(x===speed?'on':'')+'">'+x+'x</button>'; }).join('') + '</div>' +
+      '<button class="rl-mn-row" type="button" data-a="autoadv">'+ic('<circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/>')+'<span>Auto-advance</span><i class="rl-mn-tg'+(autoAdv?' on':'')+'"></i></button>' +
+      '<button class="rl-mn-row" type="button" data-a="mn-post">'+ic('<rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="15" y1="9" x2="18" y2="9"/><line x1="15" y1="13" x2="18" y2="13"/>')+'<span>Go to Post</span></button>' +
+      '<button class="rl-mn-row" type="button" data-a="mn-copy">'+ic('<path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/>')+'<span>Copy link</span></button>' +
+      '<button class="rl-mn-row" type="button" data-a="mn-share">'+ic('<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>')+'<span>Share</span></button>';
+  }
+  function openMenu(){ var ov = document.getElementById('msbReels'); if(!ov) return; if(cmtOpen) closeComments(); renderMenu(); ov.classList.add('mn-open'); }
+  function closeMenu(){ var ov = document.getElementById('msbReels'); if(ov) ov.classList.remove('mn-open'); }
+  function paintMute(){ document.querySelectorAll('#msbReels .rl-mute').forEach(function(b){ b.innerHTML = muteIcon(); }); }
   function toggleMute(){
     muted = !muted;
     document.querySelectorAll('#msbReels video').forEach(function(v){ v.muted = muted; });
-    var mb = document.getElementById('rlMuteBtn'); if(mb) mb.innerHTML = muteIcon();
+    paintMute();
   }
   function teardown(){
     var ov = document.getElementById('msbReels');
@@ -660,7 +734,7 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
     if(observer){ observer.disconnect(); observer = null; }
     clearInterval(syncTimer); syncTimer = null; activeId = null; cmtOpen = false; cmtPushed = false; cmtSkipPop = false; cmtId = null;
     ov.querySelectorAll('video').forEach(function(v){ v.pause(); v.removeAttribute('src'); v.load(); });
-    ov.classList.remove('open'); document.documentElement.classList.remove('msb-reels-open'); ov.innerHTML = ''; ov.onclick = null;
+    ov.classList.remove('open','mn-open'); document.documentElement.classList.remove('msb-reels-open'); ov.innerHTML = ''; ov.onclick = null;
     if(window.MSBEdge) MSBEdge.off();
     document.documentElement.style.overflow = prevOv[0]; document.body.style.overflow = prevOv[1];
     document.body.classList.remove('msb-reels-open');
@@ -684,7 +758,7 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
   document.addEventListener('keydown', function(e){
     var ov = document.getElementById('msbReels'); if(!ov || !ov.classList.contains('open')) return;
     var sc = ov.querySelector('.rl-scroller');
-    if(e.key === 'Escape'){ if(cmtOpen) closeComments(); else if(!(window.MSBShare && MSBShare.isOpen())) close(); }
+    if(e.key === 'Escape'){ if(ov.classList.contains('mn-open')) closeMenu(); else if(cmtOpen) closeComments(); else if(!(window.MSBShare && MSBShare.isOpen())) close(); }
     else if(e.key === 'ArrowDown'){ sc.scrollBy({top: sc.clientHeight, behavior:'smooth'}); e.preventDefault(); }
     else if(e.key === 'ArrowUp'){ sc.scrollBy({top: -sc.clientHeight, behavior:'smooth'}); e.preventDefault(); }
   });
