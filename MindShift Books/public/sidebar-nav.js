@@ -124,7 +124,6 @@
           item('sbInsightsLink', ICONS.barChart, 'Creator Studio<span class="sb-new">New</span>', "window.location.href='/creator'", ' style="display:none"') +
           item('sbLibraryLink', ICONS.bookmark, 'My Library', "window.location.href='/library'", ' style="display:none"') +
           item('sbOrdersLink', ICONS.receipt, 'My Orders', "window.location.href='/settings#orders'", ' style="display:none"') +
-          item('sbLogoutLink', ICONS.logout, 'Log Out', 'msLogout()', ' class="sidebar-logout" style="display:none"') +
         '</ul>' +
 
         '<div class="sb-section-label">Discover</div>' +
@@ -140,6 +139,10 @@
           themeRow() +
           item(null, ICONS.help, 'Support', "window.location.href='/support'") +
           item(null, ICONS.shield, 'Terms &amp; Privacy', "window.location.href='/legal'") +
+        '</ul>' +
+
+        '<ul class="sb-group" id="sbLogoutGroup" style="display:none">' +
+          item('sbLogoutLink', ICONS.logout, 'Log Out', 'msLogout()', ' class="sidebar-logout" style="display:none"') +
         '</ul>' +
 
         '<div class="sidebar-auth-cta" id="sidebarAuthCta" style="display:none;">' +
@@ -170,7 +173,7 @@
     '.sidebar-close-btn{width:32px;height:32px;border-radius:50%;border:none;background:var(--bg,#f8fafc);color:var(--sub,#6b7280);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;-webkit-tap-highlight-color:transparent}' +
     '.sidebar-close-btn:active{background:var(--border,#e2e8f0)}' +
     '.sidebar-close-btn svg{width:16px;height:16px}' +
-    '.sidebar .sb-scroll{flex:1;overflow-y:auto;padding:14px 12px 28px}' +
+    '.sidebar .sb-scroll{flex:1;overflow-y:auto;padding:14px 12px calc(env(safe-area-inset-bottom,0px) + 28px)}' +
     '.sidebar .sb-group{list-style:none;background:var(--card,#fff);border:1px solid var(--border,#e2e8f0);border-radius:16px;overflow:hidden;margin-bottom:16px;box-shadow:0 1px 3px rgba(15,23,42,.04)}' +
     '.sidebar .sb-group li{display:flex;align-items:center;gap:12px;padding:14px 14px;font-weight:600;font-size:14px;color:var(--txt,#0f172a);cursor:pointer;border-bottom:1px solid var(--border,#e2e8f0);-webkit-tap-highlight-color:transparent;transition:background .15s}' +
     '.sidebar .sb-group li:last-child{border-bottom:none}' +
@@ -367,6 +370,8 @@
       var el = document.getElementById(id);
       if (el) el.style.display = isAuth ? 'flex' : 'none';
     });
+    var lg = document.getElementById('sbLogoutGroup');
+    if (lg) lg.style.display = isAuth ? 'block' : 'none';
     var cta = document.getElementById('sidebarAuthCta');
     if (cta) cta.style.display = isAuth ? 'none' : 'block';
     verifyBadge(user);
