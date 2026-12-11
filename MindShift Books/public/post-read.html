@@ -882,7 +882,7 @@ html.embed{overscroll-behavior:contain}
 </script>
 <script src="/mentions.js"></script>
 <script src="/link-card.js"></script>
-<script src="/share-drawer.js?v=4"></script>
+<script src="/share-drawer.js?v=5"></script>
 <script src="/poll.js?v=1"></script>
 <script src="/reels.js?v=24"></script>
 <script src="/image-viewer.js?v=3"></script>
@@ -956,7 +956,11 @@ let hasDownloaded = false;
 let downloadUnsub = null;
 let repostCount = 0;
 let isReposted = false;
-let _authReady = false, _renderedUid, _renderWait = null;
+let _authReady = false, _renderedUid, _renderWait = null, _stateSeq = 0;
+// Who was logged in last time on this phone ('' = logged out, null = never seen). Lets the page draw right away
+// as the right person instead of showing a skeleton while Firebase checks the login.
+let _uidHint = null; try{ _uidHint = localStorage.getItem('msb_uid_hint'); }catch(_){}
+function viewerUid(){ return currentUser ? currentUser.uid : (_authReady ? null : (_uidHint || null)); }
 let _articleRendered = false; // true once the real content (not the skeleton) is on screen
 
 /* ── INIT ── */
@@ -1156,7 +1160,13 @@ onAuthStateChanged(auth, async user => {
   if(sbAuthCta) sbAuthCta.style.display = isAuth ? 'none' : 'block';
   if(user) notif.initNotifications(user.uid); else notif.clearNotifications();
   _authReady = true;
-  if(article && (!_articleRendered || _renderedUid !== (user ? user.uid : null))) renderArticle();
+  try{ localStorage.setItem('msb_uid_hint', user ? user.uid : ''); }catch(_){}
+  const _uid = user ? user.uid : null;
+  if(article && (!_articleRendered || _renderedUid !== _uid)) renderArticle();
+  else if(article && _uid){
+    refreshUserState();                                            // likes/saves/follow for the confirmed login
+    if(!article.commentsOff && article.authorUid === _uid) loadComments();   // author also sees hidden comments
+  }
   await loadMyProfile();
   const barAv = document.getElementById('postCommentBarAv');
   if(barAv) barAv.src = (myProfile&&myProfile.photo) || 'logo.jpg';
@@ -1280,13 +1290,13 @@ window.closeImageViewer = function(){
 // Draw the post once: wait for the (local, fast) login check so the page isn't drawn logged-out and then wiped and
 // redrawn logged-in — that redraw was the blink + second fetch. If the check is slow, draw anyway after 1.5s.
 function renderOnce(){
-  if(_authReady){ renderArticle(); return; }
+  if(_authReady || _uidHint !== null){ renderArticle(); return; }   // known viewer → draw now, no skeleton
   clearTimeout(_renderWait);
   _renderWait = setTimeout(()=>{ if(!_articleRendered) renderArticle(); }, 1500);
 }
 async function renderArticle(){
   clearTimeout(_renderWait);
-  _renderedUid = currentUser ? currentUser.uid : null;
+  _renderedUid = viewerUid();
   // The post itself is already loaded at this point — everything below
   // (liked/saved/following/repost state) is secondary per-user data. It used
   // to be awaited one-by-one before the skeleton was ever replaced, so a
@@ -1339,7 +1349,7 @@ async function renderArticle(){
             <div class="author-meta">${article.publishedAt ? fmtRel(article.publishedAt) : ''}</div>
           </div>
         </div>
-        ${(followTargetUid() !== (currentUser&&currentUser.uid)) ? `
+        ${(followTargetUid() !== viewerUid()) ? `
         <button class="follow-author-btn" id="followAuthorBtn" onclick="doFollow()">
           Follow
         </button>` : ''}
@@ -1405,6 +1415,10 @@ async function renderArticle(){
   const manageBtn = document.getElementById('hdrManageBtn');
   if(manageBtn) manageBtn.style.display = '';
 
+  refreshUserState();
+}
+async function refreshUserState(){
+  const seq = ++_stateSeq;
   // Secondary per-user engagement state — fetched in parallel (each call is
   // already individually retried/caught) and patched into the UI once ready,
   // instead of gating the whole page behind them.
@@ -1412,6 +1426,7 @@ async function renderArticle(){
     fetchUserLiked(), fetchUserSaved(), fetchUserFollowing(), fetchUserDownloaded(),
     repost.getRepostCount(article.id), repost.isReposted('post', article.id)
   ]);
+  if(seq !== _stateSeq) return;   // a newer refresh (after login confirmed) wins
   isLiked = liked; isSaved = saved; isFollowing = following; hasDownloaded = downloaded;
   repostCount = rCount; isReposted = reposted;
   syncLikeUI();

@@ -103,7 +103,8 @@
     var url = o.url || location.href;
     var raw = (o.text || o.title || 'Check this out on MindShift Books').replace(/\s+/g,' ').trim();
     var text = raw.length > 110 ? raw.slice(0,110) + '…' : raw;
-    var order = [navigator.share ? 'native' : null, 'whatsapp','telegram','x','facebook','linkedin','email','sms', o.onImage ? 'image' : null, 'copy'].filter(Boolean);
+    var order = [navigator.share ? 'native' : null, 'whatsapp','telegram','x','facebook','linkedin','email','sms','copy'].filter(Boolean);
+    if(o.onImage) order.splice(1, 0, 'image');   // "As image" is always the 2nd tile
 
     el = document.createElement('div'); el.id = 'msbShare';
     var chatOn = !!(o.chat && o.chat.id);
