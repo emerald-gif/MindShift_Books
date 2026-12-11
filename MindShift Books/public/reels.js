@@ -456,7 +456,7 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
     var frame = ensureDrawer(ov).querySelector('iframe');
     if(frame.getAttribute('data-id') === id) return;
     frame.classList.remove('ready'); frame.setAttribute('data-id', id);
-    frame.onload = function(){ frame.classList.add('ready'); };
+    frame.onload = function(){ frame.classList.add('ready'); watchFrameFocus(frame); };
     frame.src = '/post-read?id=' + encodeURIComponent(id) + '&embed=1';
   }
   function openComments(id){
@@ -467,23 +467,33 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
     slide.classList.add('cmt-on'); cmtId = id; cmtOpen = true;
     ov.classList.add('cmt-open');
     history.pushState({ msbCmt: 1 }, ''); cmtPushed = true;
+    kbBase = window.visualViewport ? window.visualViewport.height : 0;      // screen height with no keyboard
     if(window.visualViewport && !cmtVV){
       cmtVV = true;
-      // When the keyboard opens, iOS pans the page to reveal the box, which used to fling the drawer around.
-      // Instead the whole player is fitted to the visible area (above the keyboard): the drawer sits right on top
-      // of the keyboard and the video keeps whatever room is left above it.
-      var onVV = function(){
-        var o = cmtEls().ov; if(!o || !cmtOpen) return;
-        var vv = window.visualViewport, kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-        if(kb > 80){
-          o.style.top = vv.offsetTop + 'px'; o.style.height = vv.height + 'px'; o.style.bottom = 'auto';
-          o.style.setProperty('--rl-drb', '0px'); o.style.setProperty('--rl-vh', vv.height + 'px');
-          o.style.setProperty('--rl-cmt-h', Math.max(200, Math.min(vv.height - Math.max(150, vv.height * 0.4), 0.64 * window.innerHeight, 600)) + 'px');
-          if(window.scrollY) window.scrollTo(0, 0);
-        } else resetKb(o);
-      };
-      window.visualViewport.addEventListener('resize', onVV); window.visualViewport.addEventListener('scroll', onVV);
+      // Keyboard open = the visible area got shorter than it was without the keyboard. (iOS also scrolls the page up
+      // to show the box, so that scroll is ignored here; the player is pinned to whatever is visible instead.)
+      // The video keeps ~40% of the visible space and the drawer sits right on top of the keyboard, like X.
+      window.visualViewport.addEventListener('resize', fitKb); window.visualViewport.addEventListener('scroll', fitKb);
     }
+  }
+  var kbBase = 0;
+  function fitKb(){
+    var o = cmtEls().ov; if(!o || !cmtOpen || !window.visualViewport) return;
+    var vv = window.visualViewport;
+    if(vv.height > kbBase) kbBase = vv.height;
+    if(kbBase - vv.height > 80){
+      o.style.top = vv.offsetTop + 'px'; o.style.height = vv.height + 'px'; o.style.bottom = 'auto';
+      o.style.setProperty('--rl-drb', '0px'); o.style.setProperty('--rl-vh', vv.height + 'px');
+      o.style.setProperty('--rl-cmt-h', Math.max(200, Math.min(vv.height - Math.max(150, vv.height * 0.4), 600)) + 'px');
+    } else resetKb(o);
+  }
+  // The comment box lives inside the drawer's frame: react the moment it's tapped (and again once the keyboard settles).
+  function watchFrameFocus(frame){
+    try{
+      var d = frame.contentDocument; if(!d || d.__msbKb) return; d.__msbKb = 1;
+      var kick = function(){ [60, 300, 650].forEach(function(t){ setTimeout(fitKb, t); }); };
+      d.addEventListener('focusin', kick); d.addEventListener('focusout', kick);
+    }catch(_){}
   }
   function resetKb(o){
     o.style.top = ''; o.style.height = ''; o.style.bottom = '';
