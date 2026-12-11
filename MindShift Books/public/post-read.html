@@ -530,6 +530,43 @@ body{padding-bottom:64px} /* room for the fixed comment bar on post-read */
 .img-viewer-slide img{max-width:92%;max-height:85vh;object-fit:contain;border-radius:8px}
 .post-single img,.post-carousel-slide img{cursor:pointer}
 
+
+/* ══ READER POLISH v3 — calmer, smoother post page (matches the article page) ══ */
+.art-wrap{padding:0 20px 96px;-webkit-tap-highlight-color:transparent}
+@keyframes prIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.art-wrap>.author-row-wrap,.art-wrap>.post-text,.art-wrap>.post-single,.art-wrap>.post-carousel,.art-wrap>.post-video,.art-wrap>.action-bar{animation:prIn .5s cubic-bezier(.2,.8,.2,1) both}
+.art-wrap>.post-text{animation-delay:.05s}
+.art-wrap>.post-single,.art-wrap>.post-carousel,.art-wrap>.post-video{animation-delay:.1s}
+.art-wrap>.action-bar{animation-delay:.14s}
+/* byline */
+.author-row-wrap{padding:18px 0 16px;border-bottom:0}
+.author-logo{width:42px;height:42px;border:0;box-shadow:0 0 0 2px var(--c-bg,#fff),0 0 0 3.5px var(--c-line,#e5e7eb)}
+.author-name{font-size:15px;font-weight:800}
+.author-meta{font-size:12.5px;font-weight:500;text-transform:none;letter-spacing:0;color:var(--mute);margin-top:2px}
+.follow-author-btn{padding:7px 16px;font-size:12.5px;box-shadow:none;transition:background .2s,color .2s,transform .12s}
+.follow-author-btn:active{transform:scale(.95)}
+/* post text: clean sans, same voice as the feed */
+.post-text{font-family:Inter,system-ui,-apple-system,sans-serif;font-size:17.5px;line-height:1.68;letter-spacing:-.005em;color:var(--txt);margin:4px 0 18px;text-rendering:optimizeLegibility}
+/* media: soft placeholder, fade in, full width feel */
+.post-single{margin:4px 0 16px}
+.post-single img{max-height:520px;border-radius:18px;box-shadow:0 12px 30px -18px rgba(15,23,42,.4);opacity:0;transition:opacity .45s ease}
+.post-single img.is-in{opacity:1}
+.post-carousel{margin:4px 0 16px;border-radius:18px}
+.post-video{border-radius:18px;margin:4px auto 16px}
+/* action row: light hairlines, comfy tap targets */
+.action-bar{gap:0;justify-content:space-between;padding:6px 0;margin:0 0 8px;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.action-bar .act-btn{padding:10px;min-height:40px;border-radius:12px;transition:background .2s,color .2s,transform .12s}
+.action-bar .act-btn:active{transform:scale(.93);background:var(--c-tonal,#eef2ff)}
+.action-bar .act-save{margin-left:0}
+/* comments */
+.comments-inline{margin-top:14px;padding-top:20px}
+.comments-inline-title{font-size:16px;font-weight:800;letter-spacing:-.01em}
+@media (min-width:720px){ .post-text{font-size:18.5px} }
+@media (prefers-reduced-motion:reduce){
+  .art-wrap>*{animation:none!important}
+  .post-single img{transition:none;opacity:1}
+}
+
 /* Reply mode: the main composer turns into a reply box ("Replying to …") */
 .reply-banner{display:none;align-items:center;gap:8px;padding:2px 2px 8px;font-size:12.5px;color:var(--sub)}
 .reply-banner.show{display:flex}
@@ -1268,7 +1305,7 @@ async function renderArticle(){
       </div>
     </div>` : !imgs.length ? '' : imgs.length===1 ? `
     <div class="post-single">
-      <img src="${imgs[0]}" alt="" loading="lazy" onclick="openImageViewer(window.currentPostImages,0)">
+      <img src="${imgs[0]}" alt="" decoding="async" onload="this.classList.add('is-in')" onerror="this.classList.add('is-in')" onclick="openImageViewer(window.currentPostImages,0)">
     </div>` : `
     <div class="post-carousel">
       <div class="post-carousel-track" id="postCarouselTrack" onscroll="onPostReadScroll()">

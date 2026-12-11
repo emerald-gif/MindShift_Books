@@ -559,6 +559,65 @@ header h1 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 @media (prefers-reduced-motion:reduce){.act-btn,.more-card{transition:none}}
 
+
+/* ══ READER POLISH v3 — calmer, smoother article page (overrides the layers above) ══ */
+.art-wrap{padding:0 20px 88px;-webkit-tap-highlight-color:transparent}
+/* content eases in once the skeleton is swapped out */
+@keyframes arIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.art-wrap>.art-cat,.art-wrap>.art-title,.art-wrap>.author-row-wrap,.art-wrap>.action-bar,.art-wrap>.art-hero,.art-wrap>.art-body{animation:arIn .5s cubic-bezier(.2,.8,.2,1) both}
+.art-wrap>.art-title{animation-delay:.04s}
+.art-wrap>.author-row-wrap{animation-delay:.08s}
+.art-wrap>.action-bar{animation-delay:.12s}
+.art-wrap>.art-hero{animation-delay:.14s}
+.art-wrap>.art-body{animation-delay:.18s}
+/* category + title */
+.art-cat{margin:24px 0 12px;padding:5px 11px;font-size:10.5px;letter-spacing:.08em;border-radius:8px;box-shadow:none}
+.art-title{font-size:clamp(27px,7.2vw,38px);font-weight:800;line-height:1.14;letter-spacing:-.028em;margin-bottom:18px;text-wrap:balance}
+/* byline: normal case, quieter meta */
+.author-row-wrap{padding:2px 0 18px}
+.author-logo{width:40px;height:40px}
+.author-name{font-size:14.5px;font-weight:800}
+.author-meta{font-size:12.5px;font-weight:500;text-transform:none;letter-spacing:0;color:var(--mute);margin-top:2px}
+.follow-author-btn{padding:7px 16px;font-size:12.5px;box-shadow:none;transition:background .2s,color .2s,transform .12s}
+.follow-author-btn:active{transform:scale(.95)}
+/* action row: lighter hairlines, comfy tap targets */
+.action-bar:not(.ab-float){padding:6px 0;margin:0 0 24px;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.art-wrap>.action-bar.ab-float{animation:none}
+.action-bar .act-btn{padding:10px;min-height:40px}
+/* cover: soft placeholder, fades in when loaded */
+.art-hero{aspect-ratio:16/9;height:auto;max-height:420px;border-radius:16px;margin:0 0 28px;box-shadow:0 12px 30px -18px rgba(15,23,42,.4);
+  background:var(--c-surface,#f1f5f9);opacity:0;transition:opacity .45s ease}
+.art-hero.is-in{opacity:1}
+/* body text: one clean reading style, comfortable measure */
+.art-body{font-family:Inter,system-ui,-apple-system,sans-serif;font-size:17.5px;line-height:1.82;letter-spacing:-.003em;color:var(--c-ink,#1e293b);
+  max-width:640px;margin:0 auto;font-feature-settings:"ss01","cv11";text-rendering:optimizeLegibility}
+.art-body p,.art-body div{margin-bottom:20px}
+.art-body>p:first-of-type{font-size:19px;line-height:1.7;font-weight:500;color:var(--txt)}
+.art-body h2{font-size:22px;font-weight:800;line-height:1.3;margin:40px 0 12px;padding-left:0;letter-spacing:-.02em;color:var(--txt)}
+.art-body h2::before{display:none}
+.art-body h3{font-size:18px;font-weight:800;margin:30px 0 8px;color:var(--txt)}
+.art-body ul,.art-body ol{padding-left:20px;margin:0 0 22px}
+.art-body li{margin-bottom:10px;padding-left:4px;line-height:1.75}
+.art-body strong{font-weight:700}
+.art-body img{border-radius:14px;margin:28px 0;box-shadow:none;background:var(--c-surface,#f1f5f9)}
+.art-body blockquote,.art-body .pull-quote{background:none;border-left:3px solid var(--p);border-radius:0;padding:4px 0 4px 18px;margin:30px 0;
+  font-size:19px;line-height:1.6;font-weight:600;font-style:normal;color:var(--txt)}
+.art-body .pull-quote::before{display:none}
+.art-body .key-box{border:1px solid var(--border);background:var(--c-surface,#f8fafc);border-radius:16px;padding:18px 20px;margin:28px 0}
+.art-body hr{border:0;height:auto;margin:40px 0;text-align:center;width:auto}
+.art-body hr::after{content:"• • •";color:var(--mute);letter-spacing:.6em;font-size:14px}
+/* quiet end-of-article mark */
+.art-body::after{content:"";display:block;width:36px;height:3px;border-radius:3px;background:var(--g,#4f46e5);margin:36px auto 8px;opacity:.7}
+@media (min-width:720px){
+  .art-title{font-size:38px}
+  .art-body{font-size:18px}
+  .art-body>p:first-of-type{font-size:20px}
+}
+@media (prefers-reduced-motion:reduce){
+  .art-wrap>*{animation:none!important}
+  .art-hero{transition:none;opacity:1}
+}
+
 /* @mentions inside article text */
 .art-body a.mention{color:var(--p);font-weight:700;text-decoration:none}
 .art-body a.mention:hover{text-decoration:underline}
@@ -1294,7 +1353,7 @@ async function renderArticle(){
           <svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
         </button>
       </div>
-      <img class="art-hero" src="${article.img}" alt="${article.title}" onclick="openImageViewer(['${article.img}'], 0)" onerror="this.style.display='none'">
+      <img class="art-hero" src="${article.img}" alt="${article.title}" decoding="async" onload="this.classList.add('is-in')" onclick="openImageViewer(['${article.img}'], 0)" onerror="this.style.display='none'">
       <div class="art-body">${contentHtml}</div>
       <div id="authorCardSlot"></div>
       <div id="creatorArticlesSlot"></div>
