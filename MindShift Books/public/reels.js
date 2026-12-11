@@ -167,6 +167,12 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
 
 /* comments drawer: the video shrinks to the top and the drawer takes a fixed height at the bottom */
 #msbReels{--rl-cmt-h:min(64dvh,600px)}
+#msbReels .rl-mini{position:absolute;right:12px;bottom:12px;z-index:8;display:flex;gap:10px;opacity:0;pointer-events:none;transition:opacity .2s}
+#msbReels.cmt-open .rl-slide.cmt-on .rl-mini{opacity:1;pointer-events:auto}
+#msbReels .rl-mini button{width:40px;height:40px;border-radius:50%;border:none;background:rgba(20,20,26,.72);color:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+#msbReels .rl-mini button:active{transform:scale(.92)}
+#msbReels .rl-mini svg{width:20px;height:20px}
+#msbReels .rl-mini .rl-pp svg{fill:#fff}
 #msbReels .rl-frame{transition:height .34s cubic-bezier(.22,1,.36,1)}
 #msbReels.cmt-open .rl-slide.cmt-on .rl-frame{height:calc(var(--rl-vh,100dvh) - var(--rl-cmt-h))}
 #msbReels.cmt-open .rl-slide.cmt-on video{object-fit:contain}
@@ -215,6 +221,8 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
   var SPEEDS = [0.5, 1, 1.25, 1.5, 2], autoAdv = false;
   try{ autoAdv = localStorage.getItem('msb_reels_autoadv') === '1'; }catch(_){}
 
+  var PAUSE = '<svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>',
+      PLAY = '<svg viewBox="0 0 24 24"><polygon points="7 4 20 12 7 20 7 4"/></svg>';
   function muteIcon(){
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
       (muted
@@ -242,6 +250,7 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
         (p.text ? '<div class="rl-cap">'+esc(p.text)+'</div><button class="rl-more" data-a="more">more</button>' : '')+
         '<div class="rl-swipe"><span>Swipe up for the next video</span><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg></div>'+
       '</div>'+
+      '<div class="rl-mini"><button class="rl-mute2" type="button" aria-label="Sound">'+muteIcon()+'</button><button class="rl-pp" type="button" aria-label="Play or pause">'+PAUSE+'</button></div>'+
       '<div class="rl-scrub" data-scrub><button class="rl-mute" type="button" aria-label="Sound">'+muteIcon()+'</button><div class="rl-track"><div class="rl-fill"></div><div class="rl-knob"></div></div><div class="rl-time">0:00 / 0:00</div></div>'+
     '</div></section>';
   }
@@ -370,6 +379,17 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
       fill.style.width = (p*100)+'%'; knob.style.left = (p*100)+'%';
       time.textContent = fmt(p*(v.duration||0))+' / '+fmt(v.duration||0);
     }
+    var cb = slide.querySelector('[data-a="comment"]');
+    if(cb) cb.addEventListener('pointerdown', function(){ if(!cmtOpen) startCmtFrame(id); });
+    var m2 = slide.querySelector('.rl-mute2'), pp = slide.querySelector('.rl-pp');
+    [m2, pp].forEach(function(b){ b.addEventListener('pointerdown', function(e){ e.stopPropagation(); }); });
+    m2.addEventListener('click', function(e){ e.stopPropagation(); toggleMute(); });
+    pp.addEventListener('click', function(e){
+      e.stopPropagation();
+      if(v.paused){ v.play().catch(function(){}); slide.classList.remove('paused'); } else { v.pause(); slide.classList.add('paused'); }
+    });
+    v.addEventListener('play', function(){ pp.innerHTML = PAUSE; });
+    v.addEventListener('pause', function(){ pp.innerHTML = PLAY; });
     var mb = slide.querySelector('.rl-mute');
     mb.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
     mb.addEventListener('click', function(e){ e.stopPropagation(); toggleMute(); });
@@ -400,6 +420,7 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
     var el = cmtEls().dr; if(!el) return;
     var n = cmtCounts[id]; el.querySelector('.rl-cmt-title').innerHTML = 'Comments' + (n > 0 ? '<span>'+n+'</span>' : '');
   }
+  function cmtFrame(){ var o = document.getElementById('msbReels'); return o && o.querySelector('.rl-slide.cmt-on .rl-frame'); }
   function ensureDrawer(ov){
     var dr = ov.querySelector('.rl-cmt'); if(dr) return dr;
     dr = document.createElement('div'); dr.className = 'rl-cmt'; dr.setAttribute('role', 'dialog'); dr.setAttribute('aria-label', 'Comments');
@@ -413,11 +434,16 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
     head.addEventListener('pointerdown', function(e){
       if(e.target.closest('.rl-cmt-x')) return;
       dragging = true; startY = e.clientY; dy = 0; t0 = Date.now(); dr.style.transition = 'none';
+      var fr0 = cmtFrame(); if(fr0) fr0.style.transition = 'none';
       try{ head.setPointerCapture(e.pointerId); }catch(_){}
     });
-    head.addEventListener('pointermove', function(e){ if(!dragging) return; dy = Math.max(0, e.clientY - startY); dr.style.transform = 'translateY('+dy+'px)'; });
+    head.addEventListener('pointermove', function(e){
+      if(!dragging) return; dy = Math.max(0, e.clientY - startY); dr.style.transform = 'translateY('+dy+'px)';
+      var fr = cmtFrame(); if(fr) fr.style.height = 'calc(var(--rl-vh,100dvh) - var(--rl-cmt-h) + '+dy+'px)';
+    });
     function end(){
       if(!dragging) return; dragging = false; dr.style.transition = '';
+      var fr = cmtFrame(); if(fr){ fr.style.transition = ''; fr.style.height = ''; }
       var fast = dy / Math.max(1, Date.now() - t0) > 0.6;
       if(dy > 110 || (fast && dy > 30)){ closeComments(); }
       dr.style.transform = '';                    // closed → eases the rest of the way down; otherwise springs back open
@@ -425,15 +451,18 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
     head.addEventListener('pointerup', end); head.addEventListener('pointercancel', end);
     return dr;
   }
+  function startCmtFrame(id){
+    var ov = document.getElementById('msbReels'); if(!ov) return;
+    var frame = ensureDrawer(ov).querySelector('iframe');
+    if(frame.getAttribute('data-id') === id) return;
+    frame.classList.remove('ready'); frame.setAttribute('data-id', id);
+    frame.onload = function(){ frame.classList.add('ready'); };
+    frame.src = '/post-read?id=' + encodeURIComponent(id) + '&embed=1';
+  }
   function openComments(id){
     var e = cmtEls(), ov = e.ov; if(!ov || cmtOpen) return;
     var slide = ov.querySelector('.rl-slide[data-id="'+id+'"]'); if(!slide) return;
-    var dr = ensureDrawer(ov), frame = dr.querySelector('iframe');
-    if(frame.getAttribute('data-id') !== id){
-      frame.classList.remove('ready'); frame.setAttribute('data-id', id);
-      frame.onload = function(){ frame.classList.add('ready'); };
-      frame.src = '/post-read?id=' + encodeURIComponent(id) + '&embed=1';
-    }
+    startCmtFrame(id);
     cmtTitle(id);
     slide.classList.add('cmt-on'); cmtId = id; cmtOpen = true;
     ov.classList.add('cmt-open');
@@ -449,7 +478,7 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
         if(kb > 80){
           o.style.top = vv.offsetTop + 'px'; o.style.height = vv.height + 'px'; o.style.bottom = 'auto';
           o.style.setProperty('--rl-drb', '0px'); o.style.setProperty('--rl-vh', vv.height + 'px');
-          o.style.setProperty('--rl-cmt-h', Math.max(200, Math.min(vv.height - 140, 0.64 * window.innerHeight, 600)) + 'px');
+          o.style.setProperty('--rl-cmt-h', Math.max(200, Math.min(vv.height - Math.max(150, vv.height * 0.4), 0.64 * window.innerHeight, 600)) + 'px');
           if(window.scrollY) window.scrollTo(0, 0);
         } else resetKb(o);
       };
@@ -723,7 +752,7 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
   }
   function openMenu(){ var ov = document.getElementById('msbReels'); if(!ov) return; if(cmtOpen) closeComments(); renderMenu(); ov.classList.add('mn-open'); }
   function closeMenu(){ var ov = document.getElementById('msbReels'); if(ov) ov.classList.remove('mn-open'); }
-  function paintMute(){ document.querySelectorAll('#msbReels .rl-mute').forEach(function(b){ b.innerHTML = muteIcon(); }); }
+  function paintMute(){ document.querySelectorAll('#msbReels .rl-mute, #msbReels .rl-mute2').forEach(function(b){ b.innerHTML = muteIcon(); }); }
   function toggleMute(){
     muted = !muted;
     document.querySelectorAll('#msbReels video').forEach(function(v){ v.muted = muted; });
@@ -763,6 +792,20 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
     else if(e.key === 'ArrowDown'){ sc.scrollBy({top: sc.clientHeight, behavior:'smooth'}); e.preventDefault(); }
     else if(e.key === 'ArrowUp'){ sc.scrollBy({top: -sc.clientHeight, behavior:'smooth'}); e.preventDefault(); }
   });
+
+  // Leaving the tab or the browser pauses the video; coming back resumes it (only if it was playing).
+  var bgPaused = null;
+  function onHide(){
+    var ov = document.getElementById('msbReels'); if(!ov || !ov.classList.contains('open')) return;
+    ov.querySelectorAll('video').forEach(function(v){ if(!v.paused){ bgPaused = v; v.pause(); } });
+  }
+  document.addEventListener('visibilitychange', function(){
+    if(document.hidden){ onHide(); return; }
+    var v = bgPaused; bgPaused = null;
+    var ov = document.getElementById('msbReels');
+    if(v && ov && ov.classList.contains('open') && ov.contains(v)) v.play().catch(function(){});
+  });
+  window.addEventListener('pagehide', onHide);
 
   window.MSBReels = { open: open, close: close };
 })();

@@ -884,7 +884,7 @@ html.embed{overscroll-behavior:contain}
 <script src="/link-card.js"></script>
 <script src="/share-drawer.js?v=4"></script>
 <script src="/poll.js?v=1"></script>
-<script src="/reels.js?v=20"></script>
+<script src="/reels.js?v=23"></script>
 <script src="/image-viewer.js?v=3"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js';
@@ -1374,8 +1374,9 @@ async function renderArticle(){
     </div>
   `;
   _articleRendered = true;
-  if(article.videoUrl) initPostVideo();
-  if(article.videoUrl) prefetchReelVideos();
+  const _embed = document.documentElement.classList.contains('embed');   // comments drawer: no video, no reels list
+  if(article.videoUrl && !_embed) initPostVideo();
+  if(article.videoUrl && !_embed) prefetchReelVideos();
 
   window.MSBAuthorLive && window.MSBAuthorLive.refresh(db, { doc, getDoc }, document.getElementById('artContent'));
   syncLikeUI();
@@ -1989,11 +1990,7 @@ function cVisible(c){
 window.loadComments=async function(){
   if(!artId){buildCommentsUI([]);return;}
   try{
-    const countSnap=await resilient(()=>getDoc(doc(db,'postMeta',artId)),{tries:2});
-    const metaData=countSnap.exists()?countSnap.data():{};
-    cCommentCount=metaData.commentCount||0;
-    cPinnedId=metaData.pinnedCommentId||null;
-    updateCCount();
+    const countP=resilient(()=>getDoc(doc(db,'postMeta',artId)),{tries:2});   // runs alongside the comments query below
     // The content owner can read hidden comments on their own post (matches the
     // Firestore rule), so their query skips the hidden filter entirely and just
     // sees everything. Everyone else's query must filter hidden==false at the
@@ -2004,7 +2001,11 @@ window.loadComments=async function(){
     if(!isOwner) baseParts.push(where('hidden','==',false));
     baseParts.push(orderBy('createdAt','asc'),limit(C_PAGE));
     const q=query(...baseParts);
-    const snap=await resilient(()=>getDocs(q),{tries:2});
+    const [countSnap,snap]=await Promise.all([countP,resilient(()=>getDocs(q),{tries:2})]);
+    const metaData=countSnap.exists()?countSnap.data():{};
+    cCommentCount=metaData.commentCount||0;
+    cPinnedId=metaData.pinnedCommentId||null;
+    updateCCount();
     cCursor=snap.docs.length?snap.docs[snap.docs.length-1]:null; cExhausted=snap.docs.length<C_PAGE;
     cList=snap.docs.map(d=>({id:d.id,...d.data()})).filter(cVisible);
     // Non-owners still need to see their OWN hidden comments (so a hidden
