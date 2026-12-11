@@ -348,19 +348,19 @@ main{max-width:1100px;margin:0 auto;padding-bottom:calc(env(safe-area-inset-bott
 .acard-menu-btn{display:flex;align-items:center;justify-content:center;padding:6px 9px;background:none;border:none;cursor:pointer;color:var(--mute);transition:color .18s;border-radius:9px;-webkit-tap-highlight-color:transparent}
 .acard-menu-btn:hover{color:var(--p);background:var(--c-tonal,#eef2ff)}
 .acard-menu-btn svg{width:19px;height:19px}
-.acard-menu-drop{position:fixed;width:252px;max-width:calc(100vw - 16px);background:var(--c-bg,#fff);border-radius:20px;border:1px solid var(--border);box-shadow:0 18px 48px -12px rgba(15,23,42,.28),0 4px 14px rgba(15,23,42,.08);padding:8px;z-index:9999;opacity:0;transform:translateY(-6px) scale(.96);pointer-events:none;transition:opacity .18s ease,transform .22s cubic-bezier(.2,.8,.2,1);transform-origin:top right}
+.acard-menu-drop{position:fixed;width:216px;max-width:calc(100vw - 16px);background:var(--c-bg,#fff);border-radius:16px;border:1px solid var(--border);box-shadow:0 18px 48px -12px rgba(15,23,42,.28),0 4px 14px rgba(15,23,42,.08);padding:6px;z-index:9999;opacity:0;transform:translateY(-6px) scale(.96);pointer-events:none;transition:opacity .18s ease,transform .22s cubic-bezier(.2,.8,.2,1);transform-origin:top right}
 .acard-menu-drop.open{opacity:1;transform:translateY(0) scale(1);pointer-events:all}
-.acard-menu-item{display:flex;align-items:center;gap:14px;width:100%;min-height:50px;padding:12px 14px;border-radius:13px;font-size:15.5px;font-weight:600;letter-spacing:-.1px;color:var(--txt);border:none;background:none;cursor:pointer;transition:background .15s,color .15s;text-align:left;font-family:'Inter',sans-serif;-webkit-tap-highlight-color:transparent}
+.acard-menu-item{display:flex;align-items:center;gap:11px;width:100%;min-height:42px;padding:10px 12px;border-radius:11px;font-size:14px;font-weight:600;letter-spacing:-.1px;color:var(--txt);border:none;background:none;cursor:pointer;transition:background .15s,color .15s;text-align:left;font-family:'Inter',sans-serif;-webkit-tap-highlight-color:transparent}
 .acard-menu-item:hover,.acard-menu-item:active{background:var(--c-tonal,#eef2ff);color:var(--p)}
-.acard-menu-item svg{width:21px;height:21px;flex-shrink:0;opacity:.8}
-.acard-menu-drop > div[style*="height:1px"],.cm-sep{height:1px;background:var(--border);margin:6px 10px!important}
+.acard-menu-item svg{width:18px;height:18px;flex-shrink:0;opacity:.8}
+.acard-menu-drop > div[style*="height:1px"],.cm-sep{height:1px;background:var(--border);margin:4px 8px!important}
 .cm-who{display:flex;align-items:center;gap:10px;padding:8px 10px 10px;min-width:0}
 .cm-who img{width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none;background:linear-gradient(135deg,#4f46e5,#06b6d4)}
 .cm-who-name{font-size:14.5px;font-weight:800;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .cm-who-sub{font-size:12px;color:var(--mute);font-weight:600;margin-top:1px}
 .acard-menu-item.cm-follow{color:var(--p)}
 .acard-menu-item.cm-follow.is-following{color:var(--txt)}
-.acard-menu-item.cm-follow.is-following .cm-tick{margin-left:auto;width:18px;height:18px;color:var(--p);opacity:1}
+.acard-menu-item.cm-follow.is-following .cm-tick{margin-left:auto;width:16px;height:16px;color:var(--p);opacity:1}
 
 /* ── GUEST BAR — compact one-row strip, STICKY: it stays pinned right under
    the header while the feed scrolls. The wrapper carries the page background
@@ -4190,7 +4190,7 @@ window.toggleCardMenu = function(id, event){
     if(btn){
       const rect = btn.getBoundingClientRect();
       injectCardMenuSocial(drop, btn, id);
-      const dropWidth = Math.min(252, window.innerWidth - 16);
+      const dropWidth = Math.min(216, window.innerWidth - 16);
       let right = window.innerWidth - rect.right;
       if(right < 8) right = 8;
       if(right + dropWidth > window.innerWidth - 8) right = window.innerWidth - dropWidth - 8;
@@ -4436,15 +4436,7 @@ window.injectCardMenuSocial = function(drop, btn, id){
   const box = document.createElement('div');
   box.className = 'cm-social';
 
-  const who = document.createElement('div');
-  who.className = 'cm-who';
-  const img = document.createElement('img');
-  img.alt = ''; if(au.photo) img.src = au.photo;
-  img.onerror = () => { img.removeAttribute('src'); };
-  const txt = document.createElement('div'); txt.style.minWidth = '0';
-  const nm = document.createElement('div'); nm.className = 'cm-who-name'; nm.textContent = au.name;
-  const sub = document.createElement('div'); sub.className = 'cm-who-sub'; sub.textContent = au.uid === 'official' ? 'Official account' : 'Author';
-  txt.append(nm, sub); who.append(img, txt); box.appendChild(who);
+
 
   const fol = document.createElement('button');
   fol.type = 'button'; fol.className = 'acard-menu-item cm-follow';
