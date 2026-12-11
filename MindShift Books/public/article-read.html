@@ -996,6 +996,7 @@ let isReposted = false;
 let hasDownloaded = false;
 let downloadUnsub = null;
 let _authReady = false, _renderedUid, _renderWait = null, _stateSeq = 0;
+let _authResolve; const _authReadyP = new Promise(r=>{ _authResolve = r; });   // resolves once the login check finishes
 // Who was logged in last time on this phone ('' = logged out, null = never seen). Lets the page draw right away
 // as the right person instead of showing a skeleton while Firebase checks the login.
 let _uidHint = null; try{ _uidHint = localStorage.getItem('msb_uid_hint'); }catch(_){}
@@ -1193,7 +1194,7 @@ onAuthStateChanged(auth, async user => {
   if(sbSaved) sbSaved.style.display = isAuth ? 'block' : 'none';
   if(sbAuthCta) sbAuthCta.style.display = isAuth ? 'none' : 'block';
   if(user) notif.initNotifications(user.uid); else notif.clearNotifications();
-  _authReady = true;
+  _authReady = true; _authResolve();
   try{ localStorage.setItem('msb_uid_hint', user ? user.uid : ''); }catch(_){}
   const _uid = user ? user.uid : null;
   if(article && (!_articleRendered || _renderedUid !== _uid)) renderArticle();
@@ -1816,6 +1817,8 @@ function cVisible(c){
 
 window.loadComments=async function(){
   if(!artId){buildCommentsUI([]);return;}
+  // Ask Firebase for comments only once it knows who's asking (the page can draw before the login check ends).
+  if(!_authReady) await Promise.race([_authReadyP, new Promise(r=>setTimeout(r,2500))]);
   try{
     const countSnap=await resilient(()=>getDoc(doc(db,'articleMeta',artId)),{tries:2});
     const metaData=countSnap.exists()?countSnap.data():{};
