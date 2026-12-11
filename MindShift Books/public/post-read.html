@@ -956,12 +956,6 @@ let hasDownloaded = false;
 let downloadUnsub = null;
 let repostCount = 0;
 let isReposted = false;
-let _authReady = false, _renderedUid, _renderWait = null, _stateSeq = 0;
-let _authResolve; const _authReadyP = new Promise(r=>{ _authResolve = r; });   // resolves once the login check finishes
-// Who was logged in last time on this phone ('' = logged out, null = never seen). Lets the page draw right away
-// as the right person instead of showing a skeleton while Firebase checks the login.
-let _uidHint = null; try{ _uidHint = localStorage.getItem('msb_uid_hint'); }catch(_){}
-function viewerUid(){ return currentUser ? currentUser.uid : (_authReady ? null : (_uidHint || null)); }
 let _articleRendered = false; // true once the real content (not the skeleton) is on screen
 
 /* ── INIT ── */
@@ -1084,7 +1078,7 @@ async function loadArticleFromFirestore(){
         document.getElementById('hdrTitle').textContent = 'Post';
         document.getElementById('copyUrl').textContent = location.href;
         _artLoadState = 'ok';
-        renderOnce();
+        renderArticle();
       } else {
         _artLoadState = 'ok';
         box.innerHTML = _notFoundHtml;
@@ -1160,18 +1154,10 @@ onAuthStateChanged(auth, async user => {
   if(sbSaved) sbSaved.style.display = isAuth ? 'block' : 'none';
   if(sbAuthCta) sbAuthCta.style.display = isAuth ? 'none' : 'block';
   if(user) notif.initNotifications(user.uid); else notif.clearNotifications();
-  _authReady = true; _authResolve();
-  try{ localStorage.setItem('msb_uid_hint', user ? user.uid : ''); }catch(_){}
-  const _uid = user ? user.uid : null;
-  if(article && (!_articleRendered || _renderedUid !== _uid)) renderArticle();
-  else if(article && _uid){
-    refreshUserState();                                            // likes/saves/follow for the confirmed login
-    if(!article.commentsOff && article.authorUid === _uid) loadComments();   // author also sees hidden comments
-  }
   await loadMyProfile();
   const barAv = document.getElementById('postCommentBarAv');
   if(barAv) barAv.src = (myProfile&&myProfile.photo) || 'logo.jpg';
-
+  if(article) renderArticle();
 });
 
 // One-time check (not tied to the frequent download-count snapshot listener)
@@ -1288,16 +1274,7 @@ window.closeImageViewer = function(){
   document.body.style.overflow='';
 };
 
-// Draw the post once: wait for the (local, fast) login check so the page isn't drawn logged-out and then wiped and
-// redrawn logged-in — that redraw was the blink + second fetch. If the check is slow, draw anyway after 1.5s.
-function renderOnce(){
-  if(_authReady || _uidHint !== null){ renderArticle(); return; }   // known viewer → draw now, no skeleton
-  clearTimeout(_renderWait);
-  _renderWait = setTimeout(()=>{ if(!_articleRendered) renderArticle(); }, 1500);
-}
 async function renderArticle(){
-  clearTimeout(_renderWait);
-  _renderedUid = viewerUid();
   // The post itself is already loaded at this point — everything below
   // (liked/saved/following/repost state) is secondary per-user data. It used
   // to be awaited one-by-one before the skeleton was ever replaced, so a
@@ -1350,7 +1327,7 @@ async function renderArticle(){
             <div class="author-meta">${article.publishedAt ? fmtRel(article.publishedAt) : ''}</div>
           </div>
         </div>
-        ${(followTargetUid() !== viewerUid()) ? `
+        ${(followTargetUid() !== (currentUser&&currentUser.uid)) ? `
         <button class="follow-author-btn" id="followAuthorBtn" onclick="doFollow()">
           Follow
         </button>` : ''}
@@ -1416,10 +1393,6 @@ async function renderArticle(){
   const manageBtn = document.getElementById('hdrManageBtn');
   if(manageBtn) manageBtn.style.display = '';
 
-  refreshUserState();
-}
-async function refreshUserState(){
-  const seq = ++_stateSeq;
   // Secondary per-user engagement state — fetched in parallel (each call is
   // already individually retried/caught) and patched into the UI once ready,
   // instead of gating the whole page behind them.
@@ -1427,7 +1400,6 @@ async function refreshUserState(){
     fetchUserLiked(), fetchUserSaved(), fetchUserFollowing(), fetchUserDownloaded(),
     repost.getRepostCount(article.id), repost.isReposted('post', article.id)
   ]);
-  if(seq !== _stateSeq) return;   // a newer refresh (after login confirmed) wins
   isLiked = liked; isSaved = saved; isFollowing = following; hasDownloaded = downloaded;
   repostCount = rCount; isReposted = reposted;
   syncLikeUI();
@@ -2017,8 +1989,6 @@ function cVisible(c){
 
 window.loadComments=async function(){
   if(!artId){buildCommentsUI([]);return;}
-  // Ask Firebase for comments only once it knows who's asking (the page can draw before the login check ends).
-  if(!_authReady) await Promise.race([_authReadyP, new Promise(r=>setTimeout(r,2500))]);
   try{
     const countP=resilient(()=>getDoc(doc(db,'postMeta',artId)),{tries:2});   // runs alongside the comments query below
     // The content owner can read hidden comments on their own post (matches the
