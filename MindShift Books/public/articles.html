@@ -348,11 +348,19 @@ main{max-width:1100px;margin:0 auto;padding-bottom:calc(env(safe-area-inset-bott
 .acard-menu-btn{display:flex;align-items:center;justify-content:center;padding:6px 9px;background:none;border:none;cursor:pointer;color:var(--mute);transition:color .18s;border-radius:9px;-webkit-tap-highlight-color:transparent}
 .acard-menu-btn:hover{color:var(--p);background:var(--c-tonal,#eef2ff)}
 .acard-menu-btn svg{width:19px;height:19px}
-.acard-menu-drop{position:fixed;width:178px;background:var(--c-bg,#fff);border-radius:14px;border:1.5px solid var(--border);box-shadow:0 6px 28px rgba(37,99,235,.14),0 2px 8px rgba(0,0,0,.07);padding:6px;z-index:9999;opacity:0;transform:translateY(4px) scale(.97);pointer-events:none;transition:all .18s cubic-bezier(.32,0,.15,1);transform-origin:bottom right}
+.acard-menu-drop{position:fixed;width:252px;max-width:calc(100vw - 16px);background:var(--c-bg,#fff);border-radius:20px;border:1px solid var(--border);box-shadow:0 18px 48px -12px rgba(15,23,42,.28),0 4px 14px rgba(15,23,42,.08);padding:8px;z-index:9999;opacity:0;transform:translateY(-6px) scale(.96);pointer-events:none;transition:opacity .18s ease,transform .22s cubic-bezier(.2,.8,.2,1);transform-origin:top right}
 .acard-menu-drop.open{opacity:1;transform:translateY(0) scale(1);pointer-events:all}
-.acard-menu-item{display:flex;align-items:center;gap:9px;width:100%;padding:10px 12px;border-radius:9px;font-size:13px;font-weight:600;color:var(--txt);border:none;background:none;cursor:pointer;transition:background .15s,color .15s;text-align:left;font-family:'Inter',sans-serif}
-.acard-menu-item:hover{background:var(--c-tonal,#eef2ff);color:var(--p)}
-.acard-menu-item svg{width:15px;height:15px;flex-shrink:0;opacity:.75}
+.acard-menu-item{display:flex;align-items:center;gap:14px;width:100%;min-height:50px;padding:12px 14px;border-radius:13px;font-size:15.5px;font-weight:600;letter-spacing:-.1px;color:var(--txt);border:none;background:none;cursor:pointer;transition:background .15s,color .15s;text-align:left;font-family:'Inter',sans-serif;-webkit-tap-highlight-color:transparent}
+.acard-menu-item:hover,.acard-menu-item:active{background:var(--c-tonal,#eef2ff);color:var(--p)}
+.acard-menu-item svg{width:21px;height:21px;flex-shrink:0;opacity:.8}
+.acard-menu-drop > div[style*="height:1px"],.cm-sep{height:1px;background:var(--border);margin:6px 10px!important}
+.cm-who{display:flex;align-items:center;gap:10px;padding:8px 10px 10px;min-width:0}
+.cm-who img{width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none;background:linear-gradient(135deg,#4f46e5,#06b6d4)}
+.cm-who-name{font-size:14.5px;font-weight:800;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cm-who-sub{font-size:12px;color:var(--mute);font-weight:600;margin-top:1px}
+.acard-menu-item.cm-follow{color:var(--p)}
+.acard-menu-item.cm-follow.is-following{color:var(--txt)}
+.acard-menu-item.cm-follow.is-following .cm-tick{margin-left:auto;width:18px;height:18px;color:var(--p);opacity:1}
 
 /* ── GUEST BAR — compact one-row strip, STICKY: it stays pinned right under
    the header while the feed scrolls. The wrapper carries the page background
@@ -833,7 +841,8 @@ main{max-width:1100px;margin:0 auto;padding-bottom:calc(env(safe-area-inset-bott
 .xpost-thumbwrap .xpost-thumb{width:52px;height:52px}
 .xacc-row.top{padding:10px 16px}
 .xs-topic-pill{display:inline-flex;align-items:center;gap:7px}
-.xs-topic-pill svg{width:16px;height:16px;flex:none;color:var(--p)}
+.xs-topic-pill{gap:3px}
+.xs-hash{color:var(--p);font-weight:800;opacity:.9}
 @media (prefers-reduced-motion:reduce){.xs-skel{animation:none}}
 
 
@@ -4180,7 +4189,8 @@ window.toggleCardMenu = function(id, event){
     // match what's tappable to what's visible.
     if(btn){
       const rect = btn.getBoundingClientRect();
-      const dropWidth = 178;
+      injectCardMenuSocial(drop, btn, id);
+      const dropWidth = Math.min(252, window.innerWidth - 16);
       let right = window.innerWidth - rect.right;
       if(right < 8) right = 8;
       if(right + dropWidth > window.innerWidth - 8) right = window.innerWidth - dropWidth - 8;
@@ -4387,6 +4397,110 @@ window.followFromHeader = async function(uid, name, ev){
     btns.forEach(b=>{ delete b.dataset.busy; b.classList.remove('done','fading'); b.textContent = 'Follow'; });
     toast('Could not update — try again');
   }
+};
+
+
+/* ── Follow / Message rows at the top of a card's "⋯" menu ──
+   Built fresh every time the menu opens, so the follow state is always current. */
+const CM_ICO = {
+  follow:'<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>',
+  following:'<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="22" y1="11" x2="16" y2="11"/></svg>',
+  tick:'<svg class="cm-tick" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+  msg:'<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>'
+};
+function cardMenuAuthor(btn){
+  const head = btn.closest('.acard-head');
+  if(!head) return null;
+  const pill = head.querySelector('.acard-follow[data-pill-uid]');
+  const a = head.querySelector('.acard-author[data-author-uid]');
+  let uid = (pill && pill.dataset.pillUid) || (a && a.dataset.authorUid) || '';
+  if(head.querySelector('.vbadge')) uid = 'official';
+  if(!uid) return null;
+  const nameEl = head.querySelector('[data-author-name]');
+  const photoEl = head.querySelector('[data-author-photo]');
+  return { uid, name:(nameEl ? nameEl.textContent : '').trim() || 'this author', photo: photoEl ? photoEl.getAttribute('src') : '' };
+}
+function cmFirst(name){ return name.split(/\s+/)[0]; }
+function paintCmFollow(el, uid, name){
+  const on = !!currentUser && isFollowingUid(uid);
+  el.classList.toggle('is-following', on);
+  el.innerHTML = (on ? CM_ICO.following : CM_ICO.follow) + '<span></span>' + (on ? CM_ICO.tick : '');
+  el.querySelector('span').textContent = on ? 'Following' : `Follow ${cmFirst(name)}`;
+}
+window.injectCardMenuSocial = function(drop, btn, id){
+  const old = drop.querySelector('.cm-social');
+  if(old) old.remove();
+  if(id === 'books') return;
+  const au = cardMenuAuthor(btn);
+  if(!au || (currentUser && au.uid === currentUser.uid)) return;
+  const box = document.createElement('div');
+  box.className = 'cm-social';
+
+  const who = document.createElement('div');
+  who.className = 'cm-who';
+  const img = document.createElement('img');
+  img.alt = ''; if(au.photo) img.src = au.photo;
+  img.onerror = () => { img.removeAttribute('src'); };
+  const txt = document.createElement('div'); txt.style.minWidth = '0';
+  const nm = document.createElement('div'); nm.className = 'cm-who-name'; nm.textContent = au.name;
+  const sub = document.createElement('div'); sub.className = 'cm-who-sub'; sub.textContent = au.uid === 'official' ? 'Official account' : 'Author';
+  txt.append(nm, sub); who.append(img, txt); box.appendChild(who);
+
+  const fol = document.createElement('button');
+  fol.type = 'button'; fol.className = 'acard-menu-item cm-follow';
+  paintCmFollow(fol, au.uid, au.name);
+  fol.onclick = (e) => { e.stopPropagation(); cardMenuToggleFollow(au.uid, au.name, fol); };
+  box.appendChild(fol);
+
+  if(au.uid !== 'official'){
+    const msg = document.createElement('button');
+    msg.type = 'button'; msg.className = 'acard-menu-item';
+    msg.innerHTML = CM_ICO.msg + '<span></span>';
+    msg.querySelector('span').textContent = `Message ${cmFirst(au.name)}`;
+    msg.onclick = (e) => {
+      e.stopPropagation(); closeOpenCardMenu();
+      if(!currentUser){ openAuth(); return; }
+      try{ sessionStorage.setItem('msb_open_chat', JSON.stringify({ uid:au.uid, name:au.name, photo:au.photo||'', jobTitle:'' })); }catch(err){}
+      location.href = `/messages?with=${encodeURIComponent(au.uid)}`;
+    };
+    box.appendChild(msg);
+  }
+  const sep = document.createElement('div'); sep.className = 'cm-sep';
+  box.appendChild(sep);
+  drop.insertBefore(box, drop.firstChild);
+};
+window.cardMenuToggleFollow = async function(uid, name, el){
+  if(!currentUser){ closeOpenCardMenu(); openAuth(); return; }
+  if(el.dataset.busy) return;
+  el.dataset.busy = '1';
+  const wasFollowing = isFollowingUid(uid);
+  const followId = `${currentUser.uid}_${uid}`;
+  // instant feedback
+  if(_myFollowingCache){ if(wasFollowing) _myFollowingCache.delete(uid); else _myFollowingCache.add(uid); }
+  else if(!wasFollowing){ _myFollowingCache = new Set([uid]); }
+  paintCmFollow(el, uid, name);
+  try{
+    if(wasFollowing){
+      await deleteDoc(doc(db,'follows',followId));
+      updateDoc(doc(db,'users',uid),{followerCount:increment(-1)}).catch(()=>{});
+      updateDoc(doc(db,'users',currentUser.uid),{followingCount:increment(-1)}).catch(()=>{});
+    }else{
+      await setDoc(doc(db,'follows',followId),{followerId:currentUser.uid,followingId:uid,createdAt:serverTimestamp()});
+      updateDoc(doc(db,'users',uid),{followerCount:increment(1)}).catch(()=>{});
+      updateDoc(doc(db,'users',currentUser.uid),{followingCount:increment(1)}).catch(()=>{});
+      notif.notifyFollow(uid);
+    }
+    toast(wasFollowing ? `Unfollowed ${name}` : `Following ${name} ✅`);
+    // keep the card pills and suggestion buttons in step
+    document.querySelectorAll(`.acard-follow[data-pill-uid="${uid}"]`).forEach(b=>{ delete b.dataset.busy; b.classList.remove('done','fading'); });
+    syncFollowPills();
+    document.querySelectorAll(`[data-follow-uid="${uid}"]`).forEach(b=>{ b.textContent = wasFollowing ? 'Follow' : 'Following'; b.classList.toggle('following-btn', !wasFollowing); });
+    setTimeout(closeOpenCardMenu, 450);
+  }catch(e){
+    if(_myFollowingCache){ if(wasFollowing) _myFollowingCache.add(uid); else _myFollowingCache.delete(uid); }
+    paintCmFollow(el, uid, name);
+    toast('Could not update — try again');
+  }finally{ delete el.dataset.busy; }
 };
 
 /* writeFollowNotif moved to /notifications.js — see notif.notifyFollow() */
@@ -4993,7 +5107,7 @@ function topicChipsHtml(topics, wrapped, key){
   return `<div class="xs-topics${wrapped?' xs-wrapped':''}">${topics.map((t,i)=>{
     const c = (window.MSB_CAT_BY_CODE||{})[t.code];
     const label = c ? c.label.split(/[&,]/)[0].trim() : (t.code||'').toString().replace(/_/g,' ').toLowerCase().replace(/\b\w/g,m=>m.toUpperCase());
-    return `<button type="button" class="xs-topic-pill" onclick="runTopicIdx('${key}',${i})">${(window.msbCatIconSvg && window.msbCatIconSvg(t.code)) || TOPIC_FALLBACK_SVG}${esc(label)}</button>`;
+    return `<button type="button" class="xs-topic-pill" onclick="runTopicIdx('${key}',${i})"><span class="xs-hash" aria-hidden="true">#</span>${esc(label)}</button>`;
   }).join('')}</div>`;
 }
 window.runTopicIdx = function(key, i){ const l = window._xTopicLists[key]; if(l) runTopicSearch(l[i]); };
