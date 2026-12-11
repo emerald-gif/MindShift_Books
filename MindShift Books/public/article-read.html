@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <script>(function(){try{var c=localStorage.getItem('msb_theme'),d=c==='dark'||(c!=='light'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches),r=document.documentElement;r.setAttribute('data-theme',d?'dark':'light');r.style.colorScheme=d?'dark':'light';var p=(location.pathname.replace(/\/+$/,'')||'/').replace(/\.html$/,''),L={'/':'feed','/articles':'feed','/article-read':'read','/post-read':'read','/profile':'profile','/settings':'narrow','/message-settings':'narrow','/create-post':'compose','/write':'compose','/messages':'messages','/insights':'manage','/content-insights':'manage','/comment-manager':'manage','/library':'manage','/suggestions':'manage','/whats-new':'manage','/all-books':'wide','/free-ebooks':'wide'},k=L[p]||(p.indexOf('/profile/')==0?'profile':'');if(k)r.setAttribute('data-layout',k)}catch(e){}})()</script>
-<script src="/theme.js" defer></script>
+<script src="/theme.js?v=2" defer></script>
 <script src="/shell.js" defer></script>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js">
@@ -995,6 +995,7 @@ let repostCount = 0;
 let isReposted = false;
 let hasDownloaded = false;
 let downloadUnsub = null;
+let _authReady = false, _renderedUid, _renderWait = null;
 let _articleRendered = false; // true once the real content (not the skeleton) is on screen
 
 /* ── INIT ── */
@@ -1112,7 +1113,7 @@ async function loadArticleFromFirestore(){
         document.getElementById('hdrTitle').textContent = article.title;
         document.getElementById('copyUrl').textContent = location.href;
         _artLoadState = 'ok';
-        renderArticle();
+        renderOnce();
       } else {
         _artLoadState = 'ok';
         box.innerHTML = _notFoundHtml;
@@ -1188,8 +1189,10 @@ onAuthStateChanged(auth, async user => {
   if(sbSaved) sbSaved.style.display = isAuth ? 'block' : 'none';
   if(sbAuthCta) sbAuthCta.style.display = isAuth ? 'none' : 'block';
   if(user) notif.initNotifications(user.uid); else notif.clearNotifications();
+  _authReady = true;
+  if(article && (!_articleRendered || _renderedUid !== (user ? user.uid : null))) renderArticle();
   await loadMyProfile();
-  if(article) renderArticle();
+
 });
 
 // One-time check (not tied to the frequent download-count snapshot listener)
@@ -1294,7 +1297,16 @@ async function hydrateBookEmbeds(){
   });
 }
 
+// Draw the post once: wait for the (local, fast) login check so the page isn't drawn logged-out and then wiped and
+// redrawn logged-in — that redraw was the blink + second fetch. If the check is slow, draw anyway after 1.5s.
+function renderOnce(){
+  if(_authReady){ renderArticle(); return; }
+  clearTimeout(_renderWait);
+  _renderWait = setTimeout(()=>{ if(!_articleRendered) renderArticle(); }, 1500);
+}
 async function renderArticle(){
+  clearTimeout(_renderWait);
+  _renderedUid = currentUser ? currentUser.uid : null;
   // The article itself is already loaded at this point — everything below
   // (liked/saved/following/downloaded/repost state) is secondary per-user
   // data. It used to be awaited one-by-one before the skeleton was ever

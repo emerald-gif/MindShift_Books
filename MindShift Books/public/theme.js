@@ -316,13 +316,26 @@
     }
   }
   function showPage() { hiddenEls.forEach(function (k) { k.removeAttribute('data-edge-hid'); }); hiddenEls = []; }
+  // The phone's top bar (Safari's status-bar strip) takes the overlay's colour too, then goes back on close.
+  var barPrev = null;
+  function setBar(c) {
+    var m = document.querySelector('meta[name="theme-color"]'); if (!m) return;
+    if (barPrev === null) barPrev = m.getAttribute('content');
+    m.setAttribute('content', c);
+  }
+  function restoreBar() {
+    if (barPrev === null) return;
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', barPrev);
+    barPrev = null;
+  }
   function enable(overlay, color) {
     root.style.setProperty('--msb-edge-bg', color || '#000');
+    setBar(color || '#000');
     if (!on) { on = true; hidePage(overlay); root.classList.add('msb-edge-lock'); }
   }
   function disable() {
     if (!on) return; on = false;
-    root.classList.remove('msb-edge-lock'); root.style.removeProperty('--msb-edge-bg'); showPage();
+    root.classList.remove('msb-edge-lock'); root.style.removeProperty('--msb-edge-bg'); showPage(); restoreBar();
   }
   window.MSBEdge = {
     on: function (el, color) { manual = true; enable(el, color); },
