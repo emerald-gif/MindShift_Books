@@ -531,7 +531,11 @@ function signCloudinaryParams(params) {
 // Scheduled posts: save a post to go live later (see ./server/scheduled-posts.js)
 require('./server/scheduled-posts')(app, { db, admin, requireUser, pushNotif: pushRouter.pushNotif });
 // Text-only copy of the newest articles/posts for the in-app search, cached for 10 min so Firestore cost stays flat however many people search
-require('./server/search-index')(app, { db });
+// (wrapped so that if this optional file is ever missing or broken, the site still starts and search just uses what it already loaded)
+try { require('./server/search-index')(app, { db }); } catch (e) { console.error('[search-index] NOT LOADED:', e && e.message); }
+// Ratings and feedback from the support chat -> Firestore 'supportReviews' (admin list at /api/admin/support-reviews)
+// (wrapped for the same reason: a missing/broken file here must never stop the whole server from starting)
+try { require('./server/support-reviews')(app, { db, admin, optionalUser, requireAdminApi }); } catch (e) { console.error('[support-reviews] NOT LOADED:', e && e.message); }
 // Listen to articles: natural voice recorded once per article (needs AZURE_SPEECH_KEY / AZURE_SPEECH_REGION — without them the app just uses the phone's voice)
 require('./server/listen-audio')(app, { db, admin, requireUser });
 
