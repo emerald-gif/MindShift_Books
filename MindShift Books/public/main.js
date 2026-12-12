@@ -252,10 +252,17 @@ function genreTagHtml(genre) {
 window.__msbActiveCat = 'ALL';
 function applyMsbCategoryFilter(code) {
   window.__msbActiveCat = code || 'ALL';
-  const cards = document.querySelectorAll('#ourBooksGrid .our-book-item, #ourBooksGrid2 .our-book-item, #featuredGrid1 .swiper-card, #featuredGrid2 .swiper-card, #featuredGrid3 .swiper-card');
+  const active = window.__msbActiveCat;
+  const cards = document.querySelectorAll('#ourBooksGrid .our-book-item, #ourBooksGrid2 .our-book-item, #featuredGrid1 .swiper-card, #featuredGrid2 .swiper-card, #featuredGrid3 .swiper-card, #categoryShelves .swiper-card');
   cards.forEach(card => {
-    const match = window.__msbActiveCat === 'ALL' || card.dataset.msbCat === window.__msbActiveCat;
+    const match = active === 'ALL' || card.dataset.msbCat === active;
     card.style.display = match ? '' : 'none';
+  });
+  // Category shelves: filtered -> only that category's shelf. Unfiltered -> every shelf except the "thin" ones (a single book).
+  document.querySelectorAll('#categoryShelves .cat-shelf').forEach(sec => {
+    const thin = sec.dataset.thin === '1';
+    sec.style.display = active === 'ALL' ? (thin ? 'none' : '') : (sec.dataset.cat === active ? '' : 'none');
+    const t = sec.querySelector('.swiper-track'); if (t && window.updateSwiperArrows) window.updateSwiperArrows(t);
   });
   ['ourBooksSection', 'ourBooksSection2', 'featuredSection', 'featuredSection2', 'featuredSection3'].forEach(id => {
     const sec = document.getElementById(id);
@@ -319,14 +326,44 @@ function wishlistToggleButton(productId, opts) {
 }
 
 // Build the inner HTML for a single product card
-function productCardInner(p) {
-  const isFeatured = p.category !== 'ours';
+// Small "Trending" / "New" badge for the top-left of a cover. Trending (top 5 overall, last 7 days) wins over New.
+function cardBadgeHtml(p) {
+  if (p.trendingRank && p.trendingRank <= 5 && p.trendingScore > 0) return '<span class="card-badge card-badge--hot">Trending</span>';
+  if (p.isNew) return '<span class="card-badge card-badge--new">New</span>';
+  return '';
+}
+
+// A buyable book (yours, or an author's) drawn as a compact shelf card: price + add-to-cart instead of "Find on Amazon".
+function shelfBuyCard(p) {
+  return `
+    <div class="card-cover-wrap" data-product-id="${escapeHtml(p.id || '')}" data-action="review" style="cursor:pointer;">
+      <img src="${escapeHtml(p.coverMd || p.cover || '')}"${p.coverSm ? ` srcset="${escapeHtml(p.coverSm)} 360w, ${escapeHtml(p.coverMd || p.coverSm)} 720w" sizes="(min-width:700px) 220px, 46vw"` : ''} class="ebook-cover" alt="${escapeHtml(p.title || 'ebook')}" decoding="async" loading="lazy"/>
+      ${cardBadgeHtml(p)}
+      ${wishlistToggleButton(p.id, { cardOverlay: true })}
+    </div>
+    <div class="card-meta-row">${genreTagHtml(p.genre)}</div>
+    <div class="title">${escapeHtml(p.title || '')}</div>
+    <div class="card-author">${escapeHtml(p.author || '')}</div>
+    <div class="card-shelf-price">${formatPrice(p)}</div>
+    <div class="card-actions button-group" style="width:100%;margin-top:auto;">
+      <button class="btn review-btn" data-product-id="${escapeHtml(p.id || '')}" data-action="review">Details</button>
+      ${cartToggleButton(p.id)}
+    </div>
+  `;
+}
+
+// mode: 'our' = the New Releases row, 'shelf' = a swiper shelf, anything else = grids/search.
+function productCardInner(p, mode) {
+  const buyable = p.category === 'ours' || p.source === 'author';
+  const isFeatured = !buyable;
+  if (buyable && (mode === 'shelf' || (mode !== 'our' && p.category !== 'ours'))) return shelfBuyCard(p);
 
   if (isFeatured) {
     // Recommended read — compact grid card with container
     return `
       <div class="card-cover-wrap" data-product-id="${escapeHtml(p.id || '')}" data-action="review" style="cursor:pointer;">
         <img src="${escapeHtml(p.coverMd || p.cover || '')}"${p.coverSm ? ` srcset="${escapeHtml(p.coverSm)} 360w, ${escapeHtml(p.coverMd || p.coverSm)} 720w" sizes="(min-width:700px) 220px, 46vw"` : ''} class="ebook-cover" alt="${escapeHtml(p.title || 'ebook')}" decoding="async" loading="lazy"/>
+        ${cardBadgeHtml(p)}
         ${wishlistToggleButton(p.id, { cardOverlay: true })}
       </div>
       <div class="card-meta-row">
@@ -356,7 +393,8 @@ function productCardInner(p) {
     </div>
     <div class="card-cover-wrap" data-product-id="${escapeHtml(p.id || '')}" data-action="review" style="cursor:pointer;">
       <img src="${escapeHtml(p.coverMd || p.cover || '')}"${p.coverSm ? ` srcset="${escapeHtml(p.coverSm)} 360w, ${escapeHtml(p.coverMd || p.coverSm)} 720w" sizes="(min-width:700px) 240px, 60vw"` : ''} class="our-cover" alt="${escapeHtml(p.title || 'ebook')}" decoding="async" loading="lazy"/>
-      ${wishlistToggleButton(p.id, { cardOverlay: true })}
+      ${cardBadgeHtml(p)}
+        ${wishlistToggleButton(p.id, { cardOverlay: true })}
     </div>
     <div class="our-title" data-product-id="${escapeHtml(p.id || '')}" data-action="review" style="cursor:pointer;">${escapeHtml(p.title || '')}</div>
     <div class="card-price-block">
@@ -402,7 +440,7 @@ function renderGrid(grid, list, emptyMessage) {
     const card = document.createElement('div');
     card.className = isOurBooks ? 'our-book-item' : (isSwiper ? 'swiper-card' : 'product-card');
     card.dataset.msbCat = genreToMsbCat(p.genre) || '';
-    card.innerHTML = productCardInner(p);
+    card.innerHTML = productCardInner(p, isOurBooks ? 'our' : (isSwiper ? 'shelf' : 'grid'));
     grid.appendChild(card);
   });
   if (isSwiper) updateSwiperArrows(grid);
@@ -420,34 +458,34 @@ function updateSwiperArrows(track) {
   nextBtn.classList.toggle('is-hidden', track.scrollLeft >= maxScroll);
 }
 
-(function wireFeaturedSwipers() {
-  document.addEventListener('DOMContentLoaded', () => {
-    const wraps = document.querySelectorAll('.swiper-wrap');
-    wraps.forEach(wrap => {
-      const track = wrap.querySelector('.swiper-track');
-      const prevBtn = wrap.querySelector('[data-swiper-prev]');
-      const nextBtn = wrap.querySelector('[data-swiper-next]');
-      if (!track || !prevBtn || !nextBtn) return;
+// Wires one swiper (arrows + scroll) — also used for the category shelves, which are built after page load.
+function wireSwiperWrap(wrap) {
+  if (!wrap || wrap.dataset.wired) return;
+  const track = wrap.querySelector('.swiper-track');
+  const prevBtn = wrap.querySelector('[data-swiper-prev]');
+  const nextBtn = wrap.querySelector('[data-swiper-next]');
+  if (!track || !prevBtn || !nextBtn) return;
+  wrap.dataset.wired = '1';
 
-      const stepSize = () => {
-        const card = track.querySelector('.swiper-card, .our-book-item');
-        if (!card) return track.clientWidth;
-        const style = getComputedStyle(track);
-        const gap = parseFloat(style.columnGap || style.gap || '12');
-        return card.getBoundingClientRect().width + gap;
-      };
+  const stepSize = () => {
+    const card = track.querySelector('.swiper-card, .our-book-item');
+    if (!card) return track.clientWidth;
+    const style = getComputedStyle(track);
+    const gap = parseFloat(style.columnGap || style.gap || '12');
+    return card.getBoundingClientRect().width + gap;
+  };
 
-      nextBtn.addEventListener('click', () => {
-        track.scrollBy({ left: stepSize() * 2, behavior: 'smooth' });
-      });
-      prevBtn.addEventListener('click', () => {
-        track.scrollBy({ left: -stepSize() * 2, behavior: 'smooth' });
-      });
-      track.addEventListener('scroll', () => updateSwiperArrows(track), { passive: true });
-      window.addEventListener('resize', () => updateSwiperArrows(track));
-    });
+  nextBtn.addEventListener('click', () => {
+    track.scrollBy({ left: stepSize() * 2, behavior: 'smooth' });
   });
-})();
+  prevBtn.addEventListener('click', () => {
+    track.scrollBy({ left: -stepSize() * 2, behavior: 'smooth' });
+  });
+  track.addEventListener('scroll', () => updateSwiperArrows(track), { passive: true });
+  window.addEventListener('resize', () => updateSwiperArrows(track));
+}
+window.wireSwiperWrap = wireSwiperWrap;
+document.addEventListener('DOMContentLoaded', () => { document.querySelectorAll('.swiper-wrap').forEach(wireSwiperWrap); });
 
 // Keeps the free-eBook wishlist hearts (saved as "fe:<id>") in step with the
 // account's wishlist — runs after render and whenever the wishlist changes.
@@ -728,6 +766,59 @@ const OUR_BOOKS_SWIPER_ORDER_2 = [
   'the-money-mindset-gap'
 ];
 
+// ── Category shelves + New Releases (books page) ─────────────────────────────
+// One swiper per category (the general MindShift categories), holding every book that maps to it — yours, featured
+// and authors' — trending first. The "New Releases" row = your curated new titles, then authors' books published in the
+// last 30 days, then the top 3 trending books overall, so a hot older book also shows up there.
+function buildNewReleases(curated) {
+  const seen = new Set(), out = [];
+  const add = p => { if (p && !seen.has(p.id)) { seen.add(p.id); out.push(p); } };
+  curated.forEach(add);
+  PRODUCTS.filter(p => p.source === 'author' && p.isNew).sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0)).forEach(add);
+  PRODUCTS.filter(p => p.trendingRank && p.trendingRank <= 3 && p.trendingScore > 0).sort((a, b) => a.trendingRank - b.trendingRank).forEach(add);
+  return out.slice(0, 12);
+}
+
+function renderCategoryShelves(container) {
+  const cats = window.MSB_CATEGORIES || [];
+  const buckets = {};
+  PRODUCTS.forEach(p => { const code = genreToMsbCat(p.genre) || 'OTHER'; (buckets[code] = buckets[code] || []).push(p); });
+  const byTrend = (a, b) =>
+    (b.trendingScore || 0) - (a.trendingScore || 0) ||
+    (b.publishedAt || 0) - (a.publishedAt || 0) ||
+    ((a.category === 'ours' ? 0 : 1) - (b.category === 'ours' ? 0 : 1)) ||
+    String(a.title || '').localeCompare(String(b.title || ''));
+  const order = code => { const i = cats.findIndex(c => c.code === code); return i < 0 ? 99 : i; };
+  const shelves = Object.keys(buckets).map(code => {
+    const list = buckets[code].slice().sort(byTrend);
+    const meta = cats.find(c => c.code === code);
+    return { code, label: meta ? meta.label : 'More Great Reads', emoji: meta ? meta.emoji : '📚', list,
+             heat: list.slice(0, 3).reduce((t, p) => t + (p.trendingScore || 0), 0) };
+  }).sort((a, b) => (a.code === 'OTHER') - (b.code === 'OTHER') || b.heat - a.heat || b.list.length - a.list.length || order(a.code) - order(b.code));
+
+  const arrow = (dir, d) => `<button type="button" class="swiper-arrow swiper-arrow--${dir}" data-swiper-${dir} aria-label="${dir === 'next' ? 'Next' : 'Previous'} books"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><polyline points="${d}"></polyline></svg></button>`;
+  container.innerHTML = shelves.map(s => `
+    <section class="hero cat-shelf" data-cat="${escapeHtml(s.code)}" data-thin="${s.list.length < 2 ? '1' : '0'}" style="margin-top:28px">
+      <div class="section-head"><div class="section-label-row">
+        <h2>${s.emoji} ${escapeHtml(s.label)}</h2>
+        ${s.code !== 'OTHER' ? `<button type="button" class="section-view-all cat-viewall" data-cat="${escapeHtml(s.code)}">View all <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg></button>` : ''}
+      </div></div>
+      <div class="swiper-wrap"><div class="swiper-track" aria-live="polite"></div>${arrow('next', '9 18 15 12 9 6')}${arrow('prev', '15 18 9 12 15 6')}</div>
+    </section>`).join('');
+  container.querySelectorAll('.cat-shelf').forEach((sec, i) => {
+    renderGrid(sec.querySelector('.swiper-track'), shelves[i].list, 'No books yet.');
+    wireSwiperWrap(sec.querySelector('.swiper-wrap'));
+  });
+  if (!container.dataset.wired) {
+    container.dataset.wired = '1';
+    container.addEventListener('click', (e) => {
+      const b = e.target.closest('.cat-viewall'); if (!b) return;
+      if (window.msbSelectCategory) window.msbSelectCategory(b.dataset.cat); else if (window.applyMsbCategoryFilter) window.applyMsbCategoryFilter(b.dataset.cat);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+}
+
 function renderProducts() {
   const ourGrid = document.getElementById('ourBooksGrid');
   const ourGrid2 = document.getElementById('ourBooksGrid2');
@@ -763,17 +854,24 @@ function renderProducts() {
     groups.push(featuredBooks.slice(i * groupSize, (i + 1) * groupSize));
   }
 
-  if (ourSection) ourSection.style.display = ourSwiperBooks.length ? '' : 'none';
-  renderGrid(ourGrid, ourSwiperBooks, 'No books yet — check back soon.');
+  const shelvesEl = document.getElementById('categoryShelves');
+  const newReleases = shelvesEl ? buildNewReleases(ourSwiperBooks) : ourSwiperBooks;
+  if (ourSection) ourSection.style.display = newReleases.length ? '' : 'none';
+  renderGrid(ourGrid, newReleases, 'No books yet — check back soon.');
 
   if (ourSection2) ourSection2.style.display = ourSwiperBooks2.length ? '' : 'none';
   renderGrid(ourGrid2, ourSwiperBooks2, 'No books yet — check back soon.');
 
-  featuredSections.forEach((section, i) => {
-    if (!section) return;
-    section.style.display = groups[i].length ? '' : 'none';
-    renderGrid(featuredGrids[i], groups[i], 'No books available.');
-  });
+  if (shelvesEl) {
+    renderCategoryShelves(shelvesEl);                       // category shelves replace the three generic featured rows
+    featuredSections.forEach(section => { if (section) section.style.display = 'none'; });
+  } else {
+    featuredSections.forEach((section, i) => {
+      if (!section) return;
+      section.style.display = groups[i].length ? '' : 'none';
+      renderGrid(featuredGrids[i], groups[i], 'No books available.');
+    });
+  }
 
   if (window.applyMsbCategoryFilter) window.applyMsbCategoryFilter(window.__msbActiveCat || 'ALL');
 
