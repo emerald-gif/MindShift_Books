@@ -166,6 +166,7 @@
     { id: 'faq-refund', re: /\b(money back|cancel (my )?(order|purchase)|return (the|my) (book|order))\b/i }
   ];
   var GREET = /^(hi|hii+|hello|hey+|hiya|yo|hola|good (morning|afternoon|evening)|howdy|sup|what'?s up|how far)\b[\s!.,?]*$/i;
+  var RATE = /^(rate|rating|feedback|leave (a )?(review|feedback|rating)|give (a )?(review|feedback|rating)|i (want|would like|wanna) to (rate|review|leave (a )?(review|feedback))|can i (rate|review|leave feedback)( you| this| the chat| support)?|rate (this|the|your) (chat|support|service|assistant|bot))[\s?!.]*$/i;
   var THANKS = /\b(thanks|thank you|thank u|thx|appreciate|cheers|tnx)\b/i;
   var BYE = /^(bye|goodbye|see you|that'?s all|that is all|nothing else|no thanks|i'?m good|all good|ok(ay)? thanks?)[\s!.]*$/i;
   var AGENT = /\b(agent|human|representative|operator|real person|live person|live chat)\b|\b(talk|speak|chat|connect|transfer|escalate|get|need|want|request|contact|reach)\b.{0,24}\b(person|someone|somebody|staff|team|support team|customer (care|service))\b/i;
@@ -250,13 +251,14 @@
       if (!/[a-z0-9]/i.test(t)) return { parts: [{ html: pick('emoji', ['😊 Tell me what you need help with, or pick a topic.', '😊 I’m here! What can I help you with?']) }], chips: starterChips(), confidence: 'high' };
       if (/[\u0400-\u04ff\u0590-\u06ff\u0900-\u097f\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]/.test(t) || /\b(hola|gracias|como estas|buenos dias|bonjour|merci|comment (ca|ça) va|salut|obrigad[oa]|bom dia|tudo bem|ciao|danke|hallo)\b/i.test(t)) return { parts: [{ html: 'I can only chat in English right now. If you’d prefer to talk to a person, tap <strong>Agent</strong> at the top, or email ' + MAIL + '.' }], chips: [{ label: 'Talk to an agent', action: 'agent', primary: true }], confidence: 'none', offerAgent: true };
       if (GREET.test(t)) return { parts: [{ html: 'Hi' + first + '! What can I help you with today?' }], chips: starterChips(), confidence: 'high' };
-      if (BYE.test(t)) return { parts: [{ html: pick('bye', ['Happy to help! Come back any time. 👋', 'Take care! I’m here whenever you need me. 👋']) }], chips: [], confidence: 'high' };
+      if (BYE.test(t)) return { endOfChat: true, parts: [{ html: pick('bye', ['Happy to help! Come back any time. 👋', 'Take care! I’m here whenever you need me. 👋']) }], chips: [], confidence: 'high' };
       if (AGENT.test(lower)) return { parts: [], chips: [], confidence: 'high', handoff: true };
+      if (RATE.test(t)) return { parts: [], chips: [], confidence: 'high', rate: true };
       if (WHO.test(lower)) return { parts: [{ html: 'I’m the MindShift support assistant, an automated helper. I answer questions about MindShift Books from our Help Center and Terms, and I’m not a person. If you need one, I can connect you with a MindShift agent.' }], chips: [{ label: 'What can you help with?', send: 'what can you do' }, { label: 'Talk to an agent', action: 'agent' }], confidence: 'high' };
       if (CAN.test(t)) return this.topicMenu('I can help with questions about your account, buying and downloading books, writing and publishing, creator badges, the affiliate program, messages, safety and privacy. Pick a topic, or just ask in your own words:');
       if (HOWRU.test(lower)) return { parts: [{ html: 'Doing well, thanks for asking! What can I help you with?' }], chips: starterChips(), confidence: 'high' };
-      if (PRAISE.test(lower)) return { parts: [{ html: pick('praise', ['Thank you, that means a lot! Anything else I can help with?', 'Glad to hear it! Is there anything else you’d like to know?']) }], chips: [], confidence: 'high' };
-      if (THANKS.test(lower) && t.split(/\s+/).length <= 6) return { parts: [{ html: pick('thanks', ['You’re welcome! Is there anything else I can help with?', 'Anytime! Anything else on your mind?']) }], chips: [], confidence: 'high' };
+      if (PRAISE.test(lower)) return { endOfChat: true, parts: [{ html: pick('praise', ['Thank you, that means a lot! Anything else I can help with?', 'Glad to hear it! Is there anything else you’d like to know?']) }], chips: [], confidence: 'high' };
+      if (THANKS.test(lower) && t.split(/\s+/).length <= 6) return { endOfChat: true, parts: [{ html: pick('thanks', ['You’re welcome! Is there anything else I can help with?', 'Anytime! Anything else on your mind?']) }], chips: [], confidence: 'high' };
       if (URGENT.test(lower)) {
         return { parts: [{ html: 'I’m sorry, that sounds stressful. Payment and account problems need a person to look at your details, so I’d like to pass this to a MindShift agent.' }],
           chips: [{ label: 'Talk to an agent', action: 'agent', primary: true }, { label: 'Not now', action: 'dismiss' }], confidence: 'high', offerAgent: true };
@@ -318,7 +320,9 @@
   };
 
   /* ───────────────────────── chat state ───────────────────────── */
-  var state = { messages: [], mode: 'bot', email: '', issue: '', misses: 0, at: Date.now() };
+  function uid() { var a = new Uint8Array(10); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : a.forEach(function (_, i) { a[i] = Math.floor(Math.random() * 256); }); return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
+  function newState() { return { messages: [], mode: 'bot', email: '', issue: '', misses: 0, at: Date.now(), chatId: uid(), rated: null, ratePrompted: false, stats: { u: 0, answers: 0, helpful: 0, notHelpful: 0, faqs: [] } }; }
+  var state = newState();
   var user = { email: '', name: '' };
   var busy = false, queue = Promise.resolve(), lastShownId = 0, idSeq = 1;
 
@@ -326,12 +330,12 @@
   function load() {
     try {
       var s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
-      if (s && s.messages && s.messages.length && Date.now() - s.at < DAY) { state = s; idSeq = state.messages.reduce(function (m, x) { return Math.max(m, x.id); }, 0) + 1; lastShownId = idSeq; return true; }
+      if (s && s.messages && s.messages.length && Date.now() - s.at < DAY) { state = Object.assign(newState(), s); state.stats = Object.assign(newState().stats, s.stats || {}); idSeq = state.messages.reduce(function (m, x) { return Math.max(m, x.id); }, 0) + 1; lastShownId = idSeq; return true; }
     } catch (e) {}
     return false;
   }
-  function push(role, html, chips) {
-    var m = { id: idSeq++, role: role, html: html, chips: chips || null, ts: Date.now() };
+  function push(role, html, chips, extra) {
+    var m = Object.assign({ id: idSeq++, role: role, html: html, chips: chips || null, ts: Date.now() }, extra || {});
     state.messages.push(m); save(); render(); return m;
   }
 
@@ -341,6 +345,7 @@
     var last = state.messages[state.messages.length - 1], html = '', prevRole = null;
     state.messages.forEach(function (m, i) {
       if (m.role === 'sys') { html += '<div class="sys">' + m.html + '</div>'; prevRole = 'sys'; return; }
+      if (m.kind === 'rate') { html += rateHtml(m); prevRole = 'card'; return; }
       var first = prevRole !== m.role, isNew = m.id >= lastShownId;
       html += '<div class="row ' + m.role + (first ? ' first' : '') + (isNew ? ' in' : '') + '">' +
         (m.role === 'bot' ? '<img class="av' + (first ? '' : ' ghost') + '" src="/MINDSHIFT.jpg" alt="">' : '') +
@@ -380,7 +385,7 @@
   function handle(text) {
     var t = text.trim(); if (!t) return Promise.resolve();
     var lastM = state.messages[state.messages.length - 1], hadChips = !!(lastM && lastM.chips && lastM.chips.length);
-    clearChips(); push('user', t);
+    clearChips(); push('user', t); state.stats.u++;
     if (state.mode === 'ask_email') return takeEmail(t);
     if (state.mode === 'ask_issue') return takeIssue(t);
     return botTurn(t, hadChips);
@@ -394,6 +399,8 @@
     try { r = Brain.ready ? Brain.reply(t, { name: user.name, hadChips: hadChips }) : fallbackReply(); } catch (e) { console.error(e); r = fallbackReply(); }
     return Promise.resolve(r).catch(function () { return fallbackReply(); }).then(function (r) {
       if (r.handoff) return startHandoff();
+      if (r.rate) return state.rated ? say([{ html: 'You’ve already rated this chat, thank you! 💙' }], null) : promptRating('Sure! How would you rate this support chat?', true);
+      if (r.faq) { state.stats.answers++; if (state.stats.faqs.indexOf(r.faq) < 0 && state.stats.faqs.length < 10) state.stats.faqs.push(r.faq); save(); }
       if (r.confidence === 'none' || r.confidence === 'low') state.misses++; else state.misses = 0;
       if (state.misses >= 2 && r.confidence !== 'high') {
         state.misses = 0;
@@ -402,7 +409,9 @@
         });
       }
       if (state.mode === 'requested' && r.confidence !== 'none') r.chips = (r.chips || []).filter(function (c) { return c.action !== 'agent'; });
-      return say(r.parts, r.chips);
+      return say(r.parts, r.chips).then(function () {
+        if (r.endOfChat && state.stats.answers >= 1) return promptRating('Before you go, how would you rate this support chat?');
+      });
     });
   }
   function topicChips() {
@@ -439,13 +448,15 @@
       [{ label: 'Send to an agent', action: 'confirmsend', primary: true }, { label: 'Change something', action: 'edithandoff' }]);
   }
   function sendHandoff() {
-    var transcript = state.messages.filter(function (m) { return m.role !== 'sys'; }).map(function (m) { return { who: m.role, text: textOf(m.role === 'user' ? esc(m.html) : m.html) }; });
+    var transcript = state.messages.filter(function (m) { return m.role !== 'sys' && !m.kind; }).map(function (m) { return { who: m.role, text: textOf(m.role === 'user' ? esc(m.html) : m.html) }; });
     var res = Handoff.request({ email: state.email, name: user.name, issue: state.issue, transcript: transcript });
     state.mode = 'requested'; save();
     push('sys', 'Agent requested');
     return say([{ html: res.ok ? 'Done. I’ve opened your email app with everything filled in. <strong>Just press Send</strong> and a MindShift agent will reply to ' + esc(state.email) + '.' : 'Something went wrong. Please email ' + SUPPORT_EMAIL + ' directly.' },
       { html: 'If nothing opened, tap <strong>Copy message</strong> and email it to <a href="mailto:' + SUPPORT_EMAIL + '">' + SUPPORT_EMAIL + '</a>. I can still answer quick questions here.' }],
-      [{ label: 'Open email again', action: 'openmail', primary: true }, { label: 'Copy message', action: 'copy' }]);
+      [{ label: 'Open email again', action: 'openmail', primary: true }, { label: 'Copy message', action: 'copy' }]).then(function () {
+      return promptRating('While you wait: how was your experience with this chat so far?');
+    });
   }
   function copyText(s) {
     if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(s);
@@ -467,8 +478,10 @@
       case 'openmail': if (Handoff.last) { var a = document.createElement('a'); a.href = Handoff.last.href; document.body.appendChild(a); a.click(); a.remove(); } return Promise.resolve();
       case 'copy': return copyText(Handoff.last ? 'To: ' + SUPPORT_EMAIL + '\nSubject: ' + Handoff.last.subject + '\n\n' + Handoff.last.body : '').then(function () { push('sys', 'Message copied'); });
       case 'helpful': try { var f = JSON.parse(localStorage.getItem('msb_support_feedback') || '[]'); f.push({ at: Date.now(), ok: 1 }); localStorage.setItem('msb_support_feedback', JSON.stringify(f.slice(-100))); } catch (e) {}
-        push('user', 'That helped'); return say([{ html: 'Glad I could help! Anything else?' }], null);
-      case 'nothelpful': push('user', 'Not quite'); return say([{ html: 'Sorry about that. You can rephrase your question, or I can pass you to a MindShift agent.' }], [{ label: 'Talk to an agent', action: 'agent', primary: true }, { label: 'I’ll rephrase', action: 'dismiss' }]);
+        push('user', 'That helped'); state.stats.helpful++; save();
+        if (state.rated || state.ratePrompted) return say([{ html: 'Glad I could help! Anything else?' }], null);
+        return promptRating('Glad I could help! How would you rate this support chat?');
+      case 'nothelpful': push('user', 'Not quite'); state.stats.notHelpful++; save(); return say([{ html: 'Sorry about that. You can rephrase your question, or I can pass you to a MindShift agent.' }], [{ label: 'Talk to an agent', action: 'agent', primary: true }, { label: 'I’ll rephrase', action: 'dismiss' }]);
       case 'dismiss': return say([{ html: 'Okay. Go ahead and type your question.' }], null);
       case 'topics': return say([{ html: 'Pick a topic, or just type your question:' }], topicChips());
       case 'cat': {
@@ -482,6 +495,91 @@
     return Promise.resolve();
   }
   function enqueue(fn) { queue = queue.then(fn).catch(function (e) { console.error(e); busy = false; render(); }); return queue; }
+
+  /* ───────────────────────── reviews ───────────────────────── */
+  // PLUG POINT 3: where a review goes. Version 1 posts to our own server, which validates it and saves it to Firestore
+  // (collection supportReviews, one record per chat). See server/support-reviews.js. The admin list is GET /api/admin/support-reviews.
+  function authHeader() {
+    return new Promise(function (res) {
+      try {
+        var u = window.firebase && firebase.auth && firebase.auth().currentUser; if (!u) return res({});
+        var t = setTimeout(function () { res({}); }, 1500);
+        u.getIdToken().then(function (tok) { clearTimeout(t); res({ Authorization: 'Bearer ' + tok }); }).catch(function () { clearTimeout(t); res({}); });
+      } catch (e) { res({}); }
+    });
+  }
+  var Reviews = {
+    send: function (p) {
+      return authHeader().then(function (h) {
+        return fetch('/api/support/review', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, h), body: JSON.stringify(p), keepalive: true, credentials: 'same-origin' });
+      }).then(function (r) { if (r.ok) return { ok: true }; if (r.status >= 500 || r.status === 429) throw new Error('retry'); return { ok: false }; });
+    }
+  };
+  // If the network drops, the review waits on the device and is sent the next time the chat opens
+  var QUEUE_KEY = 'msb_support_review_queue';
+  function queueReview(p) { try { var q = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]').filter(function (x) { return x.chatId !== p.chatId; }); q.push(p); localStorage.setItem(QUEUE_KEY, JSON.stringify(q.slice(-10))); } catch (e) {} }
+  function flushReviews() { try { var q = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); if (!q.length) return; localStorage.removeItem(QUEUE_KEY); q.forEach(function (p) { Reviews.send(p).catch(function () { queueReview(p); }); }); } catch (e) {} }
+  function submitReview(p) { return Reviews.send(p).catch(function () { queueReview(p); return { ok: false, queued: true }; }); }
+  function reviewPayload(m) {
+    var st = state.stats;
+    return { chatId: state.chatId, rating: m.stars, reasons: m.reasons.slice(), comment: m.text || '', helpful: st.helpful, notHelpful: st.notHelpful, userMessages: st.u,
+      agentRequested: state.mode === 'requested', mode: state.mode === 'requested' ? 'agent_requested' : 'bot', topics: st.faqs.slice(0, 10), lang: (navigator.language || '').slice(0, 20) };
+  }
+
+  var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"/></svg>';
+  var R_LOW = [['didnt_answer', 'Didn’t answer my question'], ['wrong_answer', 'Wrong answer'], ['confusing', 'Confusing'], ['wanted_person', 'I wanted a person'], ['too_slow', 'Too slow']];
+  var R_HIGH = [['quick', 'Quick'], ['clear', 'Clear answer'], ['found_answer', 'Found what I needed'], ['easy', 'Easy to use']];
+  function starRow(n, live) {
+    var h = '';
+    for (var i = 1; i <= 5; i++) h += live ? '<button type="button" class="star' + (i <= n ? ' on' : '') + '" role="radio" aria-checked="' + (i === n) + '" aria-label="' + i + ' out of 5" data-v="' + i + '">' + STAR + '</button>'
+      : '<span class="star' + (i <= n ? ' on' : '') + '">' + STAR + '</span>';
+    return h;
+  }
+  function rateHtml(m) {
+    if (m.stage === 'skipped') return '';
+    if (m.stage === 'done') return '<div class="ratebox done" data-id="' + m.id + '"><div class="stars" aria-hidden="true">' + starRow(m.stars, false) + '</div><div class="rt">Thank you! Your feedback helps us make support better. 💙</div></div>';
+    var h = '<div class="ratebox" data-id="' + m.id + '"><div class="rt">' + (m.stage === 'stars' ? 'Tap a star to rate' : 'Thanks for rating! Want to tell us more? <span class="opt">(optional)</span>') + '</div>' +
+      '<div class="stars" role="radiogroup" aria-label="Rating out of 5">' + starRow(m.stars, true) + '</div>';
+    if (m.stage === 'stars') return h + '<button type="button" class="rate-link" data-act="notnow">Not now</button></div>';
+    var list = m.stars >= 4 ? R_HIGH : R_LOW;
+    return h + '<div class="reasons">' + list.map(function (r) { return '<button type="button" class="rchip' + (m.reasons.indexOf(r[0]) >= 0 ? ' sel' : '') + '" data-reason="' + r[0] + '">' + r[1] + '</button>'; }).join('') + '</div>' +
+      '<textarea class="rate-text" rows="2" maxlength="500" placeholder="' + (m.stars >= 4 ? 'Anything you’d like to add?' : 'What could we do better?') + '" aria-label="Your feedback">' + esc(m.text || '') + '</textarea>' +
+      '<div class="rate-acts"><button type="button" class="rate-send" data-act="send">Send</button></div></div>';
+  }
+  // Ask once per chat, at a natural ending. force = the person asked (or tapped "Rate this chat").
+  function promptRating(lead, force) {
+    if (state.rated) return Promise.resolve();
+    if (state.ratePrompted && !force) return Promise.resolve();
+    state.ratePrompted = true; save();
+    return say([{ html: lead || 'How would you rate this support chat?' }], null).then(function () {
+      push('bot', '', null, { kind: 'rate', stage: 'stars', stars: 0, reasons: [], text: '' });
+    });
+  }
+  function cardMsg(el) { var b = el.closest('.ratebox'), id = b ? +b.dataset.id : 0; return state.messages.filter(function (x) { return x.id === id; })[0]; }
+  log.addEventListener('click', function (e) {
+    var star = e.target.closest('.star[data-v]');
+    if (star) {
+      var m = cardMsg(star); if (!m) return; var v = +star.dataset.v;
+      if ((v >= 4) !== (m.stars >= 4)) m.reasons = [];
+      m.stars = v; m.stage = 'detail'; state.rated = v; save(); render();
+      submitReview(reviewPayload(m));                    // saved straight away, so a tap-and-leave still counts
+      return;
+    }
+    var rc = e.target.closest('.rchip');
+    if (rc) { var mm = cardMsg(rc); if (!mm) return; var k = rc.dataset.reason, i = mm.reasons.indexOf(k); if (i >= 0) mm.reasons.splice(i, 1); else mm.reasons.push(k); rc.classList.toggle('sel', i < 0); save(); return; }
+    var act = e.target.closest('[data-act]');
+    if (!act) return;
+    var card = cardMsg(act); if (!card) return;
+    if (act.dataset.act === 'notnow') { card.stage = 'skipped'; save(); render(); return; }
+    if (act.dataset.act === 'send') {
+      var ta = log.querySelector('.ratebox[data-id="' + card.id + '"] .rate-text'); if (ta) card.text = ta.value.slice(0, 500);
+      card.stage = 'done'; save(); render();
+      submitReview(reviewPayload(card));
+      if (card.stars <= 2 && state.mode !== 'requested') enqueue(function () { return say([{ html: 'I’m sorry we fell short. Would you like a MindShift agent to take a look?' }], [{ label: 'Talk to an agent', action: 'agent', primary: true }, { label: 'No thanks', action: 'dismiss' }]); });
+    }
+  });
+  log.addEventListener('input', function (e) { if (e.target.classList && e.target.classList.contains('rate-text')) { var m = cardMsg(e.target); if (m) m.text = e.target.value.slice(0, 500); } });
+  log.addEventListener('focusout', function (e) { if (e.target.classList && e.target.classList.contains('rate-text')) save(); });
 
   /* ───────────────────────── wiring ───────────────────────── */
   var ta = $('msg'), sendBtn = $('send');
@@ -499,10 +597,11 @@
 
   // start a fresh chat (with an in-page confirmation)
   function sheet(on) { $('sheet').classList.toggle('on', on); $('sheetBack').classList.toggle('on', on); }
-  $('newBtn').addEventListener('click', function () { sheet(true); });
+  $('newBtn').addEventListener('click', function () { $('sheetRate').hidden = !(state.stats.u >= 2 && !state.rated); sheet(true); });
+  $('sheetRate').addEventListener('click', function () { sheet(false); enqueue(function () { return promptRating('How would you rate this support chat?', true); }); });
   $('sheetBack').addEventListener('click', function () { sheet(false); });
   $('sheetNo').addEventListener('click', function () { sheet(false); });
-  $('sheetYes').addEventListener('click', function () { sheet(false); try { localStorage.removeItem(STORE_KEY); } catch (e) {} state = { messages: [], mode: 'bot', email: '', issue: '', misses: 0, at: Date.now() }; idSeq = 1; lastShownId = 0; greet(); });
+  $('sheetYes').addEventListener('click', function () { sheet(false); try { localStorage.removeItem(STORE_KEY); } catch (e) {} state = newState(); idSeq = 1; lastShownId = 0; greet(); });
 
   // keep the composer above the phone keyboard
   function fit() {
@@ -531,5 +630,6 @@
     var q = new URLSearchParams(location.search).get('q');           // e.g. /support-chat?q=refund opens with that question
     if (q) enqueue(function () { return handle(q); });
   });
-  window.MSBSupport = { Brain: Brain, Handoff: Handoff };          // so a later version can swap these in
+  setTimeout(flushReviews, 1500);
+  window.MSBSupport = { Brain: Brain, Handoff: Handoff, Reviews: Reviews };          // so a later version can swap these in
 })();

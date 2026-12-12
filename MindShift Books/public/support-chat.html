@@ -93,6 +93,27 @@ body{background:var(--bg)}
 .sheet button{flex:1;height:48px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-weight:700;cursor:pointer}
 .sheet button.go{background:var(--blue);border-color:var(--blue);color:#fff}
 
+/* rating card */
+.ratebox{margin:12px 0 6px 36px;max-width:min(100%,430px);padding:14px 16px;background:#fff;border:1px solid var(--line);border-radius:16px;animation:rise .3s .05s both}
+.ratebox .rt{font-size:14.5px;font-weight:700;color:var(--ink);margin-bottom:6px}
+.ratebox .opt{font-weight:500;color:var(--mut)}
+.stars{display:flex;gap:2px;margin:2px -4px 4px}
+.star{display:grid;place-items:center;width:44px;height:44px;border:0;background:none;padding:0;border-radius:10px;color:#cdd5e1;cursor:pointer;transition:transform .12s,color .12s}
+.star svg{width:30px;height:30px;fill:currentColor}
+.star.on{color:#f5b301}
+button.star:hover{transform:scale(1.1)}button.star:active{transform:scale(.92)}
+.ratebox.done .stars{margin-bottom:6px}
+.ratebox.done .star{width:30px;height:30px;cursor:default}.ratebox.done .star svg{width:22px;height:22px}
+.reasons{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 10px}
+.rchip{padding:8px 12px;border-radius:99px;border:1.5px solid #c9d7ff;background:#fff;color:var(--bd);font-size:13.5px;font-weight:700;cursor:pointer;line-height:1.2;transition:background .15s}
+.rchip.sel{background:var(--blue);border-color:var(--blue);color:#fff}
+.rate-text{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;line-height:1.4;background:var(--bg);resize:none;outline:none}
+.rate-text:focus{border-color:var(--blue);background:#fff}
+.rate-acts{display:flex;justify-content:flex-end;margin-top:10px}
+.rate-send{height:42px;padding:0 22px;border:0;border-radius:12px;background:var(--blue);color:#fff;font-weight:800;font-size:15px;cursor:pointer}
+.rate-send:hover{background:var(--bd)}
+.rate-link{border:0;background:none;padding:6px 0 0;color:var(--mut);font-size:13.5px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.sheet .rate-first{width:100%;margin-bottom:10px;background:var(--tonal);border-color:#c9d7ff;color:var(--bd)}
 .app:not(.ready) .log{opacity:0}
 @media(prefers-reduced-motion:reduce){.row.in,.chips{animation:none}.typing i{animation:none;opacity:.7}.log{scroll-behavior:auto}}
 </style>
@@ -125,6 +146,7 @@ body{background:var(--bg)}
 <div class="sheet" id="sheet" role="dialog" aria-label="Start a new chat">
   <h2>Start a new chat?</h2>
   <p>This clears the conversation on this device.</p>
+  <button type="button" class="rate-first" id="sheetRate" hidden>⭐ Rate this chat first</button>
   <div class="btns"><button type="button" id="sheetNo">Cancel</button><button type="button" class="go" id="sheetYes">Start new chat</button></div>
 </div>
 
@@ -132,7 +154,7 @@ body{background:var(--bg)}
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="/auth.js"></script>
-<script src="/support-chat.js?v=3"></script>
+<script src="/support-chat.js?v=4"></script>
 <script>
 // On support.mindshiftbooks.shop, links to the rest of the site (sign in, library, home...) go to the main domain; support's own pages stay here.
 (function(){
