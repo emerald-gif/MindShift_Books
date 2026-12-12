@@ -312,7 +312,7 @@
 '.msbls-ctl .pp svg{width:34px;height:34px}' +
 '.msbls-ctl button:active{transform:scale(.92)}' +
 '.msbls-who{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;opacity:.95;flex:none}' +
-'.msbls-who img{pointer-events:none;-webkit-user-drag:none;width:32px;height:32px;border-radius:50%;object-fit:cover;background:rgba(255,255,255,.1);background-clip:padding-box;border:1px solid rgba(255,255,255,.25)}' +
+'.msbls-who .msbls-av{pointer-events:none;-webkit-user-drag:none;width:32px;height:32px;border-radius:50%;object-fit:cover;background:rgba(255,255,255,.1);background-clip:padding-box;border:1px solid rgba(255,255,255,.25)}' +
 '.msbls-title{font-size:21px;font-weight:800;letter-spacing:-.01em;line-height:1.25;margin:10px 0 16px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;flex:none}' +
 '.msbls-track{position:relative;height:30px;display:flex;align-items:center;touch-action:none;cursor:pointer;flex:none}' +
 '.msbls-track::before{content:"";position:absolute;left:0;right:0;height:6px;border-radius:3px;background:rgba(255,255,255,.28)}' +
@@ -339,7 +339,7 @@
       '<div class="msbls-ctl"><button class="sk msbls-b10" type="button" aria-label="Back 10 seconds">' + ICON.back + '</button>' +
       '<button class="pp msbls-fpp" type="button" aria-label="Play or pause"></button>' +
       '<button class="sk msbls-f30" type="button" aria-label="Forward 30 seconds">' + ICON.fwd + '</button></div>' +
-      '<div class="msbls-who"><img alt=""><span></span></div><div class="msbls-title"></div>' +
+      '<div class="msbls-who"><img class="msbls-av" alt=""><span></span></div><div class="msbls-title"></div>' +
       '<div class="msbls-track"><div class="msbls-fill"></div><div class="msbls-knob"></div></div><div class="msbls-times"><span class="msbls-el">0:00</span><span class="msbls-tt">0:00</span></div>' +
       '<div class="msbls-row"><button class="msbls-pill msbls-spd" type="button" aria-label="Playback speed">1x</button>' +
       '<button class="msbls-ib msbls-stop" type="button" aria-label="Stop and close">' + ICON.close + '</button></div></div>';
@@ -349,7 +349,7 @@
     el.thumb = q(m, '.msbls-thumb'); el.mtitle = q(m, '.msbls-meta b'); el.mauthor = q(m, '.msbls-by span');
     el.mpp = q(m, '.msbls-mpp'); el.hair = q(m, '.msbls-hair');
     el.bg = q(f, '.msbls-bg'); el.art = q(f, '.msbls-art img'); el.fpp = q(f, '.msbls-fpp');
-    el.av = q(f, '.msbls-who img'); el.who = q(f, '.msbls-who span'); el.ftitle = q(f, '.msbls-title');
+    el.av = q(f, '.msbls-av'); el.who = q(f, '.msbls-who span'); el.ftitle = q(f, '.msbls-title');
     el.track = q(f, '.msbls-track'); el.fill = q(f, '.msbls-fill'); el.knob = q(f, '.msbls-knob'); el.el = q(f, '.msbls-el'); el.tt = q(f, '.msbls-tt'); el.spd = q(f, '.msbls-spd');
 
     var toggle = function(){ if(S.playing) pause(); else{ if(S.idx >= S.chunks.length) S.idx = 0; play(); } };
