@@ -13,7 +13,13 @@
 //     — once it's used up, new recordings stop and the app falls back to the phone's own voice; saved audio keeps playing
 //   • articles over MAX_CHARS are not recorded
 //
-// Two voice providers (pick ONE in Render → Environment):
+// Three voice providers (pick ONE in Render → Environment):
+//
+//  C) Deepgram  — NO credit card needed ($200 free credit on sign-up, doesn't expire ≈ 700+ articles)
+//   TTS_PROVIDER=deepgram
+//   DEEPGRAM_API_KEY      from console.deepgram.com → API Keys
+//   DEEPGRAM_TTS_MODEL    optional, default aura-2-thalia-en (female). Male: aura-2-apollo-en, aura-2-orion-en, aura-2-arcas-en
+//   TTS_MONTHLY_CHAR_CAP  optional (default 500 000 characters ≈ $15 of credit a month)
 //
 //  A) Google (no new account — uses the Google Cloud project your Firebase already lives in)
 //   TTS_PROVIDER=google
@@ -41,12 +47,15 @@ const FORMAT = 'audio-24khz-48kbitrate-mono-mp3';
 module.exports = function listenAudio(app, { db, admin, requireUser }) {
   const KEY = process.env.AZURE_SPEECH_KEY || '';
   const REGION = process.env.AZURE_SPEECH_REGION || '';
-  const PROVIDER = (process.env.TTS_PROVIDER || (KEY && REGION ? 'azure' : '')).toLowerCase();       // 'azure' | 'google' | '' (off)
-  const VOICE = PROVIDER === 'google' ? (process.env.GOOGLE_TTS_VOICE || 'en-GB-Neural2-B') : (process.env.AZURE_TTS_VOICE || 'en-NG-EzinneNeural');
-  const CAP = Number(process.env.TTS_MONTHLY_CHAR_CAP || (PROVIDER === 'google' ? 900000 : 450000));
+  const DG_KEY = process.env.DEEPGRAM_API_KEY || '';
+  const PROVIDER = (process.env.TTS_PROVIDER || (KEY && REGION ? 'azure' : DG_KEY ? 'deepgram' : '')).toLowerCase();   // 'azure' | 'google' | 'deepgram' | '' (off)
+  const VOICE = PROVIDER === 'google' ? (process.env.GOOGLE_TTS_VOICE || 'en-GB-Neural2-B')
+              : PROVIDER === 'deepgram' ? (process.env.DEEPGRAM_TTS_MODEL || 'aura-2-thalia-en')
+              : (process.env.AZURE_TTS_VOICE || 'en-NG-EzinneNeural');
+  const CAP = Number(process.env.TTS_MONTHLY_CHAR_CAP || (PROVIDER === 'google' ? 900000 : PROVIDER === 'deepgram' ? 500000 : 450000));
   const MAX_BYTES = PROVIDER === 'google' ? 4300 : 9000;          // Google refuses requests over 5 000 bytes; Azure's limit is far higher
   const CLOUD = process.env.CLOUDINARY_CLOUD_NAME, CKEY = process.env.CLOUDINARY_API_KEY, CSECRET = process.env.CLOUDINARY_API_SECRET;
-  const providerReady = () => PROVIDER === 'google' || (PROVIDER === 'azure' && KEY && REGION);
+  const providerReady = () => PROVIDER === 'google' || (PROVIDER === 'azure' && KEY && REGION) || (PROVIDER === 'deepgram' && DG_KEY);
   const configured = () => !!(providerReady() && CLOUD && CKEY && CSECRET && db);
 
   const readCache = new Map();              // id -> { t, v }   (60 s memory so a popular article isn't a Firestore read per tap)
@@ -128,6 +137,71 @@ module.exports = function listenAudio(app, { db, admin, requireUser }) {
     return Buffer.from(j.audioContent, 'base64');
   }
 
+  /* ---------- Deepgram ----------
+     Deepgram takes plain text only (max 2 000 characters a request, no pause tags), so each paragraph is spoken on its own
+     and we join the pieces with real silence of the right length (built from the first piece's own MP3 settings). */
+  const DG_MAX = 1900;
+  const T_BR1 = [0,32,40,48,56,64,80,96,112,128,160,192,224,256,320], T_BR2 = [0,8,16,24,32,40,48,56,64,80,96,112,128,144,160];
+  const T_SR = { 3: [44100,48000,32000], 2: [22050,24000,16000], 0: [11025,12000,8000] };
+  function stripTags(b) {                                                    // ID3v2 at the start, ID3v1 at the end
+    let o = 0, e = b.length;
+    if (b.length > 10 && b.toString('latin1', 0, 3) === 'ID3') o = 10 + (((b[6] & 127) << 21) | ((b[7] & 127) << 14) | ((b[8] & 127) << 7) | (b[9] & 127));
+    if (e - o > 128 && b.toString('latin1', e - 128, e - 125) === 'TAG') e -= 128;
+    return b.slice(o, e);
+  }
+  function firstFrame(b) {                                                   // → silent-frame template, or null
+    for (let i = 0; i + 4 < Math.min(b.length, 4000); i++) {
+      if (b[i] !== 0xFF || (b[i + 1] & 0xE0) !== 0xE0) continue;
+      const ver = (b[i + 1] >> 3) & 3, layer = (b[i + 1] >> 1) & 3, bri = (b[i + 2] >> 4) & 15, sri = (b[i + 2] >> 2) & 3;
+      if (layer !== 1 || ver === 1 || bri === 0 || bri === 15 || sri === 3) continue;                   // Layer III only
+      const kbps = (ver === 3 ? T_BR1 : T_BR2)[bri], sr = T_SR[ver][sri];
+      const len = ver === 3 ? Math.floor(144 * kbps * 1000 / sr) : Math.floor(72 * kbps * 1000 / sr);   // no padding
+      const f = Buffer.alloc(len, 0); b.copy(f, 0, i, i + 4);
+      f[1] |= 1; f[2] &= ~2;                                                                            // "no CRC", "no padding"
+      return { frame: f, samples: ver === 3 ? 1152 : 576, sr };
+    }
+    return null;
+  }
+  function silence(tpl, ms) {
+    if (!tpl || ms <= 0) return Buffer.alloc(0);
+    const n = Math.max(1, Math.round(ms / 1000 * tpl.sr / tpl.samples));
+    return Buffer.concat(Array(n).fill(tpl.frame));
+  }
+  async function synthDeepgram(text) {
+    const r = await fetch(`https://api.deepgram.com/v1/speak?model=${encodeURIComponent(VOICE)}&encoding=mp3&bit_rate=48000`, {
+      method: 'POST', headers: { Authorization: 'Token ' + DG_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ text }), timeout: 60000
+    });
+    if (!r.ok) throw new Error('Deepgram ' + r.status + ' ' + (await r.text().catch(() => '')).slice(0, 140));
+    return r.buffer();
+  }
+  // article → [{ text, gap }]  (gap = pause in ms after it)
+  function deepgramSegments(intro, blocks) {
+    const segs = [{ text: intro, gap: 750 }];
+    for (const b of blocks) {
+      const sentences = (b.t.match(/[^.!?…]+(?:[.!?…]+["'”’)\]]*|$)\s*/g) || [b.t]).map(x => x.trim()).filter(Boolean);
+      const groups = []; let g = '';
+      for (const x of sentences) {
+        if (x.length > DG_MAX) { if (g) { groups.push(g); g = ''; } for (let i = 0; i < x.length; i += DG_MAX - 100) groups.push(x.slice(i, i + DG_MAX - 100)); continue; }
+        if (g && g.length + 1 + x.length > DG_MAX) { groups.push(g); g = ''; }
+        g = g ? g + ' ' + x : x;
+      }
+      if (g) groups.push(g);
+      groups.forEach((t, i) => segs.push({ text: t, gap: i < groups.length - 1 ? 60 : (b.h ? 700 : 450) }));
+      if (b.h && segs.length > 1) segs[segs.length - groups.length - 1].gap = Math.max(segs[segs.length - groups.length - 1].gap, 600);   // breathe before a heading
+    }
+    return segs;
+  }
+  async function makeDeepgram(p) {
+    const segs = deepgramSegments(p.intro, p.blocks), out = new Array(segs.length);
+    let next = 0;
+    await Promise.all(Array.from({ length: 3 }, async () => {                // 3 at a time: quick, and kind to the rate limit
+      while (next < segs.length) { const i = next++; out[i] = stripTags(await synthDeepgram(segs[i].text)); }
+    }));
+    const tpl = firstFrame(out[0]), parts = [];
+    out.forEach((b, i) => { parts.push(b); parts.push(silence(tpl, segs[i].gap)); });
+    return Buffer.concat(parts);
+  }
+
   /* ---------- Azure ---------- */
   async function synth(inner) {
     if (PROVIDER === 'google') return synthGoogle(inner);
@@ -207,10 +281,14 @@ module.exports = function listenAudio(app, { db, admin, requireUser }) {
     const have = await cached(id, p.hash);
     if (have && have.hash === p.hash && have.url) return { url: have.url, chars: have.chars };     // someone else made it first
     if ((await budgetLeft()) < p.chars) return { error: 'budget' };
-    const parts = toSsmlChunks(p.intro, p.blocks);
-    const bufs = [];
-    for (const part of parts) bufs.push(await synth(part));                                          // in order; 24 kHz mono mp3 frames join cleanly
-    const mp3 = Buffer.concat(bufs);
+    let mp3;
+    if (PROVIDER === 'deepgram') mp3 = await makeDeepgram(p);
+    else {
+      const parts = toSsmlChunks(p.intro, p.blocks);
+      const bufs = [];
+      for (const part of parts) bufs.push(await synth(part));                                          // in order; 24 kHz mono mp3 frames join cleanly
+      mp3 = Buffer.concat(bufs);
+    }
     const url = await upload(mp3, `${id}_${p.hash.slice(0, 8)}`);
     await spend(p.chars);
     const doc = { hash: p.hash, url, chars: p.chars, bytes: mp3.length, voice: VOICE, createdAt: Date.now() };
