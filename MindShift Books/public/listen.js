@@ -1,6 +1,7 @@
 /* MindShift Books — "Listen to this article".
-   Free version: uses the phone's built-in voice (speechSynthesis). Short chime, then a spoken intro (title + author),
-   then the article. A mini player pill sits at the bottom; tapping it opens the full-screen player.
+   Plays a short podcast-style jingle (made in code), then a natural-voice recording of the article — recorded once on the
+   server (server/listen-audio.js) and shared with everyone. If there's no recording and none can be made, it falls back to
+   the phone's own voice. A mini player pill sits at the bottom; tapping it opens the full-screen player.
 
    MSBListen.start({ key, title, author, avatar, cover, bodyEl })   — call from a tap (iPhone needs that)
    MSBListen.stop()
@@ -10,8 +11,9 @@
   var synth = window.speechSynthesis;
   var CPS = 15;                              // spoken characters per second at 1x (used for the time estimates)
   var RATES = [0.8, 1, 1.25, 1.5, 2];
-  var S = { active:false, playing:false, chunks:[], starts:[], total:0, idx:0, off:0, rate:1, token:0, meta:{}, voice:null, chimeT:null, full:false };
-  var el = {}, ctx = null, built = false;
+  var S = { active:false, playing:false, chunks:[], gaps:[], starts:[], total:0, idx:0, off:0, rate:1, token:0, meta:{}, voice:null, full:false,
+            mode:'pending', phase:'jingle', srv:null, genState:'none', lookupDone:false, jingleDone:false, genT:null };
+  var el = {}, built = false, A = null;      // A = the one <audio> element (jingle + natural-voice recording)
 
   /* ---------- text ---------- */
   var BLOCK = /^(P|DIV|H[1-6]|LI|BLOCKQUOTE|PRE|TR|SECTION|ARTICLE|UL|OL|FIGCAPTION)$/;
@@ -23,33 +25,35 @@
       var t = n.tagName;
       if(/^(SCRIPT|STYLE|IFRAME|SVG|BUTTON|NOSCRIPT|IMG|VIDEO|AUDIO|CANVAS|FIGURE)$/.test(t) || n.hasAttribute('data-no-listen') || /book-embed/.test(n.className||'')) return;
       if(t === 'BR'){ out.push('\n'); return; }
+      if(/^H[1-6]$/.test(t)){ var hx = (n.textContent || '').trim(); if(hx) out.push('\n' + (/[.!?\u2026:]$/.test(hx) ? hx : hx + '.') + '\n'); return; }
       var blk = BLOCK.test(t); if(blk) out.push('\n');
       for(var c = n.firstChild; c; c = c.nextSibling) walk(c);
       if(blk) out.push('\n');
     })(root);
-    return out.join('').replace(/https?:\/\/\S+/g, ' link ').replace(/[ \t\u00a0]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{2,}/g, '\n').trim();
+    return out.join('').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').replace(/&/g, ' and ').replace(/https?:\/\/\S+/g, ' link ').replace(/[ \t\u00a0]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{2,}/g, '\n').trim();
   }
   function chunkText(t){
-    var out = [];
+    var out = [], gaps = [];
     t.split(/\n+/).forEach(function(p){
       p = p.trim(); if(!p) return;
       var sents = p.match(/[^.!?\u2026]+(?:[.!?\u2026]+["'\u201d\u2019)\]]*|$)\s*/g) || [p];
       var cur = '';
       sents.forEach(function(s){
-        if(cur && (cur + s).length > 200){ out.push(cur.trim()); cur = ''; }
+        if(cur && (cur + s).length > 200){ out.push(cur.trim()); gaps.push(0); cur = ''; }
         while(s.length > 240){
           var cut = s.lastIndexOf(' ', 220); if(cut < 80) cut = 220;
-          out.push((cur + s.slice(0, cut)).trim()); cur = ''; s = s.slice(cut);
+          out.push((cur + s.slice(0, cut)).trim()); gaps.push(0); cur = ''; s = s.slice(cut);
         }
         cur += s;
       });
-      if(cur.trim()) out.push(cur.trim());
+      if(cur.trim()){ out.push(cur.trim()); gaps.push(480); }     // end of a paragraph: take a breath
     });
-    return out;
+    return { chunks: out, gaps: gaps };
   }
 
   /* ---------- voice ---------- */
   function pickVoice(){
+    if(!synth) return;
     var vs = synth.getVoices ? synth.getVoices() : []; if(!vs.length) return;
     var best = null, bs = -1;
     vs.forEach(function(v){
@@ -66,25 +70,143 @@
   }
   if(synth){ pickVoice(); if(synth.addEventListener) synth.addEventListener('voiceschanged', pickVoice); }
 
-  /* ---------- chime ---------- */
-  function chime(cb){
-    try{
-      var AC = window.AudioContext || window.webkitAudioContext; if(!AC){ cb(); return; }
-      ctx = ctx || new AC(); if(ctx.resume) ctx.resume();
-      var t = ctx.currentTime;
-      [[659.25, 0], [880, 0.17], [1318.5, 0.34]].forEach(function(n){
-        var o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = 'sine'; o.frequency.value = n[0];
-        g.gain.setValueAtTime(0.0001, t + n[1]);
-        g.gain.exponentialRampToValueAtTime(0.2, t + n[1] + 0.03);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + n[1] + 0.9);
-        o.connect(g); g.connect(ctx.destination); o.start(t + n[1]); o.stop(t + n[1] + 1);
-      });
-      S.chimeT = setTimeout(function(){ S.chimeT = null; cb(); }, 1150);
-    }catch(e){ cb(); }
+  /* ---------- intro jingle (made in code — no file needed) ---------- */
+  var jingleURL = null;
+  function makeJingle(){
+    if(jingleURL) return jingleURL;
+    var sr = 32000, dur = 4.2, n = Math.floor(sr * dur), o = new Float32Array(n), TAU = Math.PI * 2;
+    function env(t, a, d){ return t < 0 ? 0 : (t < a ? t / a : Math.exp(-(t - a) / d)); }
+    function tone(t0, f, len, amp, kind, dec){                    // a plucked / bell-ish note
+      var i0 = Math.floor(t0 * sr), i1 = Math.min(n, Math.floor((t0 + len) * sr));
+      for(var i = i0; i < i1; i++){
+        var t = i / sr - t0, e = env(t, 0.008, dec) * amp, ph = TAU * f * t, v;
+        if(kind === 'bell') v = Math.sin(ph) + 0.45 * Math.sin(ph * 2.76) * Math.exp(-t * 4) + 0.25 * Math.sin(ph * 5.4) * Math.exp(-t * 7);
+        else v = Math.sin(ph) * 0.8 + Math.sin(ph * 2) * 0.18 + Math.sin(ph * 3) * 0.06;
+        o[i] += v * e;
+      }
+    }
+    function pad(t0, f, len, amp){                                // slow warm pad note
+      var i0 = Math.floor(t0 * sr), i1 = Math.min(n, Math.floor((t0 + len) * sr));
+      for(var i = i0; i < i1; i++){
+        var t = i / sr - t0, e = Math.min(1, t / 0.6) * Math.min(1, (len - t) / 0.7) * amp;
+        o[i] += (Math.sin(TAU * f * t) + 0.5 * Math.sin(TAU * f * 1.003 * t) + 0.25 * Math.sin(TAU * f * 2 * t)) * e;
+      }
+    }
+    function kick(t0, amp){
+      var i0 = Math.floor(t0 * sr), i1 = Math.min(n, i0 + Math.floor(0.22 * sr)), ph = 0;
+      for(var i = i0; i < i1; i++){ var t = i / sr - t0; ph += TAU * (46 + 90 * Math.exp(-t * 30)) / sr; o[i] += Math.sin(ph) * Math.exp(-t * 16) * amp; }
+    }
+    // riser: filtered noise swelling in
+    var lp = 0, seed = 7;
+    for(var i = 0; i < Math.floor(0.95 * sr); i++){
+      seed = (seed * 1664525 + 1013904223) >>> 0; var w = (seed / 4294967296) * 2 - 1, t = i / sr;
+      lp += (w - lp) * (0.02 + 0.5 * (t / 0.95)); o[i] += lp * Math.pow(t / 0.95, 2) * 0.28;
+    }
+    // chords: Cmaj9 → Gadd → Cmaj
+    [[130.81, 0.25, 2.2], [196, 0.25, 2.2], [329.63, 0.25, 2.2], [493.88, 0.25, 2.2]].forEach(function(x){ pad(x[1], x[0], x[2], 0.07); });
+    [[98, 2.3, 1.9], [196, 2.3, 1.9], [293.66, 2.3, 1.9], [392, 2.3, 1.9]].forEach(function(x){ pad(x[1], x[0], x[2], 0.06); });
+    tone(0.9, 65.41, 1.5, 0.34, 'pluck', 0.9); tone(2.35, 49, 1.8, 0.34, 'pluck', 1.1);     // bass C2 → G1
+    // pulse
+    [0.95, 1.45, 1.95, 2.45].forEach(function(t, k){ kick(t, k === 3 ? 0.42 : 0.3); });
+    // rising arpeggio: C E G B D … then a bell resolve
+    var arp = [523.25, 659.25, 783.99, 987.77, 1174.66, 987.77, 783.99, 1046.5];
+    arp.forEach(function(f, k){ tone(0.95 + k * 0.25, f, 0.9, 0.13, 'pluck', 0.28); });
+    tone(2.95, 1046.5, 1.6, 0.2, 'bell', 0.7); tone(2.95, 1567.98, 1.4, 0.1, 'bell', 0.6); tone(3.0, 523.25, 1.4, 0.14, 'bell', 0.8);
+    // echo for space
+    var d1 = Math.floor(0.26 * sr), d2 = Math.floor(0.39 * sr);
+    for(var j = n - 1; j >= 0; j--){ var v = o[j]; if(j >= d1) v += o[j - d1] * 0.34; if(j >= d2) v += o[j - d2] * 0.2; o[j] = v; }
+    // normalise, fade the tail
+    var pk = 0; for(var k2 = 0; k2 < n; k2++){ var a2 = Math.abs(o[k2]); if(a2 > pk) pk = a2; }
+    var g = pk ? 0.8 / pk : 1, fadeN = Math.floor(0.5 * sr), pcm = new Int16Array(n);
+    for(var m = 0; m < n; m++){ var f2 = m > n - fadeN ? (n - m) / fadeN : 1; pcm[m] = Math.max(-1, Math.min(1, o[m] * g * f2)) * 32767; }
+    var buf = new ArrayBuffer(44 + n * 2), dv = new DataView(buf);
+    function ws(off, str){ for(var q = 0; q < str.length; q++) dv.setUint8(off + q, str.charCodeAt(q)); }
+    ws(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); ws(8, 'WAVE'); ws(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+    dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); ws(36, 'data'); dv.setUint32(40, n * 2, true);
+    for(var z = 0; z < n; z++) dv.setInt16(44 + z * 2, pcm[z], true);
+    jingleURL = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+    return jingleURL;
   }
 
-  /* ---------- speaking ---------- */
+  /* ---------- the audio element ---------- */
+  function ensureAudio(){
+    if(A) return A;
+    A = new Audio(); A.preload = 'auto'; A.setAttribute('playsinline', ''); A.style.display = 'none';
+    try{ document.body.appendChild(A); }catch(_){}
+    A.addEventListener('timeupdate', function(){ if(S.mode === 'audio') paint(); });
+    A.addEventListener('durationchange', function(){ paint(); });
+    A.addEventListener('ended', function(){
+      if(S.phase === 'jingle'){ S.jingleDone = true; maybeBegin(); return; }
+      if(S.mode === 'audio'){ S.playing = false; A.currentTime = 0; paint(); }
+    });
+    A.addEventListener('play', function(){ if(S.active && !S.playing){ S.playing = true; paint(); } });          // e.g. lock-screen play
+    A.addEventListener('pause', function(){ if(S.active && S.playing && !A.ended){ S.playing = false; paint(); } }); // e.g. lock-screen pause
+    A.addEventListener('error', function(){
+      if(S.mode === 'audio' && S.active){ toast('Switched to your phone\u2019s voice'); var at = Math.max(0, S.total * (A.currentTime / (A.duration || 1))); startVoiceMode(at); }
+    });
+    return A;
+  }
+  function mediaSession(){
+    try{
+      if(!('mediaSession' in navigator)) return;
+      var abs = function(u){ try{ return u ? new URL(u, location.href).href : ''; }catch(_){ return ''; } };
+      var cv = abs(S.meta.cover || S.meta.avatar);
+      navigator.mediaSession.metadata = new MediaMetadata({ title: S.meta.title || '', artist: S.meta.author || 'MindShift Books', album: 'MindShift Books', artwork: cv ? [{ src: cv, sizes: '512x512' }] : [] });
+      var h = function(k, fn){ try{ navigator.mediaSession.setActionHandler(k, fn); }catch(_){} };
+      h('play', function(){ play(); }); h('pause', function(){ pause(); });
+      h('seekbackward', function(){ seekBy(-10); }); h('seekforward', function(){ seekBy(30); });
+      h('seekto', function(d){ if(S.mode === 'audio' && d && typeof d.seekTime === 'number'){ A.currentTime = d.seekTime; paint(); } });
+      h('stop', function(){ stop(); });
+    }catch(_){}
+  }
+
+  /* ---------- flow: jingle → natural recording (or phone voice as the backup) ---------- */
+  function maybeBegin(){
+    if(S.mode !== 'pending' || !S.jingleDone || !S.active) return;
+    if(S.srv){ startAudioMode(); return; }
+    if(!S.lookupDone || S.genState === 'working'){ S.phase = 'prep'; paint(); return; }   // called again when the lookup/recording finishes
+    startVoiceMode(0);
+  }
+  function startAudioMode(){
+    S.mode = 'audio'; S.phase = 'main';
+    if(S.genT){ clearTimeout(S.genT); S.genT = null; }
+    A.src = S.srv.url; A.playbackRate = RATES[S.rate] || 1;
+    if(S.playing) A.play().catch(function(){ S.playing = false; paint(); });
+    mediaSession(); paint();
+  }
+  function startVoiceMode(atChars){
+    if(S.genT){ clearTimeout(S.genT); S.genT = null; }
+    try{ if(A){ A.pause(); } }catch(_){}
+    if(!synth || !window.SpeechSynthesisUtterance){ toast('Audio isn\u2019t available on this phone'); stop(); return; }
+    S.mode = 'voice'; S.phase = 'main';
+    var i = atChars ? findChunk(atChars) : 0; S.idx = i; S.off = 0;
+    if(S.playing) speakFrom(i, 0); else paint();
+  }
+  function lookup(o){
+    var tok = S.token, id = o.articleId;
+    var done = function(){ if(tok !== S.token) return; S.lookupDone = true; maybeBegin(); };
+    if(!id || !window.fetch){ S.genState = 'none'; done(); return; }
+    fetch('/api/listen/' + encodeURIComponent(id)).then(function(r){ return r.json(); }).then(function(j){
+      if(tok !== S.token) return;
+      if(j && j.ready && j.url){ S.srv = { url: j.url }; S.genState = 'done'; done(); return; }
+      if(j && j.available && o.getToken){
+        S.genState = 'working'; S.lookupDone = true;
+        S.genT = setTimeout(function(){ if(tok === S.token && S.genState === 'working'){ S.genState = 'done'; maybeBegin(); } }, 45000);   // never wait forever
+        o.getToken().then(function(tk){
+          if(!tk) throw new Error('no token');
+          return fetch('/api/listen/' + encodeURIComponent(id), { method: 'POST', headers: { Authorization: 'Bearer ' + tk } }).then(function(r){ return r.json(); });
+        }).then(function(g){
+          if(tok !== S.token || S.genState !== 'working') return;
+          if(g && g.ok && g.url) S.srv = { url: g.url };
+          S.genState = 'done'; maybeBegin();
+        }).catch(function(){ if(tok !== S.token) return; S.genState = 'done'; maybeBegin(); });
+        return;
+      }
+      S.genState = 'none'; done();
+    }).catch(function(){ if(tok !== S.token) return; S.genState = 'none'; done(); });
+  }
+
+  /* ---------- phone-voice engine (the backup) ---------- */
   function rateVal(){ return RATES[S.rate]; }
   function posChars(){ return (S.starts[S.idx] || 0) + S.off; }
   function speakFrom(i, off){
@@ -99,17 +221,11 @@
       u.rate = rateVal();
       if(S.voice){ u.voice = S.voice; u.lang = S.voice.lang; }
       u.onboundary = function(e){ if(tok !== S.token) return; S.off = base + (e.charIndex || 0); paint(); };
-      u.onend = function(){ if(tok !== S.token) return; speakFrom(i + 1, 0); };
-      u.onerror = function(e){ if(tok !== S.token) return; if(e && (e.error === 'interrupted' || e.error === 'canceled')) return; speakFrom(i + 1, 0); };
+      var next = function(){ if(tok !== S.token) return; setTimeout(function(){ if(tok !== S.token) return; speakFrom(i + 1, 0); }, S.gaps[i] || 0); };
+      u.onend = next;
+      u.onerror = function(e){ if(tok !== S.token) return; if(e && (e.error === 'interrupted' || e.error === 'canceled')) return; next(); };
       synth.speak(u); paint();
     }, 50);
-  }
-  function play(){ S.playing = true; speakFrom(S.idx, S.off); paint(); }
-  function pause(){
-    S.playing = false; S.token++;
-    if(S.chimeT){ clearTimeout(S.chimeT); S.chimeT = null; S.idx = 0; S.off = 0; }
-    try{ synth.cancel(); }catch(_){}
-    paint();
   }
   function finish(){ S.playing = false; S.idx = 0; S.off = 0; S.token++; paint(); }
   function findChunk(pos){
@@ -117,15 +233,35 @@
     while(lo < hi){ var mid = (lo + hi + 1) >> 1; if(S.starts[mid] <= pos) lo = mid; else hi = mid - 1; }
     return lo;
   }
-  function seekTo(pos){
-    pos = Math.max(0, Math.min(S.total - 1, pos));
-    var i = findChunk(pos); S.idx = i; S.off = 0;
-    if(S.playing) speakFrom(i, 0); else paint();
+
+  /* ---------- controls (work for both engines) ---------- */
+  function play(){
+    S.playing = true;
+    if(S.mode === 'voice'){ speakFrom(S.idx, S.off); }
+    else if(S.mode === 'audio'){ A.play().catch(function(){ S.playing = false; paint(); }); }
+    else if(S.phase === 'jingle' && A){ A.play().catch(function(){}); }
+    paint();
   }
-  function seekBy(secs){ seekTo(posChars() + secs * CPS * rateVal()); }
+  function pause(){
+    S.playing = false;
+    if(S.mode === 'voice'){ S.token++; try{ synth.cancel(); }catch(_){} }
+    else if(A){ A.pause(); }
+    paint();
+  }
+  function seekFrac(f){
+    f = Math.max(0, Math.min(0.999, f));
+    if(S.mode === 'audio'){ if(isFinite(A.duration)){ A.currentTime = f * A.duration; paint(); } }
+    else if(S.mode === 'voice'){ var i = findChunk(f * S.total); S.idx = i; S.off = 0; if(S.playing) speakFrom(i, 0); else paint(); }
+  }
+  function seekBy(secs){
+    if(S.mode === 'audio'){ if(isFinite(A.duration)){ A.currentTime = Math.max(0, Math.min(A.duration - 0.2, A.currentTime + secs)); paint(); } }
+    else if(S.mode === 'voice'){ seekFrac((posChars() + secs * CPS * rateVal()) / S.total); }
+  }
   function setRate(){
     S.rate = (S.rate + 1) % RATES.length;
-    if(S.playing) speakFrom(S.idx, S.off); else paint();
+    if(S.mode === 'audio'){ A.playbackRate = RATES[S.rate]; paint(); }
+    else if(S.mode === 'voice'){ if(S.playing) speakFrom(S.idx, S.off); else paint(); }
+    else paint();
   }
 
   /* ---------- UI ---------- */
@@ -231,12 +367,12 @@
     function at(e){ var r = el.track.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); }
     el.track.addEventListener('pointerdown', function(e){ drag = true; try{ el.track.setPointerCapture(e.pointerId); }catch(_){} var p = at(e) * 100; el.fill.style.width = p + '%'; el.knob.style.left = p + '%'; });
     el.track.addEventListener('pointermove', function(e){ if(drag){ var p = at(e) * 100; el.fill.style.width = p + '%'; el.knob.style.left = p + '%'; } });
-    el.track.addEventListener('pointerup', function(e){ if(!drag) return; drag = false; seekTo(at(e) * S.total); });
+    el.track.addEventListener('pointerup', function(e){ if(!drag) return; drag = false; seekFrac(at(e)); });
     el.track.addEventListener('pointercancel', function(){ drag = false; paint(); });
     el._dragging = function(){ return drag; };
 
     // iPhone stops speech when the app/tab goes to the background — keep the buttons honest
-    document.addEventListener('visibilitychange', function(){ if(document.hidden && S.playing) pause(); });
+    document.addEventListener('visibilitychange', function(){ if(document.hidden && S.playing && S.mode === 'voice') pause(); });
     // swipe the full player down to close it (it follows your finger)
     var sy = 0, armed = false, moving = false, dyy = 0, t0 = 0;
     f.addEventListener('pointerdown', function(e){ if(e.target.closest('.msbls-track')) return; armed = true; moving = false; sy = e.clientY; dyy = 0; t0 = Date.now(); });
@@ -263,13 +399,16 @@
   function paint(){
     announce();
     if(!built || !S.active) return;
-    var rv = rateVal(), tot = S.total / (CPS * rv), el_ = posChars() / (CPS * rv), pct = S.total ? Math.min(100, posChars() / S.total * 100) : 0;
+    var rv = rateVal(), pos, tot, pct;
+    if(S.mode === 'audio'){ var d = A.duration; tot = (isFinite(d) && d > 0) ? d : S.total / CPS; pos = A.currentTime || 0; pct = tot ? Math.min(100, pos / tot * 100) : 0; }
+    else if(S.mode === 'voice'){ tot = S.total / (CPS * rv); pos = posChars() / (CPS * rv); pct = S.total ? Math.min(100, posChars() / S.total * 100) : 0; }
+    else { tot = S.total / (CPS * rv); pos = 0; pct = 0; }
     var ic = S.playing ? ICON.pause : ICON.play;
     if(el.mpp.getAttribute('data-s') !== String(S.playing)){ el.mpp.innerHTML = ic; el.fpp.innerHTML = ic; el.mpp.setAttribute('data-s', S.playing); }
     el.hair.style.width = pct + '%';
     if(!el._dragging()){ el.fill.style.width = pct + '%'; el.knob.style.left = pct + '%'; }
     el.full.classList.toggle('paused', !S.playing);
-    el.el.textContent = fmt(el_); el.tt.textContent = fmt(tot);
+    el.el.textContent = S.phase === 'prep' ? 'Preparing audio\u2026' : fmt(pos); el.tt.textContent = fmt(tot);
     el.spd.textContent = (rv === 1 ? '1' : String(rv)) + 'x';
   }
   var barPrev = null;
@@ -298,8 +437,10 @@
   }
   function stop(){
     S.token++; S.playing = false; S.active = false;
-    if(S.chimeT){ clearTimeout(S.chimeT); S.chimeT = null; }
+    if(S.genT){ clearTimeout(S.genT); S.genT = null; }
     try{ synth && synth.cancel(); }catch(_){}
+    try{ if(A){ A.pause(); A.removeAttribute('src'); A.load(); } }catch(_){}
+    try{ if('mediaSession' in navigator){ navigator.mediaSession.metadata = null; } }catch(_){}
     document.documentElement.classList.remove('msbls-on');
     if(built){ closeFull(); el.mini.classList.remove('on'); }
     announce();
@@ -307,15 +448,16 @@
 
   /* ---------- public ---------- */
   function start(o){
-    if(!synth || !window.SpeechSynthesisUtterance){ toast('Listening isn\u2019t supported on this browser'); return; }
+    if(!(window.Audio) && (!synth || !window.SpeechSynthesisUtterance)){ toast('Listening isn\u2019t supported on this browser'); return; }
     if(S.active && S.meta.key && S.meta.key === o.key){ build(); openFull(); return; }
     var body = o.bodyEl ? extract(o.bodyEl) : (o.text || '');
     if(!body || body.length < 20){ toast('Nothing to read yet'); return; }
     stop(); build();
     var intro = o.title + '.' + (o.author ? ' By ' + o.author + '.' : '');
-    S.chunks = chunkText(intro + '\n' + body);
+    var ck = chunkText(intro + '\n' + body); S.chunks = ck.chunks; S.gaps = ck.gaps;
     S.starts = []; var n = 0; S.chunks.forEach(function(c){ S.starts.push(n); n += c.length + 1; }); S.total = n;
     S.idx = 0; S.off = 0; S.meta = o; S.active = true; S.rate = 1;
+    S.mode = 'pending'; S.phase = 'jingle'; S.srv = null; S.genState = 'none'; S.lookupDone = false; S.jingleDone = false;
     [[el.thumb, o.cover || o.avatar], [el.art, o.cover || o.avatar], [el.av, o.avatar || o.cover]].forEach(function(p){
       var im = p[0]; im.style.visibility = 'visible'; im.onerror = function(){ im.style.visibility = 'hidden'; };
       if(p[1]) im.src = p[1]; else { im.removeAttribute('src'); im.style.visibility = 'hidden'; }
@@ -327,11 +469,13 @@
     if(window.MSBCreatorBadge) MSBCreatorBadge.refresh(document);
     tintFrom(o.cover || o.avatar); if(el.full) el.full.style.background = '';
     pickVoice();
-    // iPhone only lets speech start from a tap: "unlock" it now with a silent word, then chime, then begin.
+    // iPhone only lets sound start from a tap: unlock the speech engine with a silent word, and start the jingle on the audio element right now.
     try{ var u0 = new SpeechSynthesisUtterance(' '); u0.volume = 0; synth.speak(u0); }catch(_){}
     S.playing = true; el.mini.classList.add('on'); document.documentElement.classList.add('msbls-on'); paint();
-    var tok = S.token;
-    chime(function(){ if(tok !== S.token || !S.playing) return; speakFrom(0, 0); });
+    var au = ensureAudio(); au.playbackRate = 1;
+    try{ au.src = makeJingle(); var pr = au.play(); if(pr && pr.catch) pr.catch(function(){ S.jingleDone = true; maybeBegin(); }); }
+    catch(_){ S.jingleDone = true; }
+    lookup(o);                    // meanwhile: is a natural recording ready? (or can we make one?)
   }
   window.MSBListen = { start: start, stop: stop, open: function(){ if(S.active){ build(); openFull(); } }, isActive: function(){ return S.active; }, _state: S };
 })();

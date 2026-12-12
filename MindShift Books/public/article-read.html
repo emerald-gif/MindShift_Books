@@ -939,7 +939,7 @@ header h1 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 })();
 </script>
 <script src="/share-drawer.js?v=5"></script>
-<script src="/listen.js?v=4" defer></script>
+<script src="/listen.js?v=5" defer></script>
 <script src="/mentions.js"></script>
 <script src="/image-viewer.js?v=3"></script>
 <script type="module">
@@ -2340,7 +2340,8 @@ document.addEventListener('msbls:state',function(e){
 window.startListen=function(){
   if(!article || !window.MSBListen) return;
   MSBListen.start({
-    key: article.id, title: article.title, author: article.author || 'MindShift Books', authorUid: article.authorUid || '',
+    key: article.id, articleId: article.id, title: article.title, author: article.author || 'MindShift Books', authorUid: article.authorUid || '',
+    getToken: async function(){ try{ return currentUser ? await currentUser.getIdToken() : null; }catch(_){ return null; } },
     avatar: article.avatar || '', cover: article.img || '',
     bodyEl: document.querySelector('#artContent .art-body')
   });
