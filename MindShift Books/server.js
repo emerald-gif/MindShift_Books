@@ -537,7 +537,7 @@ try { require('./server/search-index')(app, { db }); } catch (e) { console.error
 // (wrapped for the same reason: a missing/broken file here must never stop the whole server from starting)
 try { require('./server/support-reviews')(app, { db, admin, optionalUser, requireAdminApi }); } catch (e) { console.error('[support-reviews] NOT LOADED:', e && e.message); }
 // Listen to articles: natural voice recorded once per article (needs AZURE_SPEECH_KEY / AZURE_SPEECH_REGION — without them the app just uses the phone's voice)
-require('./server/listen-audio')(app, { db, admin, requireUser });
+try { require('./server/listen-audio')(app, { db, admin, requireUser }); } catch (e) { console.error('[listen-audio] NOT LOADED (Listen button falls back to the phone voice):', e && e.message); }
 
 app.post('/api/video/upload-signature', requireUser, async (req, res) => {
   try {
