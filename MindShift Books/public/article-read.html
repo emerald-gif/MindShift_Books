@@ -60,6 +60,10 @@ header h1 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .back-btn svg{width:16px;height:16px}
 .hdr-title{flex:1;font-size:14px;font-weight:700;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .25s}
 .hdr-title.show{opacity:1}
+#hdrListenBtn{position:relative}
+#hdrListenBtn.lis-on{color:var(--p,#4f46e5);border-color:var(--p,#4f46e5);background:var(--c-tonal,#eef0fe)}
+#hdrListenBtn.lis-play::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--p,#4f46e5);opacity:0;animation:lisPulse 1.6s ease-out infinite;pointer-events:none}
+@keyframes lisPulse{0%{transform:scale(.85);opacity:.55}100%{transform:scale(1.25);opacity:0}}
 .hdr-av{width:32px;height:32px;border-radius:50%;background:var(--g);display:none;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;border:2px solid var(--border);cursor:pointer;background-size:cover;background-position:center;flex-shrink:0}
 
 /* ── RATING SECTION ──
@@ -684,6 +688,9 @@ header h1 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
   </button>
   <div class="hdr-title" id="hdrTitle"></div>
+  <button class="back-btn" id="hdrListenBtn" style="display:none" onclick="listenTap()" aria-label="Listen to this article">
+    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0118 0v6"/><path d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z"/></svg>
+  </button>
   <button class="back-btn" id="hdrManageBtn" style="display:none;margin-left:auto" onclick="openPostMenu()" aria-label="More options">
     <svg fill="currentColor" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
   </button>
@@ -932,7 +939,7 @@ header h1 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 })();
 </script>
 <script src="/share-drawer.js?v=5"></script>
-<script src="/listen.js?v=2" defer></script>
+<script src="/listen.js?v=4" defer></script>
 <script src="/mentions.js"></script>
 <script src="/image-viewer.js?v=3"></script>
 <script type="module">
@@ -1398,6 +1405,8 @@ async function renderArticle(){
   renderDownloadLockBadge();
   const manageBtn = document.getElementById('hdrManageBtn');
   if(manageBtn) manageBtn.style.display = '';
+  const listenBtn = document.getElementById('hdrListenBtn');
+  if(listenBtn && !!(document.querySelector('#artContent .art-body'))) listenBtn.style.display = '';
 
   // Secondary per-user engagement state — fetched in parallel (each call is
   // already individually retried/caught) and patched into the UI once ready,
@@ -2320,10 +2329,18 @@ window.moreMessage=function(){
 };
 
 // Listen: chime, spoken title + author, then the article — read aloud with the phone's voice (see listen.js).
+// Header headphones: start listening, or — if it's already going — open the full player.
+window.listenTap=function(){
+  if(window.MSBListen && MSBListen.isActive()) MSBListen.open(); else startListen();
+};
+document.addEventListener('msbls:state',function(e){
+  var b=document.getElementById('hdrListenBtn'); if(!b) return;
+  var d=e.detail||{}; b.classList.toggle('lis-on',!!d.active); b.classList.toggle('lis-play',!!(d.active&&d.playing));
+});
 window.startListen=function(){
   if(!article || !window.MSBListen) return;
   MSBListen.start({
-    key: article.id, title: article.title, author: article.author || 'MindShift Books',
+    key: article.id, title: article.title, author: article.author || 'MindShift Books', authorUid: article.authorUid || '',
     avatar: article.avatar || '', cover: article.img || '',
     bodyEl: document.querySelector('#artContent .art-body')
   });

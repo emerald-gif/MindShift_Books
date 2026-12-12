@@ -148,7 +148,9 @@
 '.msbls-thumb{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none;background:linear-gradient(135deg,#4f46e5,#06b6d4)}' +
 '.msbls-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}' +
 '.msbls-meta b{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-'.msbls-meta span{font-size:12.5px;color:var(--sub,#6b7280);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+'.msbls-by{display:flex;align-items:center;min-width:0}' +
+'.msbls-by span{font-size:12.5px;color:var(--sub,#6b7280);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}' +
+'.msbls-by .msb-cb,.msbls-who .msb-cb{margin-left:4px}' +
 '.msbls-ib{flex:none;width:40px;height:40px;border:0;background:none;color:inherit;display:flex;align-items:center;justify-content:center;border-radius:50%;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}' +
 '.msbls-ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}' +
 '.msbls-ib:active{transform:scale(.9)}' +
@@ -191,7 +193,7 @@
   function build(){
     if(built) return; built = true; css();
     var m = document.createElement('div'); m.className = 'msbls-mini'; m.setAttribute('role', 'group'); m.setAttribute('aria-label', 'Audio player');
-    m.innerHTML = '<img class="msbls-thumb" alt=""><div class="msbls-meta"><b></b><span></span></div>' +
+    m.innerHTML = '<img class="msbls-thumb" alt=""><div class="msbls-meta"><b></b><div class="msbls-by"><span></span></div></div>' +
       '<button class="msbls-ib msbls-mpp" type="button" aria-label="Play or pause"></button>' +
       '<button class="msbls-ib msbls-mx" type="button" aria-label="Close player">' + ICON.close + '</button><div class="msbls-hair"></div>';
     var f = document.createElement('div'); f.className = 'msbls-full';
@@ -208,7 +210,7 @@
     document.body.appendChild(m); document.body.appendChild(f);
     el.mini = m; el.full = f;
     var q = function(r, s){ return r.querySelector(s); };
-    el.thumb = q(m, '.msbls-thumb'); el.mtitle = q(m, '.msbls-meta b'); el.mauthor = q(m, '.msbls-meta span');
+    el.thumb = q(m, '.msbls-thumb'); el.mtitle = q(m, '.msbls-meta b'); el.mauthor = q(m, '.msbls-by span');
     el.mpp = q(m, '.msbls-mpp'); el.hair = q(m, '.msbls-hair');
     el.bg = q(f, '.msbls-bg'); el.art = q(f, '.msbls-art img'); el.fpp = q(f, '.msbls-fpp');
     el.av = q(f, '.msbls-who img'); el.who = q(f, '.msbls-who span'); el.ftitle = q(f, '.msbls-title');
@@ -253,7 +255,13 @@
     f.addEventListener('pointerup', endSwipe); f.addEventListener('pointercancel', endSwipe);
     window.addEventListener('pagehide', function(){ try{ synth.cancel(); }catch(_){} });
   }
+  var lastSig = '';
+  function announce(){            // lets a page button (e.g. the headphones in the header) mirror the state
+    var sig = S.active + '|' + S.playing; if(sig === lastSig) return; lastSig = sig;
+    try{ document.dispatchEvent(new CustomEvent('msbls:state', { detail: { active: S.active, playing: S.playing } })); }catch(_){}
+  }
   function paint(){
+    announce();
     if(!built || !S.active) return;
     var rv = rateVal(), tot = S.total / (CPS * rv), el_ = posChars() / (CPS * rv), pct = S.total ? Math.min(100, posChars() / S.total * 100) : 0;
     var ic = S.playing ? ICON.pause : ICON.play;
@@ -294,6 +302,7 @@
     try{ synth && synth.cancel(); }catch(_){}
     document.documentElement.classList.remove('msbls-on');
     if(built){ closeFull(); el.mini.classList.remove('on'); }
+    announce();
   }
 
   /* ---------- public ---------- */
@@ -312,8 +321,10 @@
       if(p[1]) im.src = p[1]; else { im.removeAttribute('src'); im.style.visibility = 'hidden'; }
     });
     el.bg.style.backgroundImage = (o.cover || o.avatar) ? 'url("' + (o.cover || o.avatar).replace(/"/g, '%22') + '")' : 'none';
+    [el.mauthor, el.who].forEach(function(n){ if(o.authorUid) n.setAttribute('data-badge-uid', o.authorUid); else n.removeAttribute('data-badge-uid'); });
     el.mtitle.textContent = o.title; el.mauthor.textContent = o.author || ''; el.who.textContent = o.author || ''; el.ftitle.textContent = o.title;
     el.mpp.removeAttribute('data-s');
+    if(window.MSBCreatorBadge) MSBCreatorBadge.refresh(document);
     tintFrom(o.cover || o.avatar); if(el.full) el.full.style.background = '';
     pickVoice();
     // iPhone only lets speech start from a tap: "unlock" it now with a silent word, then chime, then begin.
@@ -322,5 +333,5 @@
     var tok = S.token;
     chime(function(){ if(tok !== S.token || !S.playing) return; speakFrom(0, 0); });
   }
-  window.MSBListen = { start: start, stop: stop, _state: S };
+  window.MSBListen = { start: start, stop: stop, open: function(){ if(S.active){ build(); openFull(); } }, isActive: function(){ return S.active; }, _state: S };
 })();
