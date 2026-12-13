@@ -16,7 +16,7 @@ const CLOUD = process.env.CLOUDINARY_CLOUD_NAME;
 const API_KEY = process.env.CLOUDINARY_API_KEY;
 const API_SECRET = process.env.CLOUDINARY_API_SECRET;
 
-module.exports = function createAuthorCatalog({ admin, db, PRODUCTS, validateDownloadToken }) {
+module.exports = function createAuthorCatalog({ admin, db, PRODUCTS, validateDownloadToken, shortCodes }) {
   const router = express.Router();
   const own = new Set();            // ids this module has put into PRODUCTS
   const miss = new Map();           // id -> time of last "not found" (stops bogus ids hammering Firestore)
@@ -32,11 +32,34 @@ module.exports = function createAuthorCatalog({ admin, db, PRODUCTS, validateDow
       keywords: [...(b.keywords || []), ...(b.subcategories || [])].slice(0, 12)
     };
   }
-  function put(id, b) {
+  // Selar-style short link  mindshiftbooks.shop/<code>. Deterministic from the book id (7 chars, always contains a digit so it
+  // can never shadow a real page like /account), made unique against every code already in use, and saved on the book.
+  function codeFor(id, salt) {
+    const h = crypto.createHash('sha1').update('msb-book:' + id + (salt ? ':' + salt : '')).digest();
+    let code = BigInt('0x' + h.toString('hex').slice(0, 12)).toString(36).slice(0, 7).padStart(7, 'x');
+    if (!/\d/.test(code)) code = code.slice(0, 6) + String(h[0] % 10);
+    return code;
+  }
+  function assignCode(id, existing) {
+    const free = (c) => { const owner = shortCodes && shortCodes.lookup ? shortCodes.lookup(c) : null; return !owner || owner === id; };
+    if (existing && /^[a-z0-9]{6,8}$/.test(existing) && free(existing)) return existing;
+    for (let salt = 0; salt < 20; salt++) { const c = codeFor(id, salt); if (free(c)) return c; }
+    return codeFor(id, Date.now());
+  }
+  function put(id, b, ref) {
     if (PRODUCTS[id] && PRODUCTS[id].source !== 'author') return false;   // never touch the store's own books
     const sellable = b && b.status === 'published' && b.manuscript && b.manuscript.publicId && Number(b.priceNGN) > 0;
-    if (sellable) { PRODUCTS[id] = toProduct(id, b); own.add(id); return true; }
-    if (own.has(id)) { delete PRODUCTS[id]; own.delete(id); }
+    if (sellable) {
+      const code = assignCode(id, b.shortCode);
+      if (shortCodes && shortCodes.register) shortCodes.register(code, id);
+      PRODUCTS[id] = { ...toProduct(id, b), shortCode: code }; own.add(id);
+      if (ref && b.shortCode !== code) ref.update({ shortCode: code }).catch(() => null);   // remember it so the link never changes
+      return true;
+    }
+    if (own.has(id)) {
+      if (PRODUCTS[id] && PRODUCTS[id].shortCode && shortCodes && shortCodes.unregister) shortCodes.unregister(PRODUCTS[id].shortCode);
+      delete PRODUCTS[id]; own.delete(id);
+    }
     return false;
   }
 
@@ -45,8 +68,11 @@ module.exports = function createAuthorCatalog({ admin, db, PRODUCTS, validateDow
     try {
       const snap = await db.collection('authorBooks').where('status', '==', 'published').limit(1000).get();
       const seen = new Set();
-      snap.forEach(d => { if (put(d.id, d.data())) seen.add(d.id); });
-      for (const id of [...own]) if (!seen.has(id)) { delete PRODUCTS[id]; own.delete(id); }   // unpublished / removed
+      snap.forEach(d => { if (put(d.id, d.data(), d.ref)) seen.add(d.id); });
+      for (const id of [...own]) if (!seen.has(id)) {   // unpublished / removed
+        if (PRODUCTS[id] && PRODUCTS[id].shortCode && shortCodes && shortCodes.unregister) shortCodes.unregister(PRODUCTS[id].shortCode);
+        delete PRODUCTS[id]; own.delete(id);
+      }
     } catch (e) { console.warn('[author-catalog] sync failed', e.message || e); }
   }
   function startSyncJob() {
@@ -65,9 +91,24 @@ module.exports = function createAuthorCatalog({ admin, db, PRODUCTS, validateDow
       if (!cur && miss.get(id) && Date.now() - miss.get(id) < 30000) continue;
       try {
         const snap = await db.collection('authorBooks').doc(id).get();
-        if (!snap.exists || !put(id, snap.data())) { if (!cur) miss.set(id, Date.now()); }
+        if (!snap.exists || !put(id, snap.data(), snap.ref)) { if (!cur) miss.set(id, Date.now()); }
       } catch (e) { console.warn('[author-catalog] ensure failed', id, e.message || e); }
     }
+  }
+
+  // A short link that isn't in memory yet (e.g. the first seconds after a restart) -> look it up by the code saved on the book.
+  const codeMiss = new Map();
+  async function resolveCode(raw) {
+    const code = String(raw || '').toLowerCase();
+    if (!db || !/^[a-z0-9]{6,8}$/.test(code) || !/\d/.test(code)) return null;       // our codes always contain a digit
+    const known = shortCodes && shortCodes.lookup ? shortCodes.lookup(code) : null; if (known) return known;
+    if (codeMiss.get(code) && Date.now() - codeMiss.get(code) < 10 * 60 * 1000) return null;
+    try {
+      const snap = await db.collection('authorBooks').where('shortCode', '==', code).limit(1).get();
+      if (!snap.empty) { const d = snap.docs[0]; if (put(d.id, d.data(), d.ref)) return d.id; }
+    } catch (e) { console.warn('[author-catalog] resolveCode failed', e.message || e); }
+    codeMiss.set(code, Date.now());
+    return null;
   }
 
   // Signed, 5-minute Cloudinary download URL for a private raw file.
@@ -122,5 +163,5 @@ module.exports = function createAuthorCatalog({ admin, db, PRODUCTS, validateDow
   // Load an author book before the book-detail API answers (the page may be opened before the 1-minute sync).
   router.get('/api/product/:id', async (req, res, next) => { await ensure([req.params.id]); next(); });
 
-  return { router, ensure, sync, startSyncJob, streamManuscript };
+  return { router, ensure, sync, startSyncJob, streamManuscript, resolveCode, codeFor };
 };

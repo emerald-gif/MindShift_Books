@@ -1487,7 +1487,10 @@ const BOOK_SHORT_CODES = {
 };
 const _bookCodeToId = {};
 Object.keys(BOOK_SHORT_CODES).forEach(id => { if (PRODUCTS[id]) _bookCodeToId[BOOK_SHORT_CODES[id]] = id; });
-function shortCodeFor(id) { return BOOK_SHORT_CODES[id] || null; }
+function shortCodeFor(id) { return BOOK_SHORT_CODES[id] || (PRODUCTS[id] && PRODUCTS[id].shortCode) || null; }
+// Books published through MindShift Publishing get their short code at runtime (see server/author-catalog.js).
+function registerShortCode(code, id) { if (code && id) _bookCodeToId[String(code).toLowerCase()] = id; }
+function unregisterShortCode(code) { if (code) delete _bookCodeToId[String(code).toLowerCase()]; }
 // short code only -> full product id (or null). Used for the root link  /<code>
 function bookIdForShortCode(code) { return _bookCodeToId[String(code || '').toLowerCase()] || null; }
 // short code OR full product id -> full product id (or null). Used by /b/<x> and the product API.
@@ -1597,6 +1600,8 @@ module.exports = router;
 module.exports.PRODUCTS = PRODUCTS;
 module.exports.resolveBookCode = resolveBookCode;
 module.exports.bookIdForShortCode = bookIdForShortCode;
+module.exports.registerShortCode = registerShortCode;
+module.exports.unregisterShortCode = unregisterShortCode;
 module.exports.mintDownloadToken = mintDownloadToken;
 module.exports.validateDownloadToken = validateDownloadToken;
 module.exports.warmupDownloads = warmupDownloads;
