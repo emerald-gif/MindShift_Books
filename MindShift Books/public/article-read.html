@@ -554,6 +554,28 @@ header h1 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .more-card:active{transform:scale(.985)}
 .more-img{width:84px;height:72px;border-radius:12px}
 .more-ttl{font-size:14px;line-height:1.36}
+/* "More" lists use the same card the feed uses: author row, picture with the title on it, and the like / comment / repost numbers */
+.fc-list{display:flex;flex-direction:column}
+.fc{padding:18px 2px 16px;border-bottom:1px solid var(--border);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .18s}
+.fc:last-child{border-bottom:0}
+.fc:active{background:var(--c-tonal,#eef2ff)}
+.fc-by{display:flex;align-items:center;gap:7px;margin-bottom:9px;min-width:0}
+.fc-av{width:24px;height:24px;border-radius:50%;object-fit:cover;flex:none;background:var(--g);border:1.5px solid var(--border)}
+.fc-name{font-size:12.5px;font-weight:700;color:var(--txt);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fc-dot{font-size:11px;color:var(--mute)}
+.fc-date{font-size:11.5px;color:var(--mute);white-space:nowrap}
+.fc-img{position:relative;border-radius:16px;overflow:hidden;background:linear-gradient(135deg,#e0e7ff,#93c5fd);box-shadow:0 6px 16px -8px rgba(15,23,42,.35)}
+.fc-img img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.fc-ov{position:absolute;left:0;right:0;bottom:0;padding:14px 14px 12px;background:linear-gradient(to top,rgba(0,0,0,.85),rgba(0,0,0,.4) 60%,transparent)}
+.fc-meta{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.fc-cat{display:inline-flex;align-items:center;background:rgba(255,255,255,.22);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);color:#fff;font-size:9.5px;font-weight:800;padding:3px 9px;border-radius:99px;letter-spacing:.3px;text-transform:uppercase}
+.fc-read{font-size:11px;font-weight:600;color:rgba(255,255,255,.85)}
+.fc-ttl{font-size:17.5px;font-weight:800;color:#fff;line-height:1.32;letter-spacing:-.35px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 4px rgba(0,0,0,.45)}
+.fc-foot{display:flex;align-items:center;gap:18px;margin-top:11px;color:var(--mute);font-size:13.5px;font-weight:700}
+.fc-foot span{display:inline-flex;align-items:center;gap:6px;min-height:20px}
+.fc-foot svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.fc-foot .off{opacity:.4}
+.fc-foot i{font-style:normal}
 
 @media (min-width:720px){
   .art-wrap{padding-bottom:96px}
@@ -1458,17 +1480,8 @@ function renderMoreCards(list){
   return `
     <div class="more-section">
       <div class="more-title">More Articles</div>
-      <div class="more-list">
-        ${list.map(a=>`
-          <div class="more-card" onclick="location.href='/article-read?id=${a.id}'">
-            <img class="more-img" src="${a.img}" alt="${cEsc(a.title)}" loading="lazy" onerror="this.style.background='linear-gradient(135deg,#cffafe,#93c5fd)'">
-            <div class="more-body">
-              <div class="more-cat">${window.msbCatLabel ? window.msbCatLabel(a.cat) : a.cat}</div>
-              <div class="more-ttl">${cEsc(a.title)}</div>
-              <div class="more-meta">${a.read}</div>
-            </div>
-          </div>
-        `).join('')}
+      <div class="fc-list">
+        ${list.map(feedCardHtml).join('')}
       </div>
       <a class="more-see-all" href="/articles">
         See more articles
@@ -1480,7 +1493,66 @@ function renderMoreCards(list){
 
 function toMoreCard(d){
   const x = d.data();
-  return { id:d.id, cat:x.cat||'CAREERS', title:x.title||'', img:x.cover||x.img||'', read:x.readTime||x.read||'5 min read' };
+  return { id:d.id, cat:x.cat||x.category||'CAREERS', title:x.title||'', img:x.cover||x.img||x.coverImage||'', read:x.readTime||x.read||'5 min read',
+           author:x.author||'', avatar:x.avatar||'', authorUid:x.authorUid||'', isMindshift:!!x.isMindshift,
+           publishedAt:x.publishedAt||x.createdAt||null, hideLikeCount:!!x.hideLikeCount, commentsOff:!!x.commentsOff };
+}
+
+/* One card, same look as the feed's article card. Tapping it opens the article. */
+const FC_ICON = {
+  like:'<svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>',
+  cmt:'<svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>',
+  rep:'<svg viewBox="0 0 24 24"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg>'
+};
+function feedCardHtml(a){
+  const official = a.isMindshift || !a.authorUid;
+  const name = official ? 'MindShift Books' : (a.author || 'Writer');
+  const av = official ? '/MINDSHIFT.jpg' : (a.avatar || 'logo.jpg');
+  const when = a.publishedAt ? fmtRel(a.publishedAt) : '';
+  const hideLike = a.hideLikeCount && !(currentUser && a.authorUid===currentUser.uid);
+  const cat = window.msbCatLabel ? window.msbCatLabel(a.cat) : a.cat;
+  return `
+    <div class="fc" onclick="location.href='/article-read?id=${encodeURIComponent(a.id)}'">
+      <div class="fc-by">
+        <img class="fc-av" src="${cEsc(av)}" alt="" loading="lazy" onerror="this.style.opacity='.4'">
+        <span class="fc-name"${official?'':` data-badge-uid="${cEsc(a.authorUid)}"`}>${cEsc(name)}</span>
+        ${official ? `<span class="vbadge"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>` : ''}
+        ${when ? `<span class="fc-dot">·</span><span class="fc-date">${when}</span>` : ''}
+      </div>
+      <div class="fc-img">
+        ${a.img ? `<img src="${cEsc(a.img)}" alt="${cEsc(a.title)}" loading="lazy" onerror="this.style.display='none'">` : '<div style="aspect-ratio:16/9"></div>'}
+        <div class="fc-ov">
+          <div class="fc-meta"><span class="fc-cat">${cEsc(cat)}</span><span class="fc-read">${cEsc(a.read)}</span></div>
+          <div class="fc-ttl">${cEsc(a.title)}</div>
+        </div>
+      </div>
+      <div class="fc-foot">
+        <span>${FC_ICON.like}<i data-mc="like" data-id="${cEsc(a.id)}"${hideLike?' data-hide="1"':''}></i></span>
+        <span${a.commentsOff?' class="off" title="Comments are off"':''}>${FC_ICON.cmt}${a.commentsOff?'':`<i data-mc="cmt" data-id="${cEsc(a.id)}"></i>`}</span>
+        <span>${FC_ICON.rep}<i data-mc="rep" data-id="${cEsc(a.id)}"></i></span>
+      </div>
+    </div>`;
+}
+/* Fill the like / comment / repost numbers on the cards just drawn. Uses the same shared counter service as the feed
+   (one cheap call per kind for the whole list); if that's down it reads the counters directly. */
+async function fillMoreCounts(list){
+  const ids = [...new Set(list.map(a=>a.id))]; if(!ids.length) return;
+  const kinds = [['articleLikes','count','like'], ['articleMeta','commentCount','cmt'], ['repostCounts','count','rep']];
+  await Promise.all(kinds.map(async ([coll, field, key])=>{
+    let counts = null;
+    try{
+      const r = await fetch('/api/counts?c='+coll+'&ids='+ids.map(encodeURIComponent).join(','));
+      const j = await r.json(); if(j && j.ok && j.counts) counts = j.counts;
+    }catch{}
+    if(!counts){
+      counts = {};
+      await Promise.all(ids.map(async id=>{ try{ const sn = await getDoc(doc(db,coll,id)); if(sn.exists()) counts[id] = { [field]: sn.data()[field]||0 }; }catch{} }));
+    }
+    ids.forEach(id=>{
+      const v = (counts[id] && counts[id][field]) || 0;
+      document.querySelectorAll(`[data-mc="${key}"][data-id="${id}"]`).forEach(el=>{ if(el.dataset.hide==='1') return; el.textContent = v>0 ? v : ''; });
+    });
+  }));
 }
 
 /* ── AUTHOR BIO CARD ──
@@ -1540,30 +1612,21 @@ async function loadMoreFromCreator(){
   if(!slot || !article || !article.authorUid || article.isMindshift) return;
   try{
     const snap = await getDocs(query(collection(db,'articles'),
-      where('authorUid','==',article.authorUid), orderBy('publishedAt','desc'), limit(4)));
+      where('authorUid','==',article.authorUid), orderBy('publishedAt','desc'), limit(9)));
     const picked = [];
     snap.forEach(d=>{
-      if(picked.length>=3 || d.id===artId) return;
+      if(picked.length>=6 || d.id===artId) return;
       picked.push(toMoreCard(d));
     });
     if(!picked.length) return; // nothing else from them yet — say nothing, don't show an empty section
     slot.innerHTML = `
       <div class="more-section">
         <div class="more-title">More from ${cEsc(article.author||'this creator')}</div>
-        <div class="more-list">
-          ${picked.map(a=>`
-            <div class="more-card" onclick="location.href='/article-read?id=${a.id}'">
-              <img class="more-img" src="${a.img}" alt="${cEsc(a.title)}" loading="lazy" onerror="this.style.background='linear-gradient(135deg,#cffafe,#93c5fd)'">
-              <div class="more-body">
-                <div class="more-cat">${window.msbCatLabel ? window.msbCatLabel(a.cat) : a.cat}</div>
-                <div class="more-ttl">${cEsc(a.title)}</div>
-                <div class="more-meta">${a.read}</div>
-              </div>
-            </div>
-          `).join('')}
-        </div>
+        <div class="fc-list">${picked.map(feedCardHtml).join('')}</div>
       </div>
     `;
+    if(window.MSBCreatorBadge) MSBCreatorBadge.refresh(slot);
+    fillMoreCounts(picked);
   }catch(e){ /* nice-to-have, never block the page on this */ }
 }
 
@@ -1577,26 +1640,28 @@ async function loadMoreArticles(){
     // 1) same category, most recent first — the actually-relevant ones
     try{
       const catSnap = await getDocs(query(collection(db,'articles'),
-        where('cat','==',article.cat), orderBy('publishedAt','desc'), limit(6)));
+        where('cat','==',article.cat), orderBy('publishedAt','desc'), limit(12)));
       catSnap.forEach(d=>{
-        if(picked.length>=3 || seen.has(d.id)) return;
+        if(picked.length>=8 || seen.has(d.id)) return;
         seen.add(d.id); picked.push(toMoreCard(d));
       });
     }catch{}
 
     // 2) not enough in that category — fill with the most recent articles overall
-    if(picked.length<3){
+    if(picked.length<8){
       try{
         const recentSnap = await getDocs(query(collection(db,'articles'),
-          orderBy('publishedAt','desc'), limit(6+picked.length)));
+          orderBy('publishedAt','desc'), limit(12+picked.length)));
         recentSnap.forEach(d=>{
-          if(picked.length>=3 || seen.has(d.id)) return;
+          if(picked.length>=8 || seen.has(d.id)) return;
           seen.add(d.id); picked.push(toMoreCard(d));
         });
       }catch{}
     }
 
     slot.innerHTML = renderMoreCards(picked);
+    if(window.MSBCreatorBadge) MSBCreatorBadge.refresh(slot);
+    fillMoreCounts(picked);
   }catch(e){ /* related articles are a nice-to-have, never block the page on this */ }
 }
 
