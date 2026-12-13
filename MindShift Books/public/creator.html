@@ -608,10 +608,21 @@ onAuthStateChanged(auth, async (user) => {
       const us = await getDoc(doc(db, 'users', user.uid));
       if (us.exists()){
         const vd = us.data();
-        who = { displayName: vd.name || vd.username || user.displayName, photoURL: vd.photo || vd.photoURL || vd.avatar || user.photoURL };
+        // Look through every field a profile picture could be saved under, then fall back to the Google photo.
+        const FIELDS = ['photo','profilePic','profilePicture','photoUrl','photoURL','avatar','avatarUrl','picture','image'];
+        const hit = FIELDS.find(k => typeof vd[k] === 'string' && vd[k].trim());
+        who = { displayName: vd.name || vd.username || user.displayName, photoURL: (hit ? vd[hit] : '') || user.photoURL };
+        who._src = hit ? ('users.' + hit) : 'google (no photo field on user doc)';
+        who._fields = Object.keys(vd).filter(k => /photo|pic|avatar|image|picture/i.test(k)).join(', ') || '(none)';
       }
     }catch(_){}
     render(data, who);
+    if (new URLSearchParams(location.search).get('debug') === '1') {
+      const d = document.createElement('div');
+      d.style.cssText = 'margin:10px 16px;padding:10px 12px;border-radius:12px;background:#fef3c7;color:#78350f;font:600 12px/1.4 monospace;word-break:break-all';
+      d.textContent = 'avatar source: ' + (who._src || 'google (user doc not found)') + ' | photo-like fields on doc: ' + (who._fields || 'n/a');
+      document.body.prepend(d);
+    }
   }catch(e){
     console.error('creator status error:', e);
     document.getElementById('content').innerHTML = `<div class="empty">Couldn't load your badge status — check your connection and try again.</div>`;
