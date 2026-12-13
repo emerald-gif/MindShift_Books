@@ -1494,7 +1494,7 @@ function renderMoreCards(list){
 function toMoreCard(d){
   const x = d.data();
   return { id:d.id, cat:x.cat||x.category||'CAREERS', title:x.title||'', img:x.cover||x.img||x.coverImage||'', read:x.readTime||x.read||'5 min read',
-           author:x.author||'', avatar:x.avatar||'', authorUid:x.authorUid||'', isMindshift:!!x.isMindshift,
+           author:x.author||x.authorName||'', avatar:x.avatar||x.authorPhoto||'', authorUid:x.authorUid||'', isMindshift:!!x.isMindshift,
            publishedAt:x.publishedAt||x.createdAt||null, hideLikeCount:!!x.hideLikeCount, commentsOff:!!x.commentsOff };
 }
 
@@ -1505,17 +1505,17 @@ const FC_ICON = {
   rep:'<svg viewBox="0 0 24 24"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg>'
 };
 function feedCardHtml(a){
-  const official = a.isMindshift || !a.authorUid;
-  const name = official ? 'MindShift Books' : (a.author || 'Writer');
+  const official = a.isMindshift || !a.authorUid || a.authorUid==='official';
+  const name = official ? 'MindShift Books' : (a.author || 'Author');
   const av = official ? '/MINDSHIFT.jpg' : (a.avatar || 'logo.jpg');
   const when = a.publishedAt ? fmtRel(a.publishedAt) : '';
   const hideLike = a.hideLikeCount && !(currentUser && a.authorUid===currentUser.uid);
   const cat = window.msbCatLabel ? window.msbCatLabel(a.cat) : a.cat;
   return `
     <div class="fc" onclick="location.href='/article-read?id=${encodeURIComponent(a.id)}'">
-      <div class="fc-by">
-        <img class="fc-av" src="${cEsc(av)}" alt="" loading="lazy" onerror="this.style.opacity='.4'">
-        <span class="fc-name"${official?'':` data-badge-uid="${cEsc(a.authorUid)}"`}>${cEsc(name)}</span>
+      <div class="fc-by"${official?'':` data-author-uid="${cEsc(a.authorUid)}"`}>
+        <img class="fc-av"${official?'':' data-author-photo'} src="${cEsc(av)}" alt="" loading="lazy" onerror="this.style.opacity='.4'">
+        <span class="fc-name"${official?'':` data-author-name data-badge-uid="${cEsc(a.authorUid)}"`}>${cEsc(name)}</span>
         ${official ? `<span class="vbadge"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>` : ''}
         ${when ? `<span class="fc-dot">·</span><span class="fc-date">${when}</span>` : ''}
       </div>
@@ -1625,6 +1625,7 @@ async function loadMoreFromCreator(){
         <div class="fc-list">${picked.map(feedCardHtml).join('')}</div>
       </div>
     `;
+    window.MSBAuthorLive && window.MSBAuthorLive.refresh(db, { doc, getDoc }, slot);
     if(window.MSBCreatorBadge) MSBCreatorBadge.refresh(slot);
     fillMoreCounts(picked);
   }catch(e){ /* nice-to-have, never block the page on this */ }
@@ -1660,6 +1661,7 @@ async function loadMoreArticles(){
     }
 
     slot.innerHTML = renderMoreCards(picked);
+    window.MSBAuthorLive && window.MSBAuthorLive.refresh(db, { doc, getDoc }, slot);
     if(window.MSBCreatorBadge) MSBCreatorBadge.refresh(slot);
     fillMoreCounts(picked);
   }catch(e){ /* related articles are a nice-to-have, never block the page on this */ }
