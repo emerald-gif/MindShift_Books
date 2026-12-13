@@ -595,19 +595,40 @@ onAuthStateChanged(auth, async (user) => {
     // Use the real profile picture/name (stored on the user doc as `photo`/`name`),
     // falling back to the sign-in account's own photo.
     let who = { displayName: user.displayName, photoURL: user.photoURL };
-    try{
-      const us = await getDoc(doc(db, 'users', user.uid));
-      if (us.exists()){
-        const vd = us.data();
-        // Look through every field a profile picture could be saved under, then fall back to the Google photo.
-        const FIELDS = ['photo','profilePic','profilePicture','photoUrl','photoURL','avatar','avatarUrl','picture','image'];
-        const hit = FIELDS.find(k => typeof vd[k] === 'string' && vd[k].trim());
-        who = { displayName: vd.name || vd.username || user.displayName, photoURL: (hit ? vd[hit] : '') || user.photoURL };
-        who._src = hit ? ('users.' + hit) : 'google (no photo field on user doc)';
-        who._fields = Object.keys(vd).filter(k => /photo|pic|avatar|image|picture/i.test(k)).join(', ') || '(none)';
+    const FIELDS = ['photo','profilePic','profilePicture','photoUrl','photoURL','avatar','avatarUrl','picture','image'];
+    // A single Firestore read can fail right after sign-in (common on mobile), which used to
+    // silently leave the Google photo in place. Retry a few times before giving up.
+    const readUserDoc = async () => {
+      for (let i = 0; i < 3; i++){
+        try { return await getDoc(doc(db, 'users', user.uid)); }
+        catch(e){ await new Promise(r => setTimeout(r, 400 * (i + 1))); }
       }
-    }catch(_){}
+      return null;
+    };
+    const pick = (vd) => {
+      const hit = FIELDS.find(k => typeof vd[k] === 'string' && vd[k].trim());
+      return {
+        displayName: vd.name || vd.username || user.displayName,
+        // the profile picture set in My profile wins; the Google photo is only the fallback
+        photoURL: (hit ? vd[hit] : '') || user.photoURL,
+        _src: hit ? ('users.' + hit) : 'google (no photo field on user doc)',
+        _fields: Object.keys(vd).filter(k => /photo|pic|avatar|image|picture/i.test(k)).join(', ') || '(none)'
+      };
+    };
+    const us = await readUserDoc();
+    if (us && us.exists()) who = pick(us.data());
+    else who._src = us ? 'google (user doc missing)' : 'google (user doc read failed)';
     render(data, who);
+    if (!us){
+      setTimeout(async () => {
+        const again = await readUserDoc();
+        if (again && again.exists()){
+          const w = pick(again.data());
+          const box = document.querySelector('.ring-in');
+          if (box && w.photoURL) box.innerHTML = '<img src="' + String(w.photoURL).replace(/"/g,'&quot;') + '" alt="">';
+        }
+      }, 3000);
+    }
     if (new URLSearchParams(location.search).get('debug') === '1') {
       const d = document.createElement('div');
       d.style.cssText = 'margin:10px 16px;padding:10px 12px;border-radius:12px;background:#fef3c7;color:#78350f;font:600 12px/1.4 monospace;word-break:break-all';
