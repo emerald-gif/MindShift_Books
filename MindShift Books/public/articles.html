@@ -2,12 +2,13 @@
 <html lang="en">
 <head>
 <script>(function(){try{var c=localStorage.getItem('msb_theme'),d=c==='dark'||(c!=='light'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches),r=document.documentElement;r.setAttribute('data-theme',d?'dark':'light');r.style.colorScheme=d?'dark':'light';var p=(location.pathname.replace(/\/+$/,'')||'/').replace(/\.html$/,''),L={'/':'feed','/articles':'feed','/article-read':'read','/post-read':'read','/profile':'profile','/settings':'narrow','/message-settings':'narrow','/create-post':'compose','/write':'compose','/messages':'messages','/insights':'manage','/content-insights':'manage','/comment-manager':'manage','/library':'manage','/suggestions':'manage','/whats-new':'manage','/all-books':'wide','/free-ebooks':'wide'},k=L[p]||(p.indexOf('/profile/')==0?'profile':'');if(k)r.setAttribute('data-layout',k)}catch(e){}})()</script>
-<script src="/theme.js?v=2" defer></script>
+<script src="/theme.js" defer></script>
 <script src="/shell.js" defer></script>
+<script src="/promo-bar.js" data-dismissible defer></script>
 <link rel="icon" href="/MINDSHIFT.jpg">
 
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/>
 <title>MindShift Books</title>
 <meta name="description" content="Discover articles, ideas, insights, and stories on mindset, money, productivity, relationships, wellness, career, purpose, and personal growth from the MindShift Books community."/>
 <meta name="robots" content="index, follow"/>
@@ -25,9 +26,9 @@
 <meta name="twitter:title" content="MindShift Books" />
 <meta name="twitter:description" content="Discover articles, ideas, insights, and stories on mindset, money, productivity, relationships, wellness, career, purpose, and personal growth from the MindShift Books community."/>
 
-<script src="/share-drawer.js?v=5"></script>
+<script src="/share-drawer.js?v=4"></script>
 <script src="/poll.js?v=1"></script>
-<script src="/reels.js?v=24"></script>
+<script src="/reels.js?v=17"></script>
 <script src="/image-viewer.js?v=2"></script>
 <script type="application/ld+json">
 {
@@ -154,8 +155,8 @@ html.engage-pending .acard-like svg,html.engage-pending .acard-save svg,html.eng
    screen while scrolling down, back in on scroll-up. transform (not
    display/height) so it doesn't disturb the --hdr-h-based sticky offsets
    the guest bar and feed tabs rely on. */
-header{will-change:transform}
-main{max-width:1100px;margin:0 auto;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 72px)}
+header{transition:transform 0.28s ease;will-change:transform}
+main{max-width:1100px;margin:0 auto}
 /* ── /SHARED HEADER ── */
 
 /* ── HAMBURGER MENU (retained from the article-ecosystem extract; unused now that nav lives in
@@ -348,19 +349,11 @@ main{max-width:1100px;margin:0 auto;padding-bottom:calc(env(safe-area-inset-bott
 .acard-menu-btn{display:flex;align-items:center;justify-content:center;padding:6px 9px;background:none;border:none;cursor:pointer;color:var(--mute);transition:color .18s;border-radius:9px;-webkit-tap-highlight-color:transparent}
 .acard-menu-btn:hover{color:var(--p);background:var(--c-tonal,#eef2ff)}
 .acard-menu-btn svg{width:19px;height:19px}
-.acard-menu-drop{position:fixed;width:216px;max-width:calc(100vw - 16px);background:var(--c-bg,#fff);border-radius:16px;border:1px solid var(--border);box-shadow:0 18px 48px -12px rgba(15,23,42,.28),0 4px 14px rgba(15,23,42,.08);padding:6px;z-index:9999;opacity:0;transform:translateY(-6px) scale(.96);pointer-events:none;transition:opacity .18s ease,transform .22s cubic-bezier(.2,.8,.2,1);transform-origin:top right}
+.acard-menu-drop{position:fixed;width:178px;background:var(--c-bg,#fff);border-radius:14px;border:1.5px solid var(--border);box-shadow:0 6px 28px rgba(37,99,235,.14),0 2px 8px rgba(0,0,0,.07);padding:6px;z-index:9999;opacity:0;transform:translateY(4px) scale(.97);pointer-events:none;transition:all .18s cubic-bezier(.32,0,.15,1);transform-origin:bottom right}
 .acard-menu-drop.open{opacity:1;transform:translateY(0) scale(1);pointer-events:all}
-.acard-menu-item{display:flex;align-items:center;gap:11px;width:100%;min-height:42px;padding:10px 12px;border-radius:11px;font-size:14px;font-weight:600;letter-spacing:-.1px;color:var(--txt);border:none;background:none;cursor:pointer;transition:background .15s,color .15s;text-align:left;font-family:'Inter',sans-serif;-webkit-tap-highlight-color:transparent}
-.acard-menu-item:hover,.acard-menu-item:active{background:var(--c-tonal,#eef2ff);color:var(--p)}
-.acard-menu-item svg{width:18px;height:18px;flex-shrink:0;opacity:.8}
-.acard-menu-drop > div[style*="height:1px"],.cm-sep{height:1px;background:var(--border);margin:4px 8px!important}
-.cm-who{display:flex;align-items:center;gap:10px;padding:8px 10px 10px;min-width:0}
-.cm-who img{width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none;background:linear-gradient(135deg,#4f46e5,#06b6d4)}
-.cm-who-name{font-size:14.5px;font-weight:800;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.cm-who-sub{font-size:12px;color:var(--mute);font-weight:600;margin-top:1px}
-.acard-menu-item.cm-follow{color:var(--p)}
-.acard-menu-item.cm-follow.is-following{color:var(--txt)}
-.acard-menu-item.cm-follow.is-following .cm-tick{margin-left:auto;width:16px;height:16px;color:var(--p);opacity:1}
+.acard-menu-item{display:flex;align-items:center;gap:9px;width:100%;padding:10px 12px;border-radius:9px;font-size:13px;font-weight:600;color:var(--txt);border:none;background:none;cursor:pointer;transition:background .15s,color .15s;text-align:left;font-family:'Inter',sans-serif}
+.acard-menu-item:hover{background:var(--c-tonal,#eef2ff);color:var(--p)}
+.acard-menu-item svg{width:15px;height:15px;flex-shrink:0;opacity:.75}
 
 /* ── GUEST BAR — compact one-row strip, STICKY: it stays pinned right under
    the header while the feed scrolls. The wrapper carries the page background
@@ -368,7 +361,7 @@ main{max-width:1100px;margin:0 auto;padding-bottom:calc(env(safe-area-inset-bott
    are measured by the small script near the end of the page, so the feed tabs
    can stack under it (see .feed-tabs top). Hidden with display:none on
    #guestBar for logged-in users — the tabs then snap back up automatically. ── */
-.guest-bar-wrap{position:sticky;top:var(--hdr-h,56px);z-index:60;background:var(--bg);padding:8px 12px;will-change:transform}
+.guest-bar-wrap{position:sticky;top:var(--hdr-h,56px);z-index:60;background:var(--bg);padding:8px 12px;transition:transform 0.28s ease;will-change:transform}
 .guest-bar{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,var(--c-surface,#eef2ff),var(--c-surface,#f5f3ff));border:1px solid rgba(79,70,229,.14);border-radius:14px;padding:7px 8px 7px 10px;animation:guestBarIn .35s cubic-bezier(.2,.8,.2,1) both}
 @keyframes guestBarIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @media (prefers-reduced-motion:reduce){.guest-bar{animation:none}}
@@ -407,14 +400,57 @@ main{max-width:1100px;margin:0 auto;padding-bottom:calc(env(safe-area-inset-bott
 .no-res svg{margin:0 auto 12px;opacity:.3;display:block}
 .no-res p{font-size:14px;font-weight:700}
 
+
+/* ── TIMELINES: the + sheet and a pinned timeline's header ── */
+.tl-back{position:fixed;inset:0;z-index:1400;background:rgba(15,23,42,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .22s}
+.tl-back.on{opacity:1;pointer-events:auto}
+.tl-sheet{position:fixed;left:0;right:0;bottom:0;z-index:1401;max-width:560px;margin:0 auto;height:92vh;max-height:92vh;display:flex;flex-direction:column;background:var(--card);color:var(--txt);border-radius:16px 16px 0 0;transform:translateY(105%);transition:transform .32s cubic-bezier(.32,.72,0,1);box-shadow:0 -30px 70px -18px rgba(15,23,42,.42)}
+.tl-sheet.on{transform:none}
+.tl-hd{position:relative;flex:none;display:flex;align-items:center;justify-content:center;padding:16px 56px 10px}
+.tl-hd h3{font-size:17px;font-weight:800;letter-spacing:-.01em}
+.tl-x{position:absolute;right:12px;top:8px;width:38px;height:38px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--txt);cursor:pointer}
+.tl-x:hover{background:var(--c-surface,#f1f5f9)}
+.tl-x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round}
+.tl-search{flex:none;display:flex;align-items:center;gap:9px;margin:4px 16px 6px;padding:0 14px;height:44px;border-radius:12px;background:var(--c-surface,#f1f5f9)}
+.tl-search svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--mute);stroke-width:2.2;stroke-linecap:round}
+.tl-search input{flex:1;min-width:0;border:0;outline:0;background:none;font:500 15.5px 'Inter',sans-serif;color:var(--txt)}
+.tl-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 16px calc(24px + env(safe-area-inset-bottom))}
+.tl-sec{display:flex;align-items:center;justify-content:space-between;margin:18px 0 6px}
+.tl-sec h4{font-size:19px;font-weight:800;letter-spacing:-.02em}
+.tl-sec button{border:0;background:none;color:var(--p);font:700 14px 'Inter',sans-serif;cursor:pointer;padding:6px 2px}
+.tl-row{display:flex;align-items:center;gap:14px;padding:10px 0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tl-ic{flex:none;width:52px;height:52px;border-radius:10px;background:var(--c-surface,#f1f5f9);display:grid;place-items:center;color:var(--txt)}
+.tl-ic svg{width:24px;height:24px}
+.tl-t{flex:1;min-width:0}
+.tl-t b{display:block;font-size:16.5px;font-weight:700}
+.tl-t small{display:block;margin-top:1px;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-act{flex:none;width:32px;height:32px;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:#fff;background:var(--p)}
+.tl-act svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.tl-act.rm{background:#ef4444}
+.tl-act:active{transform:scale(.9)}
+.tl-empty{padding:14px 0;color:var(--mute);font-size:14px;line-height:1.5}
+.tl-head{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--border)}
+.tl-head-ic{flex:none;width:42px;height:42px;border-radius:10px;background:var(--c-surface,#f1f5f9);display:grid;place-items:center}
+.tl-head-ic svg{width:21px;height:21px}
+.tl-head b{display:block;font-size:16px;font-weight:800}
+.tl-head small{display:block;font-size:12.5px;color:var(--mute)}
+.tl-head>div:nth-child(2){flex:1;min-width:0}
+.tl-unpin{flex:none;border:1.5px solid var(--border);background:none;color:var(--sub);border-radius:99px;padding:7px 14px;font:700 13px 'Inter',sans-serif;cursor:pointer}
+
 /* ── FEED TABS ── */
 .feed-tabs{display:flex;background:var(--card);border-bottom:1.5px solid var(--border);
   position:sticky;top:calc(var(--hdr-h,56px) + var(--gbar-h,0px));z-index:50;
-  will-change:transform}
-.feed-tab{flex:1;padding:13px 8px;text-align:center;font-size:13.5px;font-weight:700;
+  transition:transform 0.28s ease;will-change:transform}
+.ft-scroll{flex:1;min-width:0;display:flex;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.ft-scroll::-webkit-scrollbar{display:none}
+.feed-tab{flex:1 0 auto;white-space:nowrap;padding:13px 16px;text-align:center;font-size:13.5px;font-weight:700;
   color:var(--mute);background:none;border:none;border-bottom:2.5px solid transparent;
   cursor:pointer;transition:all .18s;font-family:'Inter',sans-serif;-webkit-tap-highlight-color:transparent}
 .feed-tab.active{color:var(--p);border-bottom-color:var(--p)}
+.ft-plus{position:relative;flex:none;width:50px;display:grid;place-items:center;border:0;background:var(--card);color:var(--mute);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ft-plus::before{content:'';position:absolute;left:-16px;top:0;bottom:0;width:16px;background:linear-gradient(90deg,rgba(255,255,255,0),var(--card));pointer-events:none}
+.ft-plus svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.ft-plus:hover,.ft-plus:active{color:var(--p)}
 .feed-tab:hover:not(.active){color:var(--txt)}
 
 /* ── FOLLOWING FEED ── */
@@ -521,19 +557,19 @@ main{max-width:1100px;margin:0 auto;padding-bottom:calc(env(safe-area-inset-bott
 .bs-sub{font-size:12.5px;color:var(--sub);margin-top:3px}
 .bs-all{flex:none;display:inline-flex;align-items:center;gap:2px;font-size:13px;font-weight:700;color:#4f46e5;text-decoration:none;padding:4px 0}
 .bs-all svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.bs-row{--bs-w:clamp(112px,calc((100vw - 36px) / 2.5),170px);display:flex;gap:10px;overflow-x:auto;padding:2px 16px 4px;scroll-padding-left:16px;scroll-padding-right:16px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.bs-row{display:flex;gap:10px;overflow-x:auto;padding:2px 16px 4px;scroll-padding-left:16px;scroll-padding-right:16px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .bs-row::after{content:'';flex:0 0 6px}  /* keeps the right-hand margin when scrolled to the end (Safari drops end padding in scrollers) */
 .bs-row::-webkit-scrollbar{display:none}
-.bs-card{flex:0 0 var(--bs-w);scroll-snap-align:start;display:flex;flex-direction:column;text-decoration:none;color:inherit;-webkit-tap-highlight-color:transparent}
-.bs-cover{position:relative;display:block;width:100%;aspect-ratio:2/3;border-radius:12px;overflow:hidden;background:var(--c-surface,#f1f3f9);box-shadow:0 1px 2px rgba(15,23,42,.12),0 12px 20px -10px rgba(15,23,42,.45);transition:transform .18s}
+.bs-card{flex:0 0 112px;scroll-snap-align:start;display:flex;flex-direction:column;text-decoration:none;color:inherit;-webkit-tap-highlight-color:transparent}
+.bs-cover{position:relative;display:block;width:112px;aspect-ratio:2/3;border-radius:12px;overflow:hidden;background:var(--c-surface,#f1f3f9);box-shadow:0 1px 2px rgba(15,23,42,.12),0 12px 20px -10px rgba(15,23,42,.45);transition:transform .18s}
 .bs-card:active .bs-cover{transform:scale(.97)}
 .bs-cover img{width:100%;height:100%;object-fit:cover;display:block}
 .bs-off{position:absolute;top:6px;left:6px;padding:3px 7px;border-radius:99px;background:rgba(15,23,42,.8);color:#fff;font-size:10px;font-weight:800;letter-spacing:.02em;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
-.bs-name{font-size:13.5px;font-weight:700;color:var(--txt);line-height:1.3;margin-top:9px;min-height:32px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.bs-price{font-size:13.5px;font-weight:800;color:var(--txt);margin-top:3px}
+.bs-name{font-size:12.5px;font-weight:700;color:var(--txt);line-height:1.3;margin-top:9px;min-height:32px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bs-price{font-size:12.5px;font-weight:800;color:var(--txt);margin-top:3px}
 .bs-price s{font-size:10.5px;font-weight:500;color:var(--sub);margin-left:4px}
-.bs-end{flex:0 0 var(--bs-w);scroll-snap-align:start;display:flex;flex-direction:column;text-decoration:none}
-.bs-end-box{width:100%;aspect-ratio:2/3;border-radius:12px;background:linear-gradient(160deg,rgba(79,70,229,.12),rgba(6,182,212,.14));border:1px solid rgba(79,70,229,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;text-align:center}
+.bs-end{flex:0 0 112px;scroll-snap-align:start;display:flex;flex-direction:column;text-decoration:none}
+.bs-end-box{width:112px;aspect-ratio:2/3;border-radius:12px;background:linear-gradient(160deg,rgba(79,70,229,.12),rgba(6,182,212,.14));border:1px solid rgba(79,70,229,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;text-align:center}
 .bs-end-ico{width:42px;height:42px;border-radius:50%;background:var(--g);display:flex;align-items:center;justify-content:center;color:#fff}
 .bs-end-ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .bs-end-t{font-size:13.5px;font-weight:800;color:var(--txt);line-height:1.25}
@@ -574,7 +610,7 @@ main{max-width:1100px;margin:0 auto;padding-bottom:calc(env(safe-area-inset-bott
   border-radius:50%;border:none;background:rgba(var(--glass-rgb,255,255,255),.9);color:var(--c-ink,#0f172a);display:flex;align-items:center;
   justify-content:center;cursor:pointer}
 .overlay.on{opacity:1;pointer-events:all}
-.auth-sheet{position:fixed;left:0;right:0;bottom:0;z-index:301;background:var(--c-bg,#fff);border-radius:24px 24px 0 0;padding:20px 20px calc(env(safe-area-inset-bottom,0px) + 44px);transform:translateY(100%);transition:transform .32s cubic-bezier(.32,0,.15,1)}
+.auth-sheet{position:fixed;left:0;right:0;bottom:0;z-index:301;background:var(--c-bg,#fff);border-radius:24px 24px 0 0;padding:20px 20px 44px;transform:translateY(100%);transition:transform .32s cubic-bezier(.32,0,.15,1)}
 .auth-sheet.on{transform:none}
 .sheet-bar{width:36px;height:4px;background:var(--c-surface,#e5e7eb);border-radius:99px;margin:0 auto 20px}
 .auth-sheet h3{font-size:22px;font-weight:900;text-align:center;margin-bottom:6px}
@@ -586,7 +622,7 @@ main{max-width:1100px;margin:0 auto;padding-bottom:calc(env(safe-area-inset-bott
 .auth-sheet-cancel{display:block;text-align:center;margin-top:14px;font-size:13px;color:var(--mute);cursor:pointer;font-weight:600}
 
 /* ── SHARE SHEET ── */
-.share-sheet{position:fixed;left:0;right:0;bottom:0;z-index:302;background:var(--c-bg,#fff);border-radius:24px 24px 0 0;padding:18px 20px calc(env(safe-area-inset-bottom,0px) + 44px);transform:translateY(100%);transition:transform .3s cubic-bezier(.32,0,.15,1)}
+.share-sheet{position:fixed;left:0;right:0;bottom:0;z-index:302;background:var(--c-bg,#fff);border-radius:24px 24px 0 0;padding:18px 20px 44px;transform:translateY(100%);transition:transform .3s cubic-bezier(.32,0,.15,1)}
 .share-sheet.on{transform:none}
 .share-sheet h4{font-size:15px;font-weight:800;text-align:center;margin-bottom:16px}
 .share-opts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
@@ -600,7 +636,7 @@ main{max-width:1100px;margin:0 auto;padding-bottom:calc(env(safe-area-inset-bott
 .share-cancel{display:block;text-align:center;margin-top:14px;font-size:13px;color:var(--mute);cursor:pointer;font-weight:600}
 
 /* ── SAVED SHEET ── */
-.saved-sheet{position:fixed;left:0;right:0;bottom:0;z-index:302;background:var(--c-bg,#fff);border-radius:24px 24px 0 0;padding:18px 20px calc(env(safe-area-inset-bottom,0px) + 44px);transform:translateY(100%);transition:transform .3s cubic-bezier(.32,0,.15,1);max-height:85vh;overflow-y:auto}
+.saved-sheet{position:fixed;left:0;right:0;bottom:0;z-index:302;background:var(--c-bg,#fff);border-radius:24px 24px 0 0;padding:18px 20px 44px;transform:translateY(100%);transition:transform .3s cubic-bezier(.32,0,.15,1);max-height:85vh;overflow-y:auto}
 .saved-sheet.on{transform:none}
 .saved-sheet-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
 .saved-sheet-hdr h4{font-size:17px;font-weight:900;color:var(--txt)}
@@ -631,7 +667,7 @@ main{max-width:1100px;margin:0 auto;padding-bottom:calc(env(safe-area-inset-bott
 /* ── SAVE CONFIRM DRAWER (shown right after saving, not on unsave) ── */
 .save-drawer-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:600;opacity:0;pointer-events:none;transition:opacity .25s}
 .save-drawer-backdrop.show{opacity:1;pointer-events:all}
-.save-drawer{position:fixed;left:0;right:0;bottom:0;z-index:601;background:var(--c-bg,#fff);border-radius:24px 24px 0 0;padding:22px 22px calc(env(safe-area-inset-bottom,0px) + 40px);transform:translateY(100%);transition:transform .32s cubic-bezier(.32,0,.15,1);text-align:center}
+.save-drawer{position:fixed;left:0;right:0;bottom:0;z-index:601;background:var(--c-bg,#fff);border-radius:24px 24px 0 0;padding:22px 22px 40px;transform:translateY(100%);transition:transform .32s cubic-bezier(.32,0,.15,1);text-align:center;box-shadow:0 -8px 30px rgba(15,23,42,.12)}
 .save-drawer-backdrop.show .save-drawer{transform:translateY(0)}
 .save-drawer-close{position:absolute;top:16px;right:16px;width:30px;height:30px;border-radius:50%;border:none;background:var(--bg);color:var(--mute);display:flex;align-items:center;justify-content:center;cursor:pointer}
 .save-drawer-icon{width:48px;height:48px;border-radius:50%;background:var(--save-bg,#eef2ff);color:var(--p);display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
@@ -643,10 +679,10 @@ main{max-width:1100px;margin:0 auto;padding-bottom:calc(env(safe-area-inset-bott
 .save-drawer-keep{background:var(--c-bg,#fff);border:1.5px solid var(--border2)!important;color:var(--txt)}
 
 /* ── TOAST ── */
-.toast{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);left:50%;transform:translateX(-50%) translateY(8px);background:#111;color:#fff;font-size:13px;font-weight:600;padding:10px 20px;border-radius:99px;z-index:500;opacity:0;transition:all .25s;pointer-events:none;white-space:nowrap}
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(8px);background:#111;color:#fff;font-size:13px;font-weight:600;padding:10px 20px;border-radius:99px;z-index:500;opacity:0;transition:all .25s;pointer-events:none;white-space:nowrap}
 .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 /* ── WELCOME NUDGE ── */
-.welcome-nudge{position:fixed;bottom:0;left:0;right:0;z-index:400;background:linear-gradient(135deg,#4f46e5,#06b6d4);color:#fff;padding:16px 20px calc(env(safe-area-inset-bottom,0px) + 36px);transform:translateY(100%);transition:transform .38s cubic-bezier(.32,0,.15,1);display:flex;align-items:center;gap:14px}
+.welcome-nudge{position:fixed;bottom:0;left:0;right:0;z-index:400;background:linear-gradient(135deg,#4f46e5,#06b6d4);color:#fff;padding:16px 20px 36px;transform:translateY(100%);transition:transform .38s cubic-bezier(.32,0,.15,1);display:flex;align-items:center;gap:14px}
 .welcome-nudge.on{transform:none}
 .welcome-nudge-ico{font-size:28px;flex-shrink:0;line-height:1}
 .welcome-nudge-txt{flex:1;min-width:0}
@@ -841,8 +877,7 @@ main{max-width:1100px;margin:0 auto;padding-bottom:calc(env(safe-area-inset-bott
 .xpost-thumbwrap .xpost-thumb{width:52px;height:52px}
 .xacc-row.top{padding:10px 16px}
 .xs-topic-pill{display:inline-flex;align-items:center;gap:7px}
-.xs-topic-pill{gap:3px}
-.xs-hash{color:var(--p);font-weight:800;opacity:.9}
+.xs-topic-pill svg{width:16px;height:16px;flex:none;color:var(--p)}
 @media (prefers-reduced-motion:reduce){.xs-skel{animation:none}}
 
 
@@ -991,11 +1026,13 @@ main{max-width:1100px;margin:0 auto;padding-bottom:calc(env(safe-area-inset-bott
   </div>
 </div>
 
-<!-- FEED TABS: For You | Following | Explore -->
+<!-- FEED TABS: For You | Following | (pinned timelines) | + -->
 <div class="feed-tabs" id="feedTabs">
-  <button class="feed-tab active" data-tab="for-you" onclick="switchFeedTab('for-you')">For You</button>
-  <button class="feed-tab" data-tab="following" onclick="switchFeedTab('following')">Following</button>
-  <button class="feed-tab" data-tab="explore" onclick="switchFeedTab('explore')">Explore</button>
+  <div class="ft-scroll" id="ftScroll">
+    <button class="feed-tab active" data-tab="for-you" onclick="switchFeedTab('for-you')">For You</button>
+    <button class="feed-tab" data-tab="following" onclick="switchFeedTab('following')">Following</button>
+  </div>
+  <button class="ft-plus" id="ftPlus" type="button" aria-label="Add a timeline" onclick="openTimelines()"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
 </div>
 
 <!-- GRID (For You) -->
@@ -1084,14 +1121,8 @@ main{max-width:1100px;margin:0 auto;padding-bottom:calc(env(safe-area-inset-bott
 <!-- FOLLOWING FEED -->
 <div id="followingFeed" style="display:none;padding-bottom:80px"></div>
 
-<!-- EXPLORE FEED -->
-<div id="exploreFeed" style="display:none;padding:40px 16px 80px;text-align:center">
-  <div style="width:64px;height:64px;background:linear-gradient(135deg,var(--c-tonal,#e0e7ff),var(--c-tonal,#bfdbfe));border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
-    <svg width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="#4f46e5" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35"/></svg>
-  </div>
-  <p style="font-size:17px;font-weight:800;color:var(--c-ink,#0f0e17);margin-bottom:8px">Explore is coming soon</p>
-  <p style="font-size:13px;color:var(--c-sub2,#6b7280);line-height:1.6;max-width:280px;margin:0 auto">Discover trending content from across all categories. Stay tuned!</p>
-</div>
+<!-- TIMELINE FEED (a category the person pinned with the + button) -->
+<div id="timelineFeed" style="display:none;padding-bottom:80px"></div>
 
 <!-- WELCOME NUDGE (shown once to users who signed up from this page) -->
 <div class="welcome-nudge" id="welcomeNudge">
@@ -1210,6 +1241,14 @@ main{max-width:1100px;margin:0 auto;padding-bottom:calc(env(safe-area-inset-bott
 
 <script src="/mentions.js"></script>
 <script src="/link-card.js"></script>
+<!-- TIMELINES SHEET (opened by the + at the end of the Home tabs) -->
+<div class="tl-back" id="tlBack"></div>
+<div class="tl-sheet" id="tlSheet" role="dialog" aria-label="Timelines" aria-hidden="true">
+  <div class="tl-hd"><h3>Timelines</h3><button type="button" class="tl-x" id="tlClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <label class="tl-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="tlSearch" type="search" placeholder="Search topics" autocomplete="off" enterkeyhint="search"></label>
+  <div class="tl-body" id="tlBody"></div>
+</div>
+
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js';
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
@@ -1888,34 +1927,6 @@ async function loadMyProfile(){
    so it comes back next time they open the app if they're still incomplete
    — visibility matters more here than on the profile page, since this is
    what most users actually see day to day. */
-
-// Smooth show/hide for the complete-profile banner. If it appears while the
-// user is already scrolled past it, the page is shifted by its height so the
-// post they're reading doesn't jump.
-function fsbAnimate(el, show){
-  if(!el) return;
-  const visible = el.style.display !== 'none';
-  if(show === visible) return;
-  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(show) el.style.display = 'flex';
-  const cs = getComputedStyle(el);
-  const full = { height: el.offsetHeight+'px', opacity: 1, marginTop: cs.marginTop, marginBottom: cs.marginBottom,
-                 paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom };
-  const zero = { height:'0px', opacity:0, marginTop:'0px', marginBottom:'0px', paddingTop:'0px', paddingBottom:'0px' };
-  const above = el.getBoundingClientRect().bottom < 80; // already off-screen above the reader
-  if(reduce || above || !el.animate){
-    if(show && above) window.scrollBy(0, el.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom));
-    if(!show){
-      const h = el.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom);
-      el.style.display = 'none';
-      if(above) window.scrollBy(0, -h);
-    }
-    return;
-  }
-  el.style.overflow = 'hidden';
-  const a = el.animate(show ? [zero, full] : [full, zero], { duration: show ? 340 : 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
-  a.onfinish = () => { if(!show) el.style.display = 'none'; };
-}
 const FSB_DISMISS_KEY = 'msb_fsb_dismissed_session';
 let fsbWired = false;
 function wireFeedSetupBannerOnce(){
@@ -1923,7 +1934,8 @@ function wireFeedSetupBannerOnce(){
   document.getElementById('fsbClose')?.addEventListener('click', (e) => {
     e.stopPropagation(); // don't also trigger the banner's own navigate-on-click
     try{ sessionStorage.setItem(FSB_DISMISS_KEY, '1'); }catch{}
-    fsbAnimate(document.getElementById('feedSetupBanner'), false);
+    const el = document.getElementById('feedSetupBanner');
+    if(el) el.style.display = 'none';
   });
 }
 
@@ -1958,7 +1970,7 @@ async function checkFeedProfileSetup(user){
     const doneCount = steps.filter(Boolean).length;
 
     if(doneCount === 4){
-      fsbAnimate(banner, false);
+      banner.style.display = 'none';
       // Ensure the voucher actually exists server-side even if this is the
       // first page to notice completion — idempotent, no UI needed here;
       // the reveal/celebration already lives on /profile and /complete-profile.
@@ -1969,7 +1981,7 @@ async function checkFeedProfileSetup(user){
       return;
     }
 
-    fsbAnimate(banner, true);
+    banner.style.display = 'flex';
     const CIRC = 103.7;
     document.getElementById('fsbRingFill').style.strokeDashoffset = CIRC - (CIRC * doneCount / 4);
     document.getElementById('fsbRingLabel').textContent = `${doneCount}/4`;
@@ -2234,15 +2246,161 @@ window.switchFeedTab = async function(tab){
     return;
   }
 
+  // ── Re-tap on a timeline → back to the top ───────────────────────────────
+  if(isRetap && tab.indexOf('tl:') === 0){ window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+
   // ── Normal tab switch ─────────────────────────────────────────────────────
   activeFeedTab = tab;
+  const isTl = tab.indexOf('tl:') === 0;
   document.querySelectorAll('.feed-tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===tab));
+  const tlFeed = document.getElementById('timelineFeed'); if(tlFeed) tlFeed.style.display = isTl ? '' : 'none';
+  tlScrollTabIntoView(tab);
+  if(isTl) renderTimeline(tab.slice(3));
   document.getElementById('forYouFeed').style.display    = tab==='for-you'   ? '' : 'none';
   document.getElementById('followingFeed').style.display = tab==='following' ? '' : 'none';
-  document.getElementById('exploreFeed').style.display   = tab==='explore'   ? '' : 'none';
   // filter-row (category pills) stays removed from view regardless of tab
   if(tab==='following') renderFollowingTab();
 };
+
+
+/* ── TIMELINES ──────────────────────────────────────────────────────────────
+   The + at the end of the Home tabs opens a sheet of timelines, one per content category (Mindset, Money, Productivity…).
+   Adding one pins it as its own tab; the tab shows that category's newest articles. Pinned timelines are remembered on this device.
+   Articles come from what's already loaded plus the server's shared, cached copy of recent articles (the same one search uses),
+   so timelines add no extra database reads. */
+const TL_KEY = 'msb_timelines_v1', TL_MAX = 8;
+let _tlPinned = [], _tlCurrent = null, _tlEdit = false, _tlQuery = '';
+try{ const sv = JSON.parse(localStorage.getItem(TL_KEY) || '[]'); if(Array.isArray(sv)) _tlPinned = sv.filter(c => (window.MSB_CAT_BY_CODE||{})[c]).slice(0, TL_MAX); }catch(e){}
+const tlCat   = c => (window.MSB_CAT_BY_CODE || {})[c];
+const tlShort = c => { const x = tlCat(c); return x ? x.label.split(/[&,]/)[0].trim() : c; };
+const tlIcon  = c => (window.msbCatIconSvg && window.msbCatIconSvg(c)) || ((tlCat(c) || {}).emoji || '#');
+const tlSave  = () => { try{ localStorage.setItem(TL_KEY, JSON.stringify(_tlPinned)); }catch(e){} };
+
+function tlRenderTabs(){
+  const sc = document.getElementById('ftScroll'); if(!sc) return;
+  sc.querySelectorAll('[data-tl]').forEach(b => b.remove());
+  _tlPinned.forEach(code => {
+    const b = document.createElement('button');
+    b.className = 'feed-tab' + (activeFeedTab === 'tl:' + code ? ' active' : '');
+    b.dataset.tab = 'tl:' + code; b.dataset.tl = '1'; b.textContent = tlShort(code);
+    b.onclick = () => switchFeedTab('tl:' + code);
+    sc.appendChild(b);
+  });
+}
+function tlScrollTabIntoView(tab){
+  const sc = document.getElementById('ftScroll'); if(!sc) return;
+  const b = sc.querySelector('.feed-tab[data-tab="' + tab + '"]'); if(!b) return;
+  sc.scrollTo({ left: b.offsetLeft - (sc.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
+}
+
+// Search the topics: names, sub-topics and typos ("procrastination" finds Productivity)
+function tlSearch(q){
+  q = q.trim(); if(!q) return null;
+  const low = q.toLowerCase(), out = new Map();
+  (window.MSB_CATEGORIES || []).forEach(c => {
+    if(c.label.toLowerCase().includes(low)) out.set(c.code, { s: 3, hint: '' });
+    else { const sub = (c.sub || []).find(x => x.toLowerCase().includes(low)); if(sub) out.set(c.code, { s: 2, hint: sub }); }
+  });
+  try{
+    const qa = MSBSearch.analyze(q, getSearchVocab());
+    MSBSearch.relatedCategories(qa, window.MSB_CATEGORIES || []).forEach(h => { if(!out.has(h.code)) out.set(h.code, { s: 1, hint: '' }); });
+  }catch(e){}
+  return out;
+}
+function tlRow(code, mode, hint){
+  const c = tlCat(code); if(!c) return '';
+  const act = mode === 'add' ? `<button type="button" class="tl-act" data-act="add" data-c="${code}" aria-label="Add ${esc(tlShort(code))}"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>`
+    : (_tlEdit ? `<button type="button" class="tl-act rm" data-act="rm" data-c="${code}" aria-label="Remove ${esc(tlShort(code))}"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>` : '');
+  return `<div class="tl-row" data-row="${mode}" data-c="${code}"><span class="tl-ic">${tlIcon(code)}</span><div class="tl-t"><b>${esc(tlShort(code))}</b><small>${esc(hint || c.label)}</small></div>${act}</div>`;
+}
+function tlRenderSheet(){
+  const body = document.getElementById('tlBody'); if(!body) return;
+  const hits = tlSearch(_tlQuery), all = (window.MSB_CATEGORIES || []).map(c => c.code);
+  const pinned = _tlPinned.filter(c => !hits || hits.has(c));
+  let topics = all.filter(c => _tlPinned.indexOf(c) < 0 && (!hits || hits.has(c)));
+  if(hits) topics.sort((a, b) => hits.get(b).s - hits.get(a).s);
+  else if(Array.isArray(userCategories) && userCategories.length) topics.sort((a, b) => (userCategories.indexOf(b) >= 0) - (userCategories.indexOf(a) >= 0));   // their own interests first
+  let h = `<div class="tl-sec"><h4>Pinned</h4>${_tlPinned.length ? `<button type="button" data-act="edit">${_tlEdit ? 'Done' : 'Edit'}</button>` : ''}</div>`;
+  h += pinned.length ? pinned.map(c => tlRow(c, 'pin', hits && hits.get(c).hint)).join('')
+    : `<div class="tl-empty">${_tlPinned.length ? 'None of your pinned timelines match.' : 'Pin a topic below and it gets its own tab at the top of Home.'}</div>`;
+  h += `<div class="tl-sec"><h4>Topics</h4></div>`;
+  h += topics.length ? topics.map(c => tlRow(c, 'add', hits && hits.get(c).hint)).join('')
+    : `<div class="tl-empty">${hits ? 'No topics match “' + esc(_tlQuery.trim()) + '”. Try a broader word.' : 'You’ve pinned every topic. 🎉'}</div>`;
+  body.innerHTML = h;
+}
+window.openTimelines = function(){
+  _tlEdit = false; _tlQuery = ''; const si = document.getElementById('tlSearch'); if(si) si.value = '';
+  tlRenderSheet();
+  document.getElementById('tlBack').classList.add('on'); const sh = document.getElementById('tlSheet'); sh.classList.add('on'); sh.setAttribute('aria-hidden', 'false');
+};
+function closeTimelines(){
+  document.getElementById('tlBack').classList.remove('on'); const sh = document.getElementById('tlSheet'); sh.classList.remove('on'); sh.setAttribute('aria-hidden', 'true');
+}
+function tlAdd(code){
+  if(_tlPinned.indexOf(code) >= 0) return;
+  if(_tlPinned.length >= TL_MAX){ toast('You can pin up to ' + TL_MAX + ' timelines. Remove one first.'); return; }
+  _tlPinned.push(code); tlSave(); tlRenderTabs(); tlRenderSheet();
+  toast(tlShort(code) + ' added to your timelines');
+}
+window.tlUnpin = function(code){
+  _tlPinned = _tlPinned.filter(c => c !== code); tlSave();
+  if(activeFeedTab === 'tl:' + code) switchFeedTab('for-you');
+  tlRenderTabs(); tlRenderSheet();
+  toast(tlShort(code) + ' removed');
+};
+(function wireTimelineSheet(){
+  const sheet = document.getElementById('tlSheet'); if(!sheet) return;
+  document.getElementById('tlBack').addEventListener('click', closeTimelines);
+  document.getElementById('tlClose').addEventListener('click', closeTimelines);
+  document.addEventListener('keydown', e => { if(e.key === 'Escape') closeTimelines(); });
+  document.getElementById('tlSearch').addEventListener('input', e => { _tlQuery = e.target.value; tlRenderSheet(); });
+  sheet.addEventListener('click', e => {
+    const act = e.target.closest('[data-act]');
+    if(act){
+      const a = act.dataset.act;
+      if(a === 'edit'){ _tlEdit = !_tlEdit; tlRenderSheet(); }
+      else if(a === 'add') tlAdd(act.dataset.c);
+      else if(a === 'rm') window.tlUnpin(act.dataset.c);
+      return;
+    }
+    const row = e.target.closest('.tl-row'); if(!row || _tlEdit) return;
+    const code = row.dataset.c;
+    if(row.dataset.row === 'add') tlAdd(code);          // tapping a topic pins it...
+    closeTimelines(); switchFeedTab('tl:' + code);        // ...and takes you there
+  });
+  tlRenderTabs();
+})();
+
+// One timeline: that category's newest articles
+const _tlCorpusReady = () => _searchCorpus.articles.length > 0 || _searchCorpusFailedAt > 0;
+async function renderTimeline(code){
+  _tlCurrent = code;
+  const feed = document.getElementById('timelineFeed'); if(!feed || !tlCat(code)) return;
+  const head = `<div class="tl-head"><div class="tl-head-ic">${tlIcon(code)}</div><div><b>${esc(tlShort(code))}</b><small>${esc(tlCat(code).label)}</small></div><button type="button" class="tl-unpin" onclick="tlUnpin('${code}')">Unpin</button></div>`;
+  const build = () => searchArticles().filter(a => a.cat === code).sort((a, b) => _pubMs(b) - _pubMs(a));
+  let list = build();
+  const stillHere = () => _tlCurrent === code && activeFeedTab === 'tl:' + code;
+  if(!list.length && !_tlCorpusReady()){
+    feed.innerHTML = head + '<div style="padding:12px 0">' + SKEL_CARD_HTML.repeat(2) + '</div>';
+    try{ await ensureSearchCorpus(); }catch(e){}
+    if(!stillHere()) return;
+    list = build();
+  } else {
+    ensureSearchCorpus().then(() => { if(stillHere() && build().length !== list.length) renderTimeline(code); }).catch(() => {});   // widen quietly if more arrives
+  }
+  if(!list.length){
+    feed.innerHTML = head + `<div class="following-empty"><svg width="48" height="48" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h9l5 5v9a2 2 0 01-2 2z"/></svg><h3>No ${esc(tlShort(code))} articles yet</h3><p style="font-size:13.5px;color:var(--mute)">New articles in this category will show up here.</p><button type="button" class="tl-unpin" style="margin-top:14px" onclick="switchFeedTab('for-you')">Back to For You</button></div>`;
+    return;
+  }
+  likeCountCache = {};
+  feed.innerHTML = head + list.map(buildArticleCardHtml).join('');
+  window.syncFollowPills && window.syncFollowPills();
+  window.MSBAuthorLive && window.MSBAuthorLive.refresh(db, { doc, getDoc }, feed);
+  syncEngagementState();
+  const refs = list.map(a => ({ id: a.id, hideLikeCount: !!a.hideLikeCount, authorUid: a.authorUid }));
+  fetchLikeCounts(refs); fetchRepostCounts(refs);
+  const cids = collectArticleCommentIds(list); if(cids.length) fetchArticleCommentCounts(cids);
+}
 
 /* ── FOR YOU REFRESH (re-fetch + shuffle) ────────────────────────────────────
    Fisher-Yates shuffle on freshly fetched articles.
@@ -3878,17 +4036,9 @@ window.onPostScroll = function(id){
   if(countEl) countEl.textContent = `${idx+1}/${track.children.length}`;
 };
 
-function renderGrid(){
-  const grid = document.getElementById('grid');
-  const noRes = document.getElementById('noRes');
-  const list = getMergedFeed();
-  likeCountCache = {};
-  if(!list.length){ grid.innerHTML=''; noRes.style.display='block'; return; }
-  noRes.style.display='none';
-  const cardsHtml = list.map((a) => {
-    if(a.type==='post') return buildPostCardHtml(a);
-    if(a.type==='repost') return buildRepostCardHtml(a);
-    return `
+// One article card (shared by the For You feed and the timelines)
+function buildArticleCardHtml(a){
+  return `
     <div class="acard" data-post-id="${a.id}" onclick="goRead('${a.id}')">
       <div class="acard-body">
         <div class="acard-head">
@@ -3965,6 +4115,19 @@ function renderGrid(){
       </div>
     </div>
   `;
+}
+
+function renderGrid(){
+  const grid = document.getElementById('grid');
+  const noRes = document.getElementById('noRes');
+  const list = getMergedFeed();
+  likeCountCache = {};
+  if(!list.length){ grid.innerHTML=''; noRes.style.display='block'; return; }
+  noRes.style.display='none';
+  const cardsHtml = list.map((a) => {
+    if(a.type==='post') return buildPostCardHtml(a);
+    if(a.type==='repost') return buildRepostCardHtml(a);
+    return buildArticleCardHtml(a);
   });
   grid.innerHTML = withBookPromoCard(withInviteCard(cardsHtml, currentUser ? currentUser.uid : null), currentUser ? currentUser.uid : null).join('')
     + '<div id="feedEndSentinel" style="height:1px"></div>';
@@ -4189,8 +4352,7 @@ window.toggleCardMenu = function(id, event){
     // match what's tappable to what's visible.
     if(btn){
       const rect = btn.getBoundingClientRect();
-      injectCardMenuSocial(drop, btn, id);
-      const dropWidth = Math.min(216, window.innerWidth - 16);
+      const dropWidth = 178;
       let right = window.innerWidth - rect.right;
       if(right < 8) right = 8;
       if(right + dropWidth > window.innerWidth - 8) right = window.innerWidth - dropWidth - 8;
@@ -4397,102 +4559,6 @@ window.followFromHeader = async function(uid, name, ev){
     btns.forEach(b=>{ delete b.dataset.busy; b.classList.remove('done','fading'); b.textContent = 'Follow'; });
     toast('Could not update — try again');
   }
-};
-
-
-/* ── Follow / Message rows at the top of a card's "⋯" menu ──
-   Built fresh every time the menu opens, so the follow state is always current. */
-const CM_ICO = {
-  follow:'<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>',
-  following:'<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="22" y1="11" x2="16" y2="11"/></svg>',
-  tick:'<svg class="cm-tick" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
-  msg:'<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>'
-};
-function cardMenuAuthor(btn){
-  const head = btn.closest('.acard-head');
-  if(!head) return null;
-  const pill = head.querySelector('.acard-follow[data-pill-uid]');
-  const a = head.querySelector('.acard-author[data-author-uid]');
-  let uid = (pill && pill.dataset.pillUid) || (a && a.dataset.authorUid) || '';
-  if(head.querySelector('.vbadge')) uid = 'official';
-  if(!uid) return null;
-  const nameEl = head.querySelector('[data-author-name]');
-  const photoEl = head.querySelector('[data-author-photo]');
-  return { uid, name:(nameEl ? nameEl.textContent : '').trim() || 'this author', photo: photoEl ? photoEl.getAttribute('src') : '' };
-}
-function cmFirst(name){ return name.split(/\s+/)[0]; }
-function paintCmFollow(el, uid, name){
-  const on = !!currentUser && isFollowingUid(uid);
-  el.classList.toggle('is-following', on);
-  el.innerHTML = (on ? CM_ICO.following : CM_ICO.follow) + '<span></span>' + (on ? CM_ICO.tick : '');
-  el.querySelector('span').textContent = on ? 'Following' : `Follow ${cmFirst(name)}`;
-}
-window.injectCardMenuSocial = function(drop, btn, id){
-  const old = drop.querySelector('.cm-social');
-  if(old) old.remove();
-  if(id === 'books') return;
-  const au = cardMenuAuthor(btn);
-  if(!au || (currentUser && au.uid === currentUser.uid)) return;
-  const box = document.createElement('div');
-  box.className = 'cm-social';
-
-
-
-  const fol = document.createElement('button');
-  fol.type = 'button'; fol.className = 'acard-menu-item cm-follow';
-  paintCmFollow(fol, au.uid, au.name);
-  fol.onclick = (e) => { e.stopPropagation(); cardMenuToggleFollow(au.uid, au.name, fol); };
-  box.appendChild(fol);
-
-  if(au.uid !== 'official'){
-    const msg = document.createElement('button');
-    msg.type = 'button'; msg.className = 'acard-menu-item';
-    msg.innerHTML = CM_ICO.msg + '<span></span>';
-    msg.querySelector('span').textContent = `Message ${cmFirst(au.name)}`;
-    msg.onclick = (e) => {
-      e.stopPropagation(); closeOpenCardMenu();
-      if(!currentUser){ openAuth(); return; }
-      try{ sessionStorage.setItem('msb_open_chat', JSON.stringify({ uid:au.uid, name:au.name, photo:au.photo||'', jobTitle:'' })); }catch(err){}
-      location.href = `/messages?with=${encodeURIComponent(au.uid)}`;
-    };
-    box.appendChild(msg);
-  }
-  const sep = document.createElement('div'); sep.className = 'cm-sep';
-  box.appendChild(sep);
-  drop.insertBefore(box, drop.firstChild);
-};
-window.cardMenuToggleFollow = async function(uid, name, el){
-  if(!currentUser){ closeOpenCardMenu(); openAuth(); return; }
-  if(el.dataset.busy) return;
-  el.dataset.busy = '1';
-  const wasFollowing = isFollowingUid(uid);
-  const followId = `${currentUser.uid}_${uid}`;
-  // instant feedback
-  if(_myFollowingCache){ if(wasFollowing) _myFollowingCache.delete(uid); else _myFollowingCache.add(uid); }
-  else if(!wasFollowing){ _myFollowingCache = new Set([uid]); }
-  paintCmFollow(el, uid, name);
-  try{
-    if(wasFollowing){
-      await deleteDoc(doc(db,'follows',followId));
-      updateDoc(doc(db,'users',uid),{followerCount:increment(-1)}).catch(()=>{});
-      updateDoc(doc(db,'users',currentUser.uid),{followingCount:increment(-1)}).catch(()=>{});
-    }else{
-      await setDoc(doc(db,'follows',followId),{followerId:currentUser.uid,followingId:uid,createdAt:serverTimestamp()});
-      updateDoc(doc(db,'users',uid),{followerCount:increment(1)}).catch(()=>{});
-      updateDoc(doc(db,'users',currentUser.uid),{followingCount:increment(1)}).catch(()=>{});
-      notif.notifyFollow(uid);
-    }
-    toast(wasFollowing ? `Unfollowed ${name}` : `Following ${name} ✅`);
-    // keep the card pills and suggestion buttons in step
-    document.querySelectorAll(`.acard-follow[data-pill-uid="${uid}"]`).forEach(b=>{ delete b.dataset.busy; b.classList.remove('done','fading'); });
-    syncFollowPills();
-    document.querySelectorAll(`[data-follow-uid="${uid}"]`).forEach(b=>{ b.textContent = wasFollowing ? 'Follow' : 'Following'; b.classList.toggle('following-btn', !wasFollowing); });
-    setTimeout(closeOpenCardMenu, 450);
-  }catch(e){
-    if(_myFollowingCache){ if(wasFollowing) _myFollowingCache.add(uid); else _myFollowingCache.delete(uid); }
-    paintCmFollow(el, uid, name);
-    toast('Could not update — try again');
-  }finally{ delete el.dataset.busy; }
 };
 
 /* writeFollowNotif moved to /notifications.js — see notif.notifyFollow() */
@@ -5099,7 +5165,7 @@ function topicChipsHtml(topics, wrapped, key){
   return `<div class="xs-topics${wrapped?' xs-wrapped':''}">${topics.map((t,i)=>{
     const c = (window.MSB_CAT_BY_CODE||{})[t.code];
     const label = c ? c.label.split(/[&,]/)[0].trim() : (t.code||'').toString().replace(/_/g,' ').toLowerCase().replace(/\b\w/g,m=>m.toUpperCase());
-    return `<button type="button" class="xs-topic-pill" onclick="runTopicIdx('${key}',${i})"><span class="xs-hash" aria-hidden="true">#</span>${esc(label)}</button>`;
+    return `<button type="button" class="xs-topic-pill" onclick="runTopicIdx('${key}',${i})">${(window.msbCatIconSvg && window.msbCatIconSvg(t.code)) || TOPIC_FALLBACK_SVG}${esc(label)}</button>`;
   }).join('')}</div>`;
 }
 window.runTopicIdx = function(key, i){ const l = window._xTopicLists[key]; if(l) runTopicSearch(l[i]); };
@@ -5722,75 +5788,65 @@ setTimeout(function(){
 })();
 </script>
 <script>
-// Google-style collapsing top bar. The header, guest bar and For You /
-// Following / Explore tabs move as ONE block, following your finger pixel
-// for pixel (scroll down 30px → they slide up 30px), instead of flipping
-// between shown/hidden on a timer. When the scroll stops halfway, the block
-// eases to fully shown or fully hidden. Near the top of the page it simply
-// scrolls with the content, so there's never a gap. iOS rubber-band bounce
-// at the top/bottom is ignored so the bar doesn't jitter.
+// Hide the whole sticky stack — header, guest bar, and the For You /
+// Following / timeline tabs — together on scroll-down, bring them all back
+// together on scroll-up. Same trigger/threshold pattern as books.html, but
+// extended to every sticky bar in the stack (not just the header) since
+// each one is pinned at its own cumulative offset (header:0, guest bar:
+// header height, tabs: header + guest bar height) — sliding only the
+// header left the bars below it stuck in place while content scrolled
+// past underneath. Pixel-based transforms (computed from each element's
+// real height) so every bar clears the viewport fully, not just by its
+// own height.
 (function () {
   var header = document.querySelector('header');
   if (!header) return;
   var guestBar = document.getElementById('guestBar');
   var feedTabs = document.getElementById('feedTabs');
-  var els = [header, guestBar, feedTabs].filter(Boolean);
-  var EASE = 'transform .28s cubic-bezier(.2,.8,.2,1)';
-  var off = 0, max = 0, painted = -1, animating = false, snapTimer = null, ticking = false;
+  var lastY = window.scrollY;
+  var ticking = false;
+  var hidden = false;
+  var HIDE_AFTER = 80; // px scrolled down before hiding kicks in at all
 
-  function clampY() {
-    var limit = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-    return Math.min(Math.max(window.scrollY, 0), limit);
-  }
-  function measure() {
-    var g = (guestBar && getComputedStyle(guestBar).display !== 'none') ? guestBar.offsetHeight : 0;
-    max = header.offsetHeight + g + (feedTabs ? feedTabs.offsetHeight : 0);
-  }
-  function paint(animate) {
-    var v = Math.round(off);
-    if (v === painted && !animate) return;
-    painted = v;
-    for (var i = 0; i < els.length; i++) {
-      els[i].style.transition = animate ? EASE : 'none';
-      els[i].style.transform = v ? 'translate3d(0,' + (-v) + 'px,0)' : '';
+  function apply(isHidden) {
+    var hdrH = header.offsetHeight;
+    var gbarH = (guestBar && getComputedStyle(guestBar).display !== 'none') ? guestBar.offsetHeight : 0;
+    var tabsH = feedTabs ? feedTabs.offsetHeight : 0;
+    if (isHidden) {
+      header.style.transform = 'translateY(-' + hdrH + 'px)';
+      if (guestBar) guestBar.style.transform = 'translateY(-' + (hdrH + gbarH) + 'px)';
+      if (feedTabs) feedTabs.style.transform = 'translateY(-' + (hdrH + gbarH + tabsH) + 'px)';
+    } else {
+      header.style.transform = '';
+      if (guestBar) guestBar.style.transform = '';
+      if (feedTabs) feedTabs.style.transform = '';
     }
-    animating = !!animate;
   }
-  function snap() {
-    var y = clampY();
-    if (off <= 0 || off >= max) return;
-    // past the halfway point and far enough down the page → finish hiding; else bring it back
-    off = (off > max / 2 && y > max) ? max : Math.min(0, y);
-    paint(true);
-  }
-
-  measure();
-  var lastY = clampY();
 
   function onScroll() {
-    ticking = false;
-    var y = clampY();
-    var dy = y - lastY;
+    var y = window.scrollY;
+    var shouldHide = hidden;
+    if (y <= HIDE_AFTER) {
+      shouldHide = false;
+    } else if (y > lastY) {
+      shouldHide = true;   // scrolling down
+    } else if (y < lastY) {
+      shouldHide = false;  // scrolling up
+    }
+    if (shouldHide !== hidden) {
+      hidden = shouldHide;
+      apply(hidden);
+    }
     lastY = y;
-    if (!dy) return;
-    // drop any finishing animation the moment the finger moves again
-    if (animating) { for (var i = 0; i < els.length; i++) els[i].style.transition = 'none'; animating = false; }
-    off = Math.max(0, Math.min(off + dy, max, y));
-    paint(false);
-    clearTimeout(snapTimer);
-    snapTimer = setTimeout(snap, 140);
+    ticking = false;
   }
 
   window.addEventListener('scroll', function () {
-    if (!ticking) { ticking = true; requestAnimationFrame(onScroll); }
+    if (!ticking) {
+      requestAnimationFrame(onScroll);
+      ticking = true;
+    }
   }, { passive: true });
-  window.addEventListener('resize', function () { measure(); off = Math.min(off, max); paint(false); });
-  if (window.ResizeObserver) {
-    var ro = new ResizeObserver(function () { measure(); if (off > max) { off = max; paint(false); } });
-    els.forEach(function (el) { ro.observe(el); });
-  }
-  // let other code (e.g. tapping a feed tab) bring the bar back smoothly
-  window.msbShowTopBar = function () { off = 0; paint(true); };
 })();
 </script>
 </body>
