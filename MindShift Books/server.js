@@ -317,15 +317,27 @@ function _bookSummary(p){
   return t;
 }
 let authorCatalogEnsure = null;   // set once ./server/author-catalog is created (below)
+let authorCatalogResolveCode = null;
 async function serveReviewPage(req, res, id) {
   if (id && authorCatalogEnsure && !(bookstoreRouter.PRODUCTS && bookstoreRouter.PRODUCTS[id])) await authorCatalogEnsure([id]).catch(() => {});
   return serveReviewPageNow(req, res, id);
 }
+// review.html links its files relatively (styles.css, MINDSHIFT.jpg ...). That only works at the site root; on a path-style
+// link such as /b/<id> the browser would look for /b/styles.css and the page would show up unstyled. Make them root-relative.
+function _absAssets(html) {
+  return html.replace(/(\s(?:src|href|poster)=")(?![\/#$]|\{|[a-zA-Z][a-zA-Z0-9+.-]*:)([^"]+)"/g, '$1/$2"');
+}
 function serveReviewPageNow(req, res, id) {
   const p = bookstoreRouter.PRODUCTS && bookstoreRouter.PRODUCTS[id];
-  if (!p) return res.sendFile(_reviewFile);
+  if (!p) {
+    return fs.readFile(_reviewFile, 'utf8', (err, html) => {
+      if (err) return res.sendFile(_reviewFile);
+      res.set('Content-Type', 'text/html; charset=utf-8'); res.send(_absAssets(html));
+    });
+  }
   fs.readFile(_reviewFile, 'utf8', (err, html) => {
     if (err) return res.sendFile(_reviewFile);
+    html = _absAssets(html);
     const base = (process.env.PUBLIC_URL || 'https://mindshiftbooks.shop').replace(/\/$/, '');
     const url = `${base}/review?id=${encodeURIComponent(p.id)}`;
     const title = `${p.title} | MindShift Books`;
@@ -358,8 +370,9 @@ app.get('/review', (req, res) => serveReviewPage(req, res, String(req.query.id |
 // Short book links, Selar-style:  https://mindshiftbooks.shop/<code>   (e.g. /fzcgwrh). Same page and same share
 // preview as /review?id=...  Codes live in BOOK_SHORT_CODES in server/bookstore.js. Only a real code matches here;
 // every other single-segment path (/books, /login, ...) falls straight through with next().
-app.get('/:code', (req, res, next) => {
-  const id = bookstoreRouter.bookIdForShortCode(req.params.code);
+app.get('/:code', async (req, res, next) => {
+  let id = bookstoreRouter.bookIdForShortCode(req.params.code);
+  if (!id && authorCatalogResolveCode) id = await authorCatalogResolveCode(req.params.code).catch(() => null);   // authors' books
   if (!id) return next();
   return serveReviewPage(req, res, id);
 });
@@ -1150,11 +1163,18 @@ const { PRODUCTS, mintDownloadToken } = bookstoreRouter;
 const workNotify = require('./server/work-notify')({ admin, db });
 // Books published through MindShift Publishing are loaded into PRODUCTS (see server/author-catalog.js). This router
 // must come BEFORE the store router: it serves author-book downloads and loads them on demand.
-const authorCatalog = require('./server/author-catalog')({ admin, db, PRODUCTS, validateDownloadToken: bookstoreRouter.validateDownloadToken });
+const authorCatalog = require('./server/author-catalog')({
+  admin, db, PRODUCTS, validateDownloadToken: bookstoreRouter.validateDownloadToken,
+  shortCodes: { register: bookstoreRouter.registerShortCode, unregister: bookstoreRouter.unregisterShortCode, lookup: bookstoreRouter.bookIdForShortCode }
+});
 authorCatalogEnsure = authorCatalog.ensure;
+authorCatalogResolveCode = authorCatalog.resolveCode;
 app.use(authorCatalog.router);
 app.use(bookstoreRouter);
 if (db) authorCatalog.startSyncJob();
+// Trending (views / checkouts / sales per book, refreshed hourly) — ranks the category shelves and fills New Releases.
+const trending = require('./server/trending')({ admin, db, PRODUCTS });
+if (db) trending.startJob();
 // Publishing tab of the admin dashboard (review books, authors, settings).
 app.use(require('./server/admin-publishing')({ admin, db, requireAdminApi, authorCatalog, notify: workNotify }));
 
@@ -2501,16 +2521,12 @@ app.post('/api/track', (req, res) => {
     if (type.startsWith('whoami_') && typeof archetype === 'string' && archetype.trim()) {
       payload.archetype = archetype.trim().slice(0, 40);
     }
-    // Page views of a book published through MindShift Publishing (author analytics).
-    if (type === 'review' && payload.productId && PRODUCTS[payload.productId] && PRODUCTS[payload.productId].source === 'author') {
-      // One view per visitor per book per (Lagos) day, so refreshes and bots don't inflate the numbers.
+    // Page view of a book: counted once per visitor per day for trending, and for the author's analytics if it's an author's book.
+    if (type === 'review' && payload.productId && PRODUCTS[payload.productId]) {
       const bk = PRODUCTS[payload.productId];
-      const vkey = (typeof clientVid === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(clientVid))
-        ? clientVid : crypto.createHash('sha1').update(String(req.ip || '') + '|' + String(req.get('user-agent') || '')).digest('hex').slice(0, 24);
-      const vday = new Date(Date.now() + 3600000).toISOString().slice(0, 10);
-      db.collection('authorViewKeys').doc(`${payload.productId}_${vkey}_${vday}`).create({
-        createdAt: admin.firestore.Timestamp.now(), expireAt: admin.firestore.Timestamp.fromMillis(Date.now() + 3 * 86400000)
-      }).then(() => authorRoyalties.bump(bk.authorUid, payload.productId, { views: 1 })).catch(() => null);   // ALREADY_EXISTS = repeat visit today
+      trending.recordView(payload.productId, req, clientVid).then(first => {
+        if (first && bk.source === 'author') authorRoyalties.bump(bk.authorUid, payload.productId, { views: 1 });
+      }).catch(() => null);
     }
     if (type === 'affiliate_click' && typeof affCode === 'string' && affCode.trim()) {
       const code = affCode.trim().toUpperCase().slice(0, 40);
@@ -4212,6 +4228,7 @@ app.post('/api/pay', optionalUser, payLimiter, async (req, res) => {
       }
       affiliateAttr.recordCheckoutStarts({ reference: fakeRef, attributions: affAttribution, items });
       authorRoyalties.recordCheckoutStarts({ reference: fakeRef, items, email });
+      trending.recordCheckouts(items);
       return res.json({ authorization_url: null, reference: fakeRef, amount: finalAmount, voucherAmount });
     }
 
@@ -4235,6 +4252,7 @@ app.post('/api/pay', optionalUser, payLimiter, async (req, res) => {
     }
     affiliateAttr.recordCheckoutStarts({ reference: initJson.data.reference, attributions: affAttribution, items });
     authorRoyalties.recordCheckoutStarts({ reference: initJson.data.reference, items, email });
+    trending.recordCheckouts(items);
     return res.json({ authorization_url: initJson.data.authorization_url, reference: initJson.data.reference, amount: finalAmount, voucherAmount });
   } catch (err) {
     console.error('/api/pay error', err);
@@ -4356,6 +4374,7 @@ async function fulfillOrder({ reference, email, buyerName, uid, productIds, ngnA
     // Author royalty for books published through MindShift Publishing (after the affiliate commission, which comes out of it).
     await authorRoyalties.createRoyalties({ reference, metadataItems, voucherApplied, voucherAmount, commissions: createdCommissions })
       .catch(err => console.error('[fulfillOrder] FAILED to create author royalty', { reference }, err));
+    trending.recordSales((metadataItems || []).map(i => i && i.id));   // counts toward "trending" (once per order — this block is guarded)
     await db.collection('transactions').doc(reference).set({
       reference, email, amount: ngnAmountPaid,
       status: 'success', paidAt: admin.firestore.Timestamp.now()
