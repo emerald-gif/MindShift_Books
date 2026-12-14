@@ -86,10 +86,8 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 .profile-name{font-size:30px;font-weight:900;color:var(--txt);letter-spacing:-.7px;line-height:1.1;min-width:0}
 
 /* ── VERIFIED BADGE (brand standard, matches feed cards) ── */
-.vbadge{display:inline-flex;align-items:center;justify-content:center;
-  width:24px;height:24px;border-radius:50%;background:var(--g);flex-shrink:0;
-  box-shadow:0 1px 6px rgba(37,99,235,.4)}
-.vbadge svg{width:13px;height:13px;fill:none;stroke:#fff;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.vbadge{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;flex-shrink:0}
+.vbadge svg{width:14px;height:14px}
 
 /* Official chip */
 .official-chip{display:inline-flex;align-items:center;gap:7px;
@@ -264,11 +262,24 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 .ms-mx a.mention{color:var(--p);font-weight:700}
 .ms-mimg{display:block;width:100%;max-height:340px;object-fit:cover;border-radius:14px;margin-top:10px}
 .ms-mvid{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:12.5px;font-weight:700;color:var(--p);background:rgba(79,70,229,.10);padding:6px 11px;border-radius:99px}
+
+/* Books tab */
+.bk-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px 14px;padding:16px 16px 0}
+.bk{display:flex;flex-direction:column;gap:8px;text-decoration:none;color:inherit;min-width:0}
+.bk:active{opacity:.85}
+.bk-cover{position:relative;aspect-ratio:2/3;border-radius:14px;overflow:hidden;background:var(--g);box-shadow:0 10px 22px -12px rgba(15,23,42,.5)}
+.bk-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.bk-new{position:absolute;top:8px;left:8px;background:rgba(255,255,255,.95);color:var(--p);font-size:11px;font-weight:800;padding:4px 9px;border-radius:99px;box-shadow:0 4px 10px -4px rgba(0,0,0,.3)}
+.bk-t{font-size:14.5px;font-weight:700;line-height:1.3;color:var(--txt);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bk-p{font-size:14.5px;font-weight:800;color:var(--p)}
+.bk-p s{color:var(--mute);font-weight:600;font-size:12.5px;margin-left:6px}
+.bk-retry{margin-top:12px;border:0;border-radius:99px;background:var(--p);color:#fff;font:inherit;font-weight:700;font-size:14px;padding:10px 22px;cursor:pointer}
 </style>
 <link rel="stylesheet" href="/design.css?v=2">
 <link rel="stylesheet" href="/feed-wow.css?v=2">
 <link rel="stylesheet" href="/theme.css?v=1">
 <link rel="stylesheet" href="/drawer-wow.css?v=1">
+<link rel="stylesheet" href="/verified-badge.css?v=1">
 </head>
 <body>
 
@@ -279,7 +290,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
   </a>
   <div class="hdr-title">
     MindShift Books
-    <span class="hdr-badge"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
+
   </div>
   <div class="hdr-r"></div>
 </header>
@@ -297,7 +308,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
         <div class="avatar">
           <img src="MINDSHIFT.jpg" alt="MindShift Books" id="kvAvatarImg" onerror="this.style.background='linear-gradient(135deg,#4f46e5,#06b6d4)'">
         </div>
-        <div class="avatar-badge"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+
       </div>
       <div class="ms-actions">
         <button class="ms-ico-btn" onclick="shareProfile()" aria-label="Share profile" title="Share">
@@ -315,7 +326,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
       <span class="profile-name" id="kvName">MindShift Books</span>
       <span class="vbadge" title="Verified"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
     </div>
-    <div class="ms-handle"><span>@mindshiftbooks</span><i></i><span class="official-chip"><span class="oc-ic"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>Official account</span></div>
+    <div class="ms-handle"><span>@mindshiftbooks</span><i></i><span class="official-chip">Official account</span></div>
 
     <div class="profile-tagline" id="kvTagline">Your Career, Elevated.</div>
     <div class="profile-bio" id="kvBio" style="white-space:pre-line">📚 A community for readers, creators &amp; curious minds.
@@ -355,6 +366,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
   <button class="ct-tab active" id="ctTabArticles" role="tab" onclick="switchContentTab('articles')">Articles</button>
   <button class="ct-tab" id="ctTabPosts" role="tab" onclick="switchContentTab('posts')">Posts</button>
   <button class="ct-tab" id="ctTabMentions" role="tab" onclick="switchContentTab('mentions')">Mentions</button>
+  <button class="ct-tab" id="ctTabBooks" role="tab" onclick="switchContentTab('books')">Books</button>
 </div>
 
 <div class="art-list" id="artList">
@@ -365,6 +377,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 </div>
 <div class="art-list" id="postList" style="display:none;"></div>
 <div class="art-list" id="mentionList" style="display:none;"></div>
+<div class="art-list" id="bookList" style="display:none;"></div>
 
 <!-- FOLLOWERS — FULL SCREEN -->
 <div class="follow-screen" id="followScreen">
@@ -383,6 +396,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 <script src="/poll.js?v=1"></script>
 <script src="/reels.js?v=24"></script>
 <script src="/image-viewer.js?v=2"></script>
+<script src="/currency.js?v=5"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js';
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
@@ -663,15 +677,64 @@ function renderArticles(){
 /* ── CONTENT TABS (Articles / Posts) ── */
 let posts = [];
 window.switchContentTab = function(tab){
-  [['articles','ctTabArticles','artList'],['posts','ctTabPosts','postList'],['mentions','ctTabMentions','mentionList']].forEach(function(t){
+  [['articles','ctTabArticles','artList'],['posts','ctTabPosts','postList'],['mentions','ctTabMentions','mentionList'],['books','ctTabBooks','bookList']].forEach(function(t){
     var b=document.getElementById(t[1]), l=document.getElementById(t[2]);
     if(b) b.classList.toggle('active', tab===t[0]);
     if(l) l.style.display = tab===t[0] ? 'block' : 'none';
   });
   if(tab==='posts') observeProfileVideos();
+  if(tab==='books') loadBooks();
   var bar=document.querySelector('.ms-tabs');
   if(bar && window.scrollY > bar.offsetTop) window.scrollTo({top: Math.max(0, bar.offsetTop-60), behavior:'smooth'});
 };
+
+/* ── BOOKS: every MindShift book (category "ours") from the store's /api/products. Fetched the first time the tab is opened. ── */
+let _booksState = 'idle'; // idle | loading | done
+async function loadBooks(force){
+  const box = document.getElementById('bookList'); if(!box) return;
+  if(_booksState === 'done' && !force) return;
+  if(_booksState === 'loading') return;
+  _booksState = 'loading';
+  box.innerHTML = '<div class="bk-grid">' + Array.from({length:6}).map(()=>
+    '<div class="bk"><div class="bk-cover skel"></div><div class="skel" style="height:14px;width:85%;border-radius:6px"></div><div class="skel" style="height:14px;width:40%;border-radius:6px"></div></div>').join('') + '</div>';
+  try {
+    const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), 10000);
+    const res = await fetch('/api/products', { signal: ctl.signal }); clearTimeout(t);
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    const j = await res.json();
+    const books = ((j && j.products) || []).filter(p => p.category === 'ours');
+    renderBooks(books);
+    _booksState = 'done';
+  } catch(e){
+    console.error('[books tab]', e);
+    _booksState = 'idle';
+    box.innerHTML = '<div class="empty"><p>Couldn\u2019t load our books right now.</p><button class="bk-retry" onclick="loadBooks(true)">Try again</button></div>';
+  }
+}
+window.loadBooks = loadBooks; // the retry button uses an inline onclick
+function renderBooks(books){
+  const box = document.getElementById('bookList');
+  if(!books.length){
+    box.innerHTML = '<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A2.5 2.5 0 016.5 2H20v17H6.5A2.5 2.5 0 004 21.5z"/><path d="M4 21.5A2.5 2.5 0 016.5 19H20v3H6.5A2.5 2.5 0 014 21.5z"/></svg><p>No books yet.</p></div>';
+    return;
+  }
+  box.innerHTML = '<div class="bk-grid">' + books.map(p=>{
+    const id = encodeURIComponent(p.id || '');
+    const src = p.coverMd || p.cover || '';
+    const price = p.priceNGN ? `<span data-ngn="${Number(p.priceNGN)}"></span>`
+                : p.priceUSD ? '$' + Number(p.priceUSD).toFixed(2) : '';
+    const was = (p.originalPriceNGN && p.priceNGN && p.originalPriceNGN > p.priceNGN) ? `<s data-ngn="${Number(p.originalPriceNGN)}"></s>` : '';
+    return `
+    <a class="bk" href="/review?id=${id}">
+      <div class="bk-cover">
+        ${src ? `<img src="${esc(src)}"${p.coverSm ? ` srcset="${esc(p.coverSm)} 360w, ${esc(p.coverMd || p.coverSm)} 720w" sizes="46vw"` : ''} alt="${esc(p.title || '')}" loading="lazy">` : ''}
+        ${p.isNew ? '<span class="bk-new">New</span>' : ''}
+      </div>
+      <div class="bk-t">${esc(p.title || 'Untitled')}</div>
+      ${price ? `<div class="bk-p">${price}${was}</div>` : ''}
+    </a>`;
+  }).join('') + '</div>';
+}
 
 /* ── MENTIONS: posts by members that tag @mindshiftbooks (saved on the post as mentions:[{uid:'official',username:'mindshiftbooks'}]) ── */
 let mentionPosts = [], _mentionsFailed = false;
