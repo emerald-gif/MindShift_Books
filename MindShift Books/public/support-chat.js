@@ -323,7 +323,19 @@
   function uid() { var a = new Uint8Array(10); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : a.forEach(function (_, i) { a[i] = Math.floor(Math.random() * 256); }); return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
   function newState() { return { messages: [], mode: 'bot', email: '', issue: '', misses: 0, at: Date.now(), chatId: uid(), rated: null, ratePrompted: false, stats: { u: 0, answers: 0, helpful: 0, notHelpful: 0, faqs: [] } }; }
   var state = newState();
-  var user = { email: '', name: '' };
+  var user = { email: '', name: '', photo: '', uid: '', signedIn: false };
+  function firstName() { var n = (user.name || '').trim(); return n ? n.split(/\s+/)[0] : ''; }
+  function loginUrl() {
+    var main = location.protocol + '//' + location.hostname.replace(/^support\./, '') + (location.port ? ':' + location.port : '');
+    return main + '/login?returnTo=' + encodeURIComponent(location.href);
+  }
+  // Your own profile picture next to your messages (first of each run, like the bot's logo). Nothing is shown when signed out.
+  function meAvatar(first) {
+    if (!user.signedIn) return '';
+    var ini = ((firstName() || user.email || '?').charAt(0) || '?').toUpperCase(), ghost = first ? '' : ' ghost';
+    if (user.photo) return '<img class="av me' + ghost + '" src="' + esc(user.photo) + '" alt="" referrerpolicy="no-referrer" data-i="' + esc(ini) + '" onerror="var s=document.createElement(\'span\');s.className=\'av me init' + ghost + '\';s.textContent=this.dataset.i;this.replaceWith(s)">';
+    return '<span class="av me init' + ghost + '">' + esc(ini) + '</span>';
+  }
   var busy = false, queue = Promise.resolve(), lastShownId = 0, idSeq = 1;
 
   function save() { try { state.at = Date.now(); localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} }
@@ -349,7 +361,8 @@
       var first = prevRole !== m.role, isNew = m.id >= lastShownId;
       html += '<div class="row ' + m.role + (first ? ' first' : '') + (isNew ? ' in' : '') + '">' +
         (m.role === 'bot' ? '<img class="av' + (first ? '' : ' ghost') + '" src="/MINDSHIFT.jpg" alt="">' : '') +
-        '<div class="bub">' + (m.role === 'user' ? esc(m.html).replace(/\n/g, '<br>') : m.html) + '</div></div>';
+        '<div class="bub">' + (m.role === 'user' ? esc(m.html).replace(/\n/g, '<br>') : m.html) + '</div>' +
+        (m.role === 'user' ? meAvatar(first) : '') + '</div>';
       prevRole = m.role;
     });
     if (last && last.chips && last.chips.length) {
@@ -469,6 +482,7 @@
     if (c.send) { return handle(c.send); }
     clearChips(); render();
     switch (c.action) {
+      case 'signin': location.href = loginUrl(); return Promise.resolve();
       case 'agent': push('user', 'I’d like to talk to an agent'); return startHandoff();
       case 'useemail': push('user', user.email); state.email = user.email; return askIssue();
       case 'useissue': push('user', c.data); state.issue = c.data; return confirmHandoff();
@@ -611,16 +625,54 @@
   if (window.visualViewport) { visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); }
   window.addEventListener('resize', fit); fit();
 
-  // signed-in visitors: know their email and name
+  // signed-in visitors: know who they are (profile name + picture), so the chat can be personal
+  var PROFILE_KEY = 'msb_support_profile', identityDone, identityReady = new Promise(function (r) { identityDone = r; });
+  function applyProfile(p) {
+    if (!p) return;
+    if (p.name) user.name = p.name;
+    if (p.photo) user.photo = p.photo;
+    try { if (document.getElementById('app').classList.contains('ready')) render(); } catch (e) {}
+  }
+  function loadProfile(u) {
+    try {
+      var c = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null');
+      if (c && c.uid === u.uid && Date.now() - c.t < 12 * 3600 * 1000) { applyProfile(c); return Promise.resolve(); }
+    } catch (e) {}
+    return authHeader().then(function (h) {
+      if (!h.Authorization) return;
+      return fetch('/api/account', { headers: h, credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+        if (!d) return;
+        var p = { uid: u.uid, name: d.name || '', photo: d.photo || '', t: Date.now() };
+        try { localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); } catch (e) {}
+        applyProfile(p);
+      });
+    }).catch(function () {});
+  }
   try {
-    if (window.MSBAuth && MSBAuth.onAuthReady) MSBAuth.onAuthReady(function (u) { if (u) { user.email = u.email || ''; user.name = u.displayName || ''; } });
-  } catch (e) {}
+    if (window.MSBAuth && MSBAuth.onAuthReady) MSBAuth.onAuthReady(function (u) {
+      if (!u) { identityDone(); return; }
+      user.signedIn = true; user.uid = u.uid; user.email = u.email || ''; user.name = u.displayName || ''; user.photo = u.photoURL || '';
+      try { if (document.getElementById('app').classList.contains('ready')) render(); } catch (e) {}
+      // profile name/picture win over the sign-in provider's (e.g. Google's)
+      Promise.race([loadProfile(u), new Promise(function (r) { setTimeout(r, 1500); })]).then(identityDone, identityDone);
+    }); else identityDone();
+  } catch (e) { identityDone(); }
 
   function greet() {
     state.messages = []; render();
     enqueue(function () {
-      return say([{ html: 'Hi! I’m the MindShift support assistant. Ask me about your account, books, payments, writing or the affiliate program.' },
-        { html: 'I answer from our Help Center. If I can’t help, I’ll connect you with a person.' }], starterChips());
+      // give sign-in a moment to resolve so the very first message already knows who it's talking to
+      return Promise.race([identityReady, new Promise(function (r) { setTimeout(r, 2500); })]).then(function () {
+        var n = firstName();
+        var hi = (n ? 'Hi ' + esc(n) + '! ' : 'Hi! ') + 'I’m the MindShift support assistant. Ask me about your account, books, payments, writing or the affiliate program.';
+        var parts = [{ html: hi }, { html: 'I answer from our Help Center. If I can’t help, I’ll connect you with a person.' }];
+        var chips = starterChips();
+        if (!user.signedIn) {
+          parts.push({ html: 'You’re not signed in. <strong>Sign in</strong> so I know who I’m talking to, and so a person can help you faster if you need one.' });
+          chips = [{ label: 'Sign in', action: 'signin', primary: true }].concat(chips);
+        }
+        return say(parts, chips);
+      });
     });
   }
 
