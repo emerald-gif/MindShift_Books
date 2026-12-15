@@ -237,7 +237,7 @@
         var k = top.rec._kb;
         return { level: top.score >= 2.8 && ratio >= 1.25 ? 'high' : 'medium', kb: k, alts: alts, sensitive: /refund|no-email|contact|delete|aff-get-paid|aff-update-bank|badge-winback/.test(k.id) };
       }
-      if (top && top.score >= 1.2) return { level: 'medium', kb: top.rec._kb, alts: alts, sensitive: false };
+      if (top && top.score >= 1.2) return { level: top.score >= 1.6 ? 'medium' : 'low', kb: top.rec._kb, alts: alts, sensitive: false };   // a weak match is a guess: confirm it, don't present it as the answer
       var loose = this.rank(t, true);          // nothing exact: widen to related ideas, still never a dead end
       if (loose.length && loose[0].score >= 0.7) return { level: 'low', kb: loose[0].rec._kb, alts: loose.slice(1, 4).filter(function (x) { return x.score >= 0.6; }).map(function (x) { return x.rec._kb; }), sensitive: false };
       return { level: 'none', kb: null, alts: [] };
@@ -280,6 +280,13 @@
       segs.slice(0, 3).forEach(function (sg) { var a = self.answerFor(sg); if (a.kb && !seen[a.kb.id]) { seen[a.kb.id] = 1; answers.push(a); } });
       if (!answers.length) return this.topicMenu(pick('none', ['I’m not sure I have that one yet. Which of these is closest to what you need?', 'I don’t have an exact answer for that. Pick the topic that fits best, or ask for a MindShift agent.', 'That’s a tricky one for me. Choose a topic and I’ll narrow it down, or I can bring in a person.']));
       answers = answers.slice(0, 2);
+      if (answers[0].level === 'low') {
+        var b0 = answers[0], q0 = b0.kb.q;
+        var alt0 = (b0.alts || []).slice(0, 2).map(function (k) { return { label: k.q.length > 60 ? k.q.slice(0, 58) + '…' : k.q, send: k.q }; });
+        return { parts: [{ html: 'I’m not sure I understood that. Did you mean <strong>' + esc(q0) + '</strong>?' }],
+          chips: [{ label: 'Yes, show me', send: q0, primary: true }].concat(alt0, [{ label: 'Pick a topic', action: 'topics' }, { label: 'Talk to an agent', action: 'agent' }]),
+          confidence: 'low', offerAgent: true };
+      }
       var parts = [], best = answers[0], conf = best.level === 'high' ? 'high' : best.level === 'medium' ? 'medium' : 'low';
       answers.forEach(function (a, i) {
         var lead = a.level === 'high' ? '' : '<em>' + (a.level === 'medium' ? 'Closest match: ' : 'This looks closest: ') + esc(a.kb.q) + '</em><br>';
@@ -407,7 +414,51 @@
   function fallbackReply() {
     return { parts: [{ html: 'Sorry, something went wrong on my side. You can try again, or email ' + MAIL + ' and a person will help.' }], chips: [{ label: 'Talk to an agent', action: 'agent', primary: true }], confidence: 'none' };
   }
+  /* ── questions about the person's OWN account (answered with their real numbers) and content coaching ── */
+  var ACCOUNT_Q = /\b(account|badge|creator)\b.{0,15}\b(condition|status|standing|state|doing|looking|progress)\b|\bhow (am i|i am) doing\b|\bhow('?s| is| are) my (account|badge|week|progress|stats|numbers|performance|content|posts)\b|\b(do|did|have) i (still )?(have|lose|lost|keep|get) (my |the )?(creator )?badge\b|\bis my (creator )?badge (active|removed|gone|inactive|back|faded)\b|\bmy (weekly )?(targets?|stats|numbers)\b/;
+  var COACH_Q = /\bwhat (kind of |type of )?(content|posts?|articles?) (should|do|can) i\b|\bwhat should i (post|write|share)\b|\b(get|getting|become|be) better (in|at|with|on) my (content|writing|posts?)\b|\bimprove my (content|posts?|writing|articles?)\b|\bgrow my (audience|followers|views|reach|account)\b|\b(content|posting|writing) (tips|ideas|strategy|advice)\b|\bgo viral\b|\bhelp me (with|on) (my )?content\b/;
+  function mainOrigin() { return location.protocol + '//' + location.hostname.replace(/^support\./, '') + (location.port ? ':' + location.port : ''); }
+  function fmtDay(iso) { try { return new Date(iso).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { return ''; } }
+  function ownChips() { return [{ label: 'Open Creator Studio', action: 'go', data: '/creator', primary: true }, { label: 'Talk to an agent', action: 'agent' }]; }
+  function answered() { state.stats.answers++; state.misses = 0; save(); }
+  function accountStatus() {
+    answered();
+    if (!user.signedIn) return say([{ html: 'I can only look at your account once you’re signed in.' }], [{ label: 'Sign in', action: 'signin', primary: true }, { label: 'Talk to an agent', action: 'agent' }]);
+    return authHeader().then(function (h) {
+      if (!h.Authorization) throw new Error('no token');
+      return fetch('/api/founding-creator/status', { headers: h, credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    }).then(function (d) {
+      var n = firstName(), hello = (n ? esc(n) + ', here’s' : 'Here’s') + ' where your account stands.';
+      if (!d.earned) return say([{ html: hello }, { html: 'You don’t have the <strong>Creator badge</strong> yet. Finish setting up your profile to unlock it, and Creator Studio will start tracking your weekly targets.' }],
+        [{ label: 'Open Creator Studio', action: 'go', data: '/creator', primary: true }, { label: 'Edit my profile', action: 'go', data: '/profile' }, { label: 'Talk to an agent', action: 'agent' }]);
+      if (d.status === 'pending') return say([{ html: hello }, { html: 'Your Creator badge is earned. Weekly tracking starts on <strong>' + esc(fmtDay(d.trackingStartsAt)) + '</strong>.' }], ownChips());
+      var T = d.target || {}, P = d.progress || {}, L = d.lifetime || {};
+      function line(label, v, t) { v = v || 0; return label + ': <strong>' + v + '/' + (t == null ? '?' : t) + '</strong>' + (t != null && v >= t ? ' ✓' : ''); }
+      var status = d.status === 'active' ? 'Your Creator badge is <strong>active</strong>.'
+        : d.status === 'faded' ? 'Your Creator badge is <strong>inactive</strong> (greyed out). Hit this week’s targets to turn it back on. If you miss again, it’s removed.'
+        : d.status === 'lost' ? 'Your Creator badge was <strong>removed</strong>, but you can win it back by hitting all three targets in a full week.' : 'Your badge status is ' + esc(String(d.status || 'unknown')) + '.';
+      var week = (d.status === 'lost' && d.winBackStartsAt) ? 'Your win-back week starts <strong>' + esc(fmtDay(d.winBackStartsAt)) + '</strong>. Nothing counts before then.'
+        : '<strong>This week</strong> (ends ' + esc(fmtDay(d.weekEndsAt)) + ')<br>' + line('Posts and articles', P.content, T.content) + '<br>' + line('Views', P.views, T.views) + '<br>' + line('Engagement', P.engagement, T.engagement);
+      var overall = 'Overall: ' + (L.content || 0) + ' posts and articles, ' + (L.views || 0) + ' views, ' + (L.engagement || 0) + ' engagement.';
+      return say([{ html: hello }, { html: status }, { html: week }, { html: '<em>' + esc(overall) + '</em>' }], ownChips());
+    }).catch(function () {
+      return say([{ html: 'I couldn’t load your account details just now. Please try again in a moment, or open Creator Studio to see them.' }], ownChips());
+    });
+  }
+  function coachReply() {
+    answered();
+    var n = firstName();
+    return say([{ html: (n ? esc(n) + ', ' : '') + 'I’m a help assistant, not a content coach, but here’s what works on MindShift Books:' },
+      { html: '• <strong>Post a little every week.</strong> Creator Studio shows your weekly targets, and hitting them keeps your Creator badge active.<br>' +
+        '• <strong>Learn from your numbers.</strong> Insights shows your top posts and best days. Do more of what works and post just before your busiest days.<br>' +
+        '• <strong>Reply to comments.</strong> Conversations build engagement, and the Comments Manager shows what’s waiting.<br>' +
+        '• <strong>Start strong.</strong> A clear first line and a cover image help people stop and read.' }],
+      [{ label: 'Open Insights', action: 'go', data: '/insights', primary: true }, { label: 'Open Creator Studio', action: 'go', data: '/creator' }, { label: 'Talk to an agent', action: 'agent' }]);
+  }
   function botTurn(t, hadChips) {
+    var lowT = t.toLowerCase();
+    if (ACCOUNT_Q.test(lowT)) return accountStatus();
+    if (COACH_Q.test(lowT)) return coachReply();
     var r;
     try { r = Brain.ready ? Brain.reply(t, { name: user.name, hadChips: hadChips }) : fallbackReply(); } catch (e) { console.error(e); r = fallbackReply(); }
     return Promise.resolve(r).catch(function () { return fallbackReply(); }).then(function (r) {
@@ -483,6 +534,7 @@
     clearChips(); render();
     switch (c.action) {
       case 'signin': location.href = loginUrl(); return Promise.resolve();
+      case 'go': location.href = mainOrigin() + c.data; return Promise.resolve();
       case 'agent': push('user', 'I’d like to talk to an agent'); return startHandoff();
       case 'useemail': push('user', user.email); state.email = user.email; return askIssue();
       case 'useissue': push('user', c.data); state.issue = c.data; return confirmHandoff();
