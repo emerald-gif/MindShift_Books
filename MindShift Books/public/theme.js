@@ -79,6 +79,9 @@
     ['#4f46e5', '#06b6d4'], ['#7c3aed', '#ec4899'], ['#f97316', '#f43f5e'], ['#059669', '#22d3ee'], ['#2563eb', '#7c3aed'],
     ['#db2777', '#f59e0b'], ['#0891b2', '#4f46e5'], ['#65a30d', '#10b981'], ['#e11d48', '#7c3aed'], ['#d97706', '#ef4444']
   ];
+  // Pictures a sign-in provider makes up for people who never set one (Google's coloured letter circle, ui-avatars).
+  // They load fine, so the app thinks they are real photos. Treat them as "no picture" → blank silhouette.
+  var AUTOGEN = /googleusercontent\.com\/a\/default-user|ui-avatars\.com\/api/i;
   var GENERIC = /^(author|user|logo|image|photo|avatar|profile|profile photo|profile picture|mindshift books user)$/i;
   var ICON = '<svg viewBox="0 0 24 24" width="55%" height="55%" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c.9-3.6 3.8-5.4 7.2-5.4s6.3 1.8 7.2 5.4"/></svg>';
 
@@ -126,9 +129,9 @@
       '.msb-avatar-fb.neutral{background:linear-gradient(135deg,#94a3b8,#64748b)!important}';
     document.head.appendChild(st);
   }
-  function showFallback(img) {
+  function showFallback(img, force) {
     if (!img || img.dataset.msbFb === '1' || !img.parentNode) return;
-    if (!isAvatar(img)) return;
+    if (!force && !isAvatar(img)) return;
     addStyle();
     var r = img.getBoundingClientRect(), cs = getComputedStyle(img);
     var size = Math.round(r.width || parseFloat(cs.width) || img.width || 36), hgt = Math.round(r.height || parseFloat(cs.height) || img.height || size);
@@ -147,12 +150,13 @@
     img._msbFb = null; img.dataset.msbFb = ''; img.style.display = '';
   }
   document.addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'IMG') showFallback(t); }, true);
-  document.addEventListener('load', function (e) { var t = e.target; if (t && t.tagName === 'IMG' && t.dataset && t.dataset.msbFb === '1' && t.naturalWidth > 0) restore(t); }, true);
+  document.addEventListener('load', function (e) { var t = e.target; if (t && t.tagName === 'IMG' && t.dataset && t.dataset.msbFb === '1' && t.naturalWidth > 0 && !AUTOGEN.test(t.currentSrc || t.src || '')) restore(t); }, true);
 
   // pictures that had already failed before this script ran, and "no picture" cases that quietly use the site logo
   var LOGO = /(^|\/)logo\.jpg(\?|$)/i;
   function check(img) {
     if (!img || img.tagName !== 'IMG') return;
+    if (AUTOGEN.test(img.getAttribute('src') || '')) { showFallback(img, true); return; }
     if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) { showFallback(img); return; }
     if (img.hasAttribute('data-author-photo') && LOGO.test(img.getAttribute('src') || '')) {
       var alt = (img.getAttribute('alt') || '').trim();
@@ -165,10 +169,11 @@
     try {
       new MutationObserver(function (muts) {
         for (var i = 0; i < muts.length; i++) {
+          if (muts[i].type === 'attributes') { check(muts[i].target); continue; }
           var added = muts[i].addedNodes;
           for (var j = 0; j < added.length; j++) { var n = added[j]; if (n.nodeType !== 1) continue; if (n.tagName === 'IMG') check(n); else scan(n); }
         }
-      }).observe(document.documentElement, { childList: true, subtree: true });
+      }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
     } catch (e) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
