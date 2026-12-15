@@ -746,6 +746,25 @@ html[data-rd-font="mono"][data-rd-size="sm"] .art-body{font-size:14px}
 
 /* ── FULL-BLEED COVER: runs edge to edge of the reading column ── */
 .art-wrap>.art-hero{width:calc(100% + 40px);max-width:none;margin:0 -20px 28px;border-radius:0;box-shadow:none}
+
+/* ── DOWNLOAD DRAWER (clean, flat) ── */
+.download-sheet{padding:10px 20px calc(env(safe-area-inset-bottom,0px) + 18px);box-shadow:0 -10px 40px rgba(15,23,42,.16)}
+.download-sheet .sheet-bar{margin:0 auto 18px}
+.dl-head{display:flex;align-items:center;gap:16px;padding:2px 2px 20px}
+.dl-file{flex:none;width:58px;height:72px;border-radius:12px;background:var(--c-tonal,#eef0fe);border:1.5px solid var(--border2);color:var(--p);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:800;letter-spacing:.08em}
+.dl-file svg{width:24px;height:24px}
+.dl-info{min-width:0;flex:1}
+.dl-info .dl-preview-cat{font-size:10.5px;font-weight:800;letter-spacing:.07em;color:var(--p);text-transform:uppercase;margin:0 0 4px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dl-info .dl-preview-title{font-size:17px;font-weight:800;line-height:1.3;letter-spacing:-.01em;color:var(--txt);margin:0 0 5px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-transform:none}
+.dl-info .dl-preview-meta{font-size:13px;font-weight:500;color:var(--mute)}
+.dl-confirm-btn{border-radius:14px;background:var(--p);box-shadow:none;padding:16px;font-size:16px}
+.dl-confirm-btn:active{transform:scale(.985)}
+.dl-note{margin-top:12px;font-size:12.5px;color:var(--mute)}
+.dl-note b{color:var(--txt);font-weight:800}
+.dl-cancel{display:block;width:100%;margin-top:4px;padding:13px;background:none;border:none;color:var(--sub);font-size:14.5px;font-weight:700;cursor:pointer;font-family:inherit}
 </style>
 <script src="/article-categories.js"></script>
 <meta name="theme-color" content="#ffffff">
@@ -1001,29 +1020,25 @@ html[data-rd-font="mono"][data-rd-size="sm"] .art-body{font-size:14px}
 </div>
 
 <!-- DOWNLOAD SHEET -->
-<div class="download-sheet" id="downloadSheet">
+<div class="download-sheet" id="downloadSheet" role="dialog" aria-label="Download article">
   <div class="sheet-bar"></div>
-  <div class="dl-preview">
-    <div class="dl-preview-top">
-      <span class="dl-preview-badge">
-        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path stroke-linecap="round" stroke-linejoin="round" d="M14 2v6h6"/></svg>
-        MindShift Books PDF
-      </span>
-      <span class="dl-preview-cat" id="dlCat"></span>
+  <div class="dl-head">
+    <div class="dl-file" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg>
+      <span>PDF</span>
     </div>
-    <div class="dl-preview-title" id="dlTitle"></div>
-    <div class="dl-preview-meta" id="dlMeta"></div>
-  </div>
-  <div class="dl-stats">
-    <svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
-    <span><b id="dlCount">0</b> downloads</span>
+    <div class="dl-info">
+      <div class="dl-preview-cat" id="dlCat"></div>
+      <div class="dl-preview-title" id="dlTitle"></div>
+      <div class="dl-preview-meta" id="dlMeta"></div>
+    </div>
   </div>
   <button class="dl-confirm-btn" id="dlConfirmBtn" onclick="confirmDownload()">
     <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
     Download PDF
   </button>
-  <div class="dl-note">A nicely formatted PDF of this article will be saved to your device.</div>
-  <span class="share-cancel" onclick="closeDownload()">Cancel</span>
+  <div class="dl-note"><b id="dlCount">0</b> downloads · saved to your device</div>
+  <button class="dl-cancel" onclick="closeDownload()">Cancel</button>
 </div>
 
 <!-- COMMENT OVERLAY -->
@@ -2768,29 +2783,55 @@ async function getLogoBase64(){
 }
 
 /* ── HTML → pdfMake CONTENT CONVERTER ── */
+const PDF_INK='#111827', PDF_TEXT='#1f2937', PDF_MUTE='#6b7280', PDF_LINE='#e5e7eb';
+// Roboto (the only bundled font) has no emoji glyphs — they'd print as blanks, so drop them.
+const PDF_EMOJI=/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu;
+function pdfClean(t){ return (t||'').replace(PDF_EMOJI,''); }
+const PDF_BLOCK_TAGS=new Set(['p','div','h1','h2','h3','h4','ul','ol','blockquote','hr','section','figure','table','pre']);
+function pdfHasBlockChild(node){ return Array.from(node.children||[]).some(c=>PDF_BLOCK_TAGS.has(c.tagName.toLowerCase())); }
+
 function pdfInlineRuns(node, baseStyle={}){
   let runs=[];
   node.childNodes.forEach(child=>{
     if(child.nodeType===3){
-      const t=child.textContent;
-      if(t && t.trim()!=='') runs.push(Object.assign({text:t},baseStyle));
-      else if(t==' ') runs.push(Object.assign({text:' '},baseStyle));
+      const t=pdfClean(child.textContent).replace(/\s+/g,' ');
+      if(t!=='') runs.push(Object.assign({text:t},baseStyle));
     } else if(child.nodeType===1){
       const tag=child.tagName.toLowerCase();
+      if(tag==='br'){ runs.push({text:'\n'}); return; }
+      if(tag==='img') return;
       let style={...baseStyle};
       if(tag==='strong'||tag==='b') style.bold=true;
       if(tag==='em'||tag==='i') style.italics=true;
-      if(tag==='code'){ style.font='Courier'; style.color='#0f172a'; style.fontSize=9.5; }
+      if(tag==='u') style.decoration='underline';
+      if(tag==='s'||tag==='strike'||tag==='del') style.decoration='lineThrough';
+      if(tag==='a'){ const h=child.getAttribute('href'); if(h && /^https?:|^mailto:/i.test(h)){ style.link=h; style.color='#4338ca'; style.decoration='underline'; } }
+      if(tag==='code'){ style.font='Roboto'; style.color='#3730a3'; style.background='#eef2ff'; }
       runs = runs.concat(pdfInlineRuns(child, style));
     }
   });
-  if(!runs.length) runs.push(Object.assign({text:node.textContent||''},baseStyle));
   return runs;
+}
+function pdfTrimRuns(runs){
+  if(!runs.length) return runs;
+  runs[0].text=(runs[0].text||'').replace(/^\s+/,'');
+  const l=runs[runs.length-1]; l.text=(l.text||'').replace(/\s+$/,'');
+  return runs.filter(r=>r.text!=='');
+}
+
+function pdfQuote(node, accent){
+  const runs=pdfTrimRuns(pdfInlineRuns(node,{italics:true,color:'#374151'}));
+  if(!runs.length) return null;
+  return {
+    table:{ widths:['*'], body:[[ { text:runs, fontSize:12.5, lineHeight:1.5, margin:[16,2,4,2] } ]] },
+    layout:{ hLineWidth:()=>0, vLineWidth:(i)=>i===0?3:0, vLineColor:()=>accent||PDF_BRAND_START, paddingLeft:()=>0, paddingRight:()=>0, paddingTop:()=>0, paddingBottom:()=>0 },
+    margin:[0,10,0,18]
+  };
 }
 
 function pdfParseBlock(node){
   if(node.nodeType===3){
-    const t=node.textContent.trim();
+    const t=pdfClean(node.textContent).trim();
     return t ? {text:t, style:'body'} : null;
   }
   if(node.nodeType!==1) return null;
@@ -2798,153 +2839,147 @@ function pdfParseBlock(node){
 
   switch(tag){
     case 'p':{
-      const runs=pdfInlineRuns(node);
-      return {text:runs, style:'body'};
+      const runs=pdfTrimRuns(pdfInlineRuns(node));
+      return runs.length ? {text:runs, style:'body'} : null;
     }
-    case 'h2':
-      return {text:node.textContent.trim(), style:'h2'};
-    case 'h3':
-      return {text:node.textContent.trim(), style:'h3'};
-    case 'ul':
-      return {ul: Array.from(node.children).map(li=>({text:pdfInlineRuns(li), style:'liText'})), margin:[0,0,0,12]};
-    case 'ol':
-      return {ol: Array.from(node.children).map(li=>({text:pdfInlineRuns(li), style:'liText'})), margin:[0,0,0,12]};
+    case 'h1': case 'h2': {
+      const t=pdfClean(node.textContent).trim();
+      return t ? {text:t, style:'h2', headlineLevel:1} : null;
+    }
+    case 'h3': case 'h4': {
+      const t=pdfClean(node.textContent).trim();
+      return t ? {text:t, style:'h3', headlineLevel:1} : null;
+    }
+    case 'ul': case 'ol': {
+      const items=Array.from(node.children).filter(li=>li.tagName.toLowerCase()==='li')
+        .map(li=>({text:pdfTrimRuns(pdfInlineRuns(li)), style:'liText'})).filter(i=>i.text.length);
+      if(!items.length) return null;
+      return tag==='ul' ? {ul:items, markerColor:PDF_BRAND_START, margin:[4,0,0,14]} : {ol:items, markerColor:PDF_BRAND_START, margin:[4,0,0,14]};
+    }
     case 'hr':
-      return {canvas:[{type:'line',x1:0,y1:0,x2:515,y2:0,lineWidth:1,lineColor:'#f3f4f6'}], margin:[0,8,0,16]};
-    case 'div':{
-      if(node.classList.contains('pull-quote')){
-        return {
-          table:{ widths:['*'], body:[[
-            { text:[{text:'\u201C  ',bold:true,fontSize:18,color:PDF_BRAND_START}, ...pdfInlineRuns(node,{italics:true,color:'#0e7490'})],
-              fillColor:'#ecfeff', margin:[12,10,12,10] }
-          ]] },
-          layout:'noBorders',
-          margin:[0,12,0,16]
-        };
-      }
-      if(node.classList.contains('key-box')){
-        const titleEl=node.querySelector('.key-box-title');
-        const listEl=node.querySelector('ul,ol');
-        const stack=[];
-        if(titleEl) stack.push({text:titleEl.textContent.trim().toUpperCase(), style:'keyTitle', margin:[0,0,0,6]});
-        if(listEl){
-          const tag2=listEl.tagName.toLowerCase();
-          const items=Array.from(listEl.children).map(li=>({text:pdfInlineRuns(li), style:'liText'}));
-          stack.push(tag2==='ol' ? {ol:items} : {ul:items});
-        }
-        return {
-          table:{ widths:['*'], body:[[ { stack, fillColor:'#ecfeff', margin:[12,12,12,12] } ]] },
-          layout:'noBorders',
-          margin:[0,8,0,16]
-        };
-      }
-      // generic div: recurse into children
-      const inner=[];
-      node.childNodes.forEach(c=>{
-        const b=pdfParseBlock(c);
-        if(b) inner.push(b);
-      });
-      return inner.length ? inner : null;
+      return {text:'•   •   •', alignment:'center', color:'#9ca3af', fontSize:11, margin:[0,14,0,20]};
+    case 'blockquote':
+      return pdfQuote(node);
+    case 'pre': {
+      const t=pdfClean(node.textContent).replace(/\s+$/,'');
+      return t ? {table:{widths:['*'],body:[[{text:t,fontSize:9.5,color:'#0f172a',fillColor:'#f3f4f6',margin:[12,10,12,10],preserveLeadingSpaces:true}]]},layout:'noBorders',margin:[0,6,0,16]} : null;
     }
-    default:
+    case 'img': case 'br': case 'script': case 'style':
       return null;
+    default: {
+      if(node.classList && node.classList.contains('pull-quote')) return pdfQuote(node,'#06b6d4');
+      if(node.classList && node.classList.contains('key-box')){
+        const titleEl=node.querySelector('.key-box-title');
+        const stack=[];
+        if(titleEl) stack.push({text:pdfClean(titleEl.textContent).trim().toUpperCase(), style:'keyTitle', margin:[0,0,0,6]});
+        const clone=node.cloneNode(true); const ct=clone.querySelector('.key-box-title'); if(ct) ct.remove();
+        const inner=[]; clone.childNodes.forEach(c=>{ const b=pdfParseBlock(c); if(b) inner.push(b); });
+        stack.push(...inner.flat());
+        return {
+          table:{ widths:['*'], body:[[ { stack, fillColor:'#f5f6fa', margin:[16,12,14,4] } ]] },
+          layout:{ hLineWidth:()=>0, vLineWidth:(i)=>i===0?3:0, vLineColor:()=>PDF_BRAND_START, paddingLeft:()=>0, paddingRight:()=>0, paddingTop:()=>0, paddingBottom:()=>0 },
+          margin:[0,8,0,18]
+        };
+      }
+      // a div / span the editor used as a paragraph (older articles) → paragraph; a real wrapper → recurse
+      if(!pdfHasBlockChild(node)){
+        const runs=pdfTrimRuns(pdfInlineRuns(node));
+        return runs.length ? {text:runs, style:'body'} : null;
+      }
+      const inner=[];
+      node.childNodes.forEach(c=>{ const b=pdfParseBlock(c); if(b) inner.push(b); });
+      return inner.length ? inner.flat() : null;
+    }
   }
 }
 
 function htmlToPdfContent(html){
-  const parsed = new DOMParser().parseFromString(html,'text/html');
+  const parsed = new DOMParser().parseFromString(html||'','text/html');
   const out=[];
   parsed.body.childNodes.forEach(node=>{
     const block=pdfParseBlock(node);
     if(!block) return;
-    if(Array.isArray(block)) out.push(...block);
-    else out.push(block);
+    if(Array.isArray(block)) out.push(...block.flat()); else out.push(block);
   });
   return out;
+}
+
+// Cover photo → a 16:9 JPEG data-URL (pdfMake only takes JPEG/PNG). Fails quietly: no cover is better than no PDF.
+async function pdfCoverImage(url){
+  if(!url) return null;
+  try{
+    const res = await fetch(url, {mode:'cors'});
+    if(!res.ok) return null;
+    const blob = await res.blob();
+    const bmpUrl = URL.createObjectURL(blob);
+    const img = await new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=bmpUrl; });
+    const W=1200, H=675, cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+    const ctx=cv.getContext('2d'); const r=Math.max(W/img.naturalWidth, H/img.naturalHeight);
+    const dw=img.naturalWidth*r, dh=img.naturalHeight*r;
+    ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,H);
+    ctx.drawImage(img,(W-dw)/2,(H-dh)/2,dw,dh);
+    URL.revokeObjectURL(bmpUrl);
+    return cv.toDataURL('image/jpeg',0.86);
+  }catch(e){ return null; }
 }
 
 /* ── BUILD & DOWNLOAD PDF ── */
 async function generateArticlePdf(){
   await window.ensurePdfMake();
-  const logoData = await getLogoBase64();
+  const [logoData, coverData] = await Promise.all([ getLogoBase64(), pdfCoverImage(article.img) ]);
   const dateStr = new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
   const bodyContent = htmlToPdfContent(article.content);
-
-  const brandStack = {
-    columns:[
-      logoData ? {image:'mindshiftLogo', width:26, height:26, margin:[0,1,0,0]} : {text:''},
-      {
-        stack:[
-          {text:'MindShift Books', style:'brandName'},
-          {text:'Ideas Worth Thinking About', style:'brandTag'}
-        ],
-        margin:[logoData?8:0,0,0,0]
-      }
-    ],
-    columnGap:0
-  };
+  const cat = pdfClean((window.msbCatLabel ? window.msbCatLabel(article.cat) : article.cat)||'').toUpperCase();
+  const title = pdfClean(article.title||'');
+  const byline = [ 'By '+(article.author||'MindShift Books'), article.read||'', dateStr ].filter(Boolean).join('   ·   ');
+  const link = location.href.split('#')[0];
+  const PW = 595.28 - 112; // usable width (A4 minus side margins)
 
   const docDefinition = {
     pageSize:'A4',
-    pageMargins:[40,86,40,64],
-    images: logoData ? {mindshiftLogo:logoData} : {},
-    header:{
-      margin:[40,22,40,0],
-      stack:[
-        brandStack,
-        {...pdfGradientBar(515,2), margin:[0,10,0,0]}
-      ]
+    pageMargins:[56,62,56,70],
+    info:{ title:title, author:article.author||'MindShift Books', creator:'MindShift Books' },
+    images: Object.assign({}, logoData?{mindshiftLogo:logoData}:{}, coverData?{cover:coverData}:{}),
+    // page 1 carries the title block itself; later pages get a quiet running title
+    header:function(page){
+      if(page===1) return {text:''};
+      return { text: title.length>80 ? title.slice(0,77)+'…' : title, fontSize:8, color:'#9ca3af', margin:[56,30,56,0] };
     },
-    footer:function(currentPage,pageCount){
+    footer:function(page,count){
       return {
-        margin:[40,8,40,0],
+        margin:[56,0,56,0],
         stack:[
-          {...pdfGradientBar(515,2)},
-          {
-            columns:[
-              {text:'mindshiftbooks.shop', style:'footerText'},
-              {text:`Page ${currentPage} of ${pageCount}`, style:'footerText', alignment:'right'}
-            ],
-            margin:[0,6,0,0]
-          },
-          {text:`Generated ${dateStr}  ·  © MindShift Books`, style:'footerSub', margin:[0,2,0,0]}
+          {canvas:[{type:'line',x1:0,y1:0,x2:PW,y2:0,lineWidth:.6,lineColor:PDF_LINE}], margin:[0,0,0,8]},
+          { columns:[
+              {text:'MindShift Books', fontSize:8, bold:true, color:'#6b7280'},
+              {text:page+' / '+count, fontSize:8, color:'#9ca3af', alignment:'right'}
+          ]}
         ]
       };
     },
+    pageBreakBefore:function(cur, following, nextPage, prev){
+      return cur.headlineLevel===1 && following.length===0 && prev.length>0;
+    },
     content:[
-      {
-        table:{ widths:['auto'], body:[[
-          {text:((window.msbCatLabel ? window.msbCatLabel(article.cat) : article.cat)||'MindShift').toUpperCase(), style:'catPillText', fillColor:PDF_BRAND_START}
-        ]] },
-        layout:'noBorders',
-        margin:[0,0,0,10]
-      },
-      {text:article.title||'', style:'docTitle'},
-      {
-        columns:[
-          {text:`By ${article.author||'MindShift Books'}`, style:'byline'},
-          {text:article.read||'', style:'byline', alignment:'right'}
-        ],
-        margin:[0,4,0,16]
-      },
-      {...pdfGradientBar(515,2), margin:[0,0,0,16]},
-      ...bodyContent
+      cat ? {text:cat, style:'cat'} : {text:''},
+      {text:title, style:'docTitle'},
+      {text:byline, style:'byline'},
+      coverData ? {image:'cover', width:PW, margin:[0,0,0,26]} : {canvas:[{type:'line',x1:0,y1:0,x2:PW,y2:0,lineWidth:.6,lineColor:PDF_LINE}], margin:[0,0,0,22]},
+      ...bodyContent,
+      {canvas:[{type:'line',x1:0,y1:0,x2:PW,y2:0,lineWidth:.6,lineColor:PDF_LINE}], margin:[0,22,0,12]},
+      { text:[ {text:'Read it online  ', color:PDF_MUTE}, {text:link.replace(/^https?:\/\//,''), link:link, color:'#4338ca', decoration:'underline'} ], fontSize:9 }
     ],
     styles:{
-      brandName:{fontSize:14,bold:true,color:PDF_BRAND_START},
-      brandTag:{fontSize:7,color:'#9ca3af'},
-      footerText:{fontSize:8,color:'#9ca3af'},
-      footerSub:{fontSize:7,italics:true,color:'#93c5fd'},
-      catPillText:{fontSize:8,bold:true,color:'#ffffff',characterSpacing:1},
-      docTitle:{fontSize:21,bold:true,color:'#0f0e17',lineHeight:1.2},
-      byline:{fontSize:9,color:'#9ca3af',bold:true},
-      h2:{fontSize:14.5,bold:true,color:'#0f0e17',margin:[0,16,0,8]},
-      h3:{fontSize:12.5,bold:true,color:'#0f0e17',margin:[0,12,0,6]},
-      body:{fontSize:10.5,color:'#374151',lineHeight:1.45,margin:[0,0,0,10]},
-      liText:{fontSize:10.5,color:'#374151',lineHeight:1.4,margin:[0,0,0,4]},
-      keyTitle:{fontSize:8.5,bold:true,color:PDF_BRAND_START,characterSpacing:.5}
+      cat:{fontSize:8.5,bold:true,color:PDF_BRAND_START,characterSpacing:1.2,margin:[0,0,0,10]},
+      docTitle:{fontSize:27,bold:true,color:PDF_INK,lineHeight:1.15,margin:[0,0,0,12]},
+      byline:{fontSize:9.5,color:PDF_MUTE,margin:[0,0,0,20]},
+      h2:{fontSize:16,bold:true,color:PDF_INK,lineHeight:1.25,margin:[0,22,0,8]},
+      h3:{fontSize:13,bold:true,color:PDF_INK,lineHeight:1.25,margin:[0,16,0,6]},
+      body:{fontSize:11,color:PDF_TEXT,lineHeight:1.6,margin:[0,0,0,11]},
+      liText:{fontSize:11,color:PDF_TEXT,lineHeight:1.55,margin:[0,0,0,5]},
+      keyTitle:{fontSize:8.5,bold:true,color:PDF_BRAND_START,characterSpacing:.8}
     },
-    defaultStyle:{fontSize:10.5, lineHeight:1.4, color:'#374151'}
+    defaultStyle:{fontSize:11, lineHeight:1.5, color:PDF_TEXT}
   };
 
   const safeName=(article.title||'mindshift-article').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'').slice(0,60);
