@@ -180,6 +180,65 @@
 })();
 
 /* ═══════════════════════════════════════════════════════════════════════
+   TOP-GAP FIX (iOS Chrome / Gmail in-app browser)
+   Pages pad their top bars with env(safe-area-inset-top) so nothing hides under the notch. That is only right
+   when the site is installed to the home screen. In a normal browser tab the page already starts below the
+   browser bar, but some iOS browsers still report a ~55px notch inset there → a big blank band above headers
+   (Notifications, Messages, viewers…). Here, when NOT installed, every use of that inset is turned into 0px —
+   in style sheets (linked, inline, and ones injected later) and in inline style attributes.
+   Installed / standalone mode is left exactly as it was.
+   ═══════════════════════════════════════════════════════════════════════ */
+(function () {
+  try {
+    var mm = window.matchMedia;
+    if ((mm && (mm('(display-mode: standalone)').matches || mm('(display-mode: fullscreen)').matches)) || navigator.standalone === true) return;
+  } catch (e) {}
+  var KEY = 'safe-area-inset-top';
+  var RE = /env\(\s*safe-area-inset-top\s*(?:,[^)]*)?\)/g;
+
+  function fixSheet(sheet) {
+    var rules;
+    try { rules = sheet && sheet.cssRules; } catch (e) { return; }      // cross-origin sheet: not ours to touch
+    if (!rules) return;
+    for (var i = 0; i < rules.length; i++) {
+      var r = rules[i], t = r.cssText;
+      if (!t || t.indexOf(KEY) < 0) continue;
+      try { sheet.insertRule(t.replace(RE, '0px'), i); sheet.deleteRule(i + 1); } catch (e) {}   // insert first: if it fails nothing is lost
+    }
+  }
+  function fixInline(el) {
+    var v = el.getAttribute && el.getAttribute('style');
+    if (v && v.indexOf(KEY) > -1) el.setAttribute('style', v.replace(RE, '0px'));
+  }
+  function fixTree(root) {
+    if (!root || root.nodeType !== 1) return;
+    var tag = root.tagName;
+    if (tag === 'STYLE' || (tag === 'LINK' && root.sheet)) fixSheet(root.sheet);
+    fixInline(root);
+    if (!root.querySelectorAll) return;
+    var st = root.querySelectorAll('style'); for (var i = 0; i < st.length; i++) fixSheet(st[i].sheet);
+    var il = root.querySelectorAll('[style*="' + KEY + '"]'); for (var j = 0; j < il.length; j++) fixInline(il[j]);
+  }
+  function fixAll() {
+    for (var i = 0; i < document.styleSheets.length; i++) fixSheet(document.styleSheets[i]);
+    fixTree(document.documentElement);
+  }
+
+  fixAll();
+  document.addEventListener('DOMContentLoaded', fixAll);
+  window.addEventListener('load', fixAll);
+  document.addEventListener('load', function (e) { var t = e.target; if (t && t.tagName === 'LINK') fixSheet(t.sheet); }, true);   // stylesheets that finish loading later
+  try {
+    new MutationObserver(function (muts) {
+      for (var i = 0; i < muts.length; i++) {
+        var added = muts[i].addedNodes;
+        for (var j = 0; j < added.length; j++) fixTree(added[j]);       // styles injected by scripts, and elements created with an inline style
+      }
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  } catch (e) {}
+})();
+
+/* ═══════════════════════════════════════════════════════════════════════
    BLANK PROFILE PICTURE
    Someone with no photo gets the plain grey "person" silhouette (head + shoulders, like Instagram) instead of
    a coloured circle with their first letter. One class does it:  .msb-ph  (background silhouette, letter hidden).
