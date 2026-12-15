@@ -147,7 +147,8 @@ else (function () {
       document.body.appendChild(popEl);
     }
     const init = esc(String(d.title || '?').trim()[0] || '?').toUpperCase();
-    popEl.innerHTML = '<div class="msbp-av">' + (d.icon && !/MINDSHIFT\.jpg/.test(d.icon) ? '<img src="' + esc(d.icon) + '" alt="" onerror="this.remove()">' : '') + init + '</div>' +
+    const hasIcon = !!(d.icon && !/MINDSHIFT\.jpg/.test(d.icon));
+    popEl.innerHTML = '<div class="msbp-av' + (hasIcon ? '' : ' msb-ph') + '">' + (hasIcon ? '<img src="' + esc(d.icon) + '" alt="" onerror="this.parentNode.classList.add(\'msb-ph\');this.remove()">' : '') + init + '</div>' +
       '<div class="msbp-tx"><div class="msbp-t">' + esc(d.title) + ' <span>sent you a message</span></div><div class="msbp-b">' + esc(d.body) + '</div></div>' +
       '<button class="msbp-x" aria-label="Dismiss"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
     const url = d.url || '/messages';

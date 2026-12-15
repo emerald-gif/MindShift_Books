@@ -393,17 +393,12 @@
     if (avEntry && avEntry.status === 'ok') {
       drawCover(ctx, avEntry.img, x0, y, 58, 58, 0.5, 0.5);
     } else {
-      var ag = ctx.createLinearGradient(x0, y, x0 + 58, y + 58);
-      ag.addColorStop(0, '#4f46e5'); ag.addColorStop(1, '#06b6d4');
-      ctx.fillStyle = ag;
+      // blank profile picture: grey tile, white head + shoulders (same drawing as the site's .msb-ph)
+      ctx.fillStyle = '#d1d5db';
       ctx.fillRect(x0, y, 58, 58);
-      if (avEntry && avEntry.status === 'err') {
-        ctx.fillStyle = '#fff';
-        ctx.font = '800 26px ' + FONT_STACK;
-        ctx.textAlign = 'center';
-        ctx.fillText(String(item.author || 'M').trim().charAt(0).toUpperCase() || 'M', x0 + 29, y + 30);
-        ctx.textAlign = 'left';
-      }
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(x0 + 29, y + 20.9, 10.7, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(x0 + 29, y + 58, 19.7, 16.2, 0, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
 

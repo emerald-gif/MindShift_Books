@@ -332,7 +332,9 @@ function buildNotifItem(id, n, idx) {
       : n.type === 'ebook_voucher_earned' ? `<span style="font-size:20px">🎁</span>`
       : n.type === 'feature_announcement' ? `<span style="font-size:20px">✨</span>`
       : init;
-    avHtml = `<div class="notif-av">${avInner}</div>`;
+    // a person with no photo gets the blank silhouette; MindShift system messages (no actor) keep their M
+    const blank = !n.actorPhoto && n.actorName && n.type !== 'ebook_voucher_earned' && n.type !== 'feature_announcement';
+    avHtml = `<div class="notif-av${blank ? ' msb-ph' : ''}">${avInner}</div>`;
   }
   const [kind, icon] = nTypeBadge(n.type);
   // Optional call-to-action button (feature announcements). Only same-site paths are allowed.

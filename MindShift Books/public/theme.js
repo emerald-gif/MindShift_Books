@@ -132,14 +132,11 @@
     addStyle();
     var r = img.getBoundingClientRect(), cs = getComputedStyle(img);
     var size = Math.round(r.width || parseFloat(cs.width) || img.width || 36), hgt = Math.round(r.height || parseFloat(cs.height) || img.height || size);
-    var name = nameFor(img), ini = initialsOf(name);
+    var name = nameFor(img);
     var span = document.createElement('span');
-    span.className = (img.className ? img.className + ' ' : '') + 'msb-avatar-fb' + (ini ? '' : ' neutral');
+    span.className = (img.className ? img.className + ' ' : '') + 'msb-avatar-fb msb-ph';
     span.setAttribute('role', 'img'); span.setAttribute('aria-label', name || 'Profile picture');
-    span.style.cssText = 'width:' + size + 'px;height:' + hgt + 'px;border-radius:' + (cs.borderTopLeftRadius && cs.borderTopLeftRadius !== '0px' ? cs.borderTopLeftRadius : '50%') +
-      ';font-size:' + Math.max(10, Math.round(Math.min(size, hgt) * (ini.length > 1 ? 0.38 : 0.46))) + 'px;background:linear-gradient(135deg,' +
-      (function () { var p = PALETTE[hash((name || 'x').toLowerCase()) % PALETTE.length]; return p[0] + ',' + p[1]; })() + ')';
-    if (ini) span.textContent = ini; else span.innerHTML = ICON;
+    span.style.cssText = 'width:' + size + 'px;height:' + hgt + 'px;border-radius:' + (cs.borderTopLeftRadius && cs.borderTopLeftRadius !== '0px' ? cs.borderTopLeftRadius : '50%') + ';';
     img.dataset.msbFb = '1'; img.style.display = 'none';
     img.parentNode.insertBefore(span, img.nextSibling);
     img._msbFb = span;
@@ -172,6 +169,65 @@
           for (var j = 0; j < added.length; j++) { var n = added[j]; if (n.nodeType !== 1) continue; if (n.tagName === 'IMG') check(n); else scan(n); }
         }
       }).observe(document.documentElement, { childList: true, subtree: true });
+    } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+
+/* ═══════════════════════════════════════════════════════════════════════
+   BLANK PROFILE PICTURE
+   Someone with no photo gets the plain grey "person" silhouette (head + shoulders, like Instagram) instead of
+   a coloured circle with their first letter. One class does it:  .msb-ph  (background silhouette, letter hidden).
+   This file also adds the class on its own to any avatar circle that would otherwise show a single letter,
+   so every page, including ones built later, gets it without wiring anything up.
+   ═══════════════════════════════════════════════════════════════════════ */
+(function () {
+  if (window.MSBAvatar) return;
+  function svg(bg, fg) {
+    return "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='" + bg + "'/>" +
+      "<circle cx='50' cy='36' r='18.5' fill='" + fg + "'/><ellipse cx='50' cy='100' rx='34' ry='28' fill='" + fg + "'/></svg>";
+  }
+  var LIGHT = svg('#d1d5db', '#ffffff'), DARK = svg('#3b4252', '#8a93a6');
+  function uri(s) { return 'data:image/svg+xml,' + encodeURIComponent(s); }
+  window.MSBAvatar = { uri: uri(LIGHT), uriDark: uri(DARK) };
+  var st = document.createElement('style'); st.id = 'msb-ph-style';
+  st.textContent =
+    '.msb-ph{background:#d1d5db url("' + uri(LIGHT) + '") center/cover no-repeat!important;color:transparent!important;font-size:0!important;text-shadow:none!important}' +
+    'html[data-theme="dark"] .msb-ph{background:#3b4252 url("' + uri(DARK) + '") center/cover no-repeat!important}';
+  (document.head || document.documentElement).appendChild(st);
+
+  var CLS = /(^|[\s_-])[ms]?(av|avatar)($|[\s_-])/i;      // av, c-av, sug-av, mav, sav, avatar-photo-wrap …
+  var ONE = /^[\p{L}\p{N}?]$/u;                           // exactly one letter / digit / "?"
+  function mark(el) {
+    if (!el || el.nodeType !== 1 || el.classList.contains('msb-ph')) return;
+    var c = el.getAttribute('class') || '';
+    if (!c || /(^|\s)notif-av(\s|$)/.test(c)) return;      // notifications decide for themselves (MindShift system messages keep their M)
+    if (!CLS.test(c) && !(el.matches && el.matches('.hero .ph'))) return;
+    if (!ONE.test((el.textContent || '').trim())) return;
+    if (el.parentElement && el.parentElement.closest && el.parentElement.closest('.msb-ph')) return;
+    el.classList.add('msb-ph');
+  }
+  function up(el) { for (var i = 0; el && i < 3; i++, el = el.parentElement) mark(el); }
+  function sweep(root) {
+    if (!root || root.nodeType !== 1) return;
+    mark(root);
+    var l = root.querySelectorAll ? root.querySelectorAll('[class*="av"],.hero .ph') : [];
+    for (var i = 0; i < l.length; i++) mark(l[i]);
+  }
+  function start() {
+    sweep(document.body);
+    try {
+      new MutationObserver(function (muts) {
+        for (var i = 0; i < muts.length; i++) {
+          var m = muts[i];
+          if (m.type === 'characterData') { up(m.target.parentElement); continue; }
+          up(m.target);
+          for (var j = 0; j < m.addedNodes.length; j++) {
+            var n = m.addedNodes[j];
+            if (n.nodeType === 1) sweep(n); else if (n.nodeType === 3) up(n.parentElement);
+          }
+        }
+      }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
     } catch (e) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
