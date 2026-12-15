@@ -1286,7 +1286,7 @@ async function loadArticleFromFirestore(opts){
           avatar: x.authorPhoto||'logo.jpg',
           authorUid: x.authorUid||x.userId||null,
           authorUsername: x.authorUsername||'',
-          isMindshift: x.userId==='official'||x.isMindshift,
+          isMindshift: (x.authorUid||x.userId)==='official'||x.userId==='official'||!!x.isMindshift,
           content: x.body||'',
           commentsOff: !!x.commentsOff,
           hideLikeCount: !!x.hideLikeCount
@@ -1509,7 +1509,7 @@ async function renderArticle(){
           <div>
             <div class="author-name">
               <span data-author-name>${cEsc(article.author||'MindShift Books')}</span>
-              ${(article.isMindshift||!article.authorUid) ? `<span class="vbadge"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>` : ''}
+              ${(article.isMindshift||!article.authorUid||article.authorUid==='official') ? `<span class="vbadge"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>` : ''}
             </div>
             <div class="author-meta">${article.read}${article.publishedAt||article.createdAt ? ` · ${fmtRel(article.publishedAt||article.createdAt)}` : ''}</div>
           </div>
