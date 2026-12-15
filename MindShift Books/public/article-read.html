@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <script>(function(){try{var c=localStorage.getItem('msb_theme'),d=c==='dark'||(c!=='light'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches),r=document.documentElement;r.setAttribute('data-theme',d?'dark':'light');r.style.colorScheme=d?'dark':'light';var p=(location.pathname.replace(/\/+$/,'')||'/').replace(/\.html$/,''),L={'/':'feed','/articles':'feed','/article-read':'read','/post-read':'read','/profile':'profile','/settings':'narrow','/message-settings':'narrow','/create-post':'compose','/write':'compose','/messages':'messages','/insights':'manage','/content-insights':'manage','/comment-manager':'manage','/library':'manage','/suggestions':'manage','/whats-new':'manage','/all-books':'wide','/free-ebooks':'wide'},k=L[p]||(p.indexOf('/profile/')==0?'profile':'');if(k)r.setAttribute('data-layout',k)}catch(e){}})()</script>
+<script>(function(){try{var r=JSON.parse(localStorage.getItem('msb_reader_prefs')||'{}'),h=document.documentElement;if(r.font&&r.font!=='clean')h.setAttribute('data-rd-font',r.font);if(r.size&&r.size!=='default')h.setAttribute('data-rd-size',r.size)}catch(e){}})()</script>
 <script src="/theme.js?v=2" defer></script>
 <script src="/shell.js" defer></script>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
@@ -17,7 +18,7 @@
 <meta name="description" content="Read career articles and insights from the MindShift Books community."/>
 <meta name="robots" content="noindex, nofollow"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Source+Serif+4:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap"/>
 <style>
 :root{
   --p:#4f46e5;--p2:#06b6d4;--ps:#4338ca;
@@ -689,6 +690,52 @@ header h1 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .c-skel-row .sk-l3{height:11px;width:60%}
 @keyframes cSk{to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.c-skel-row i,.comment-item.c-new,.c-like-btn.liked svg{animation:none}}
+
+/* ── READING STYLE (font + text size, remembered on this device) ── */
+html[data-rd-font="serif"] .art-body{font-family:"Source Serif 4",Charter,"Iowan Old Style",Georgia,serif;font-feature-settings:normal;letter-spacing:0}
+html[data-rd-font="book"] .art-body{font-family:Lora,Georgia,"Times New Roman",serif;font-feature-settings:normal;letter-spacing:0}
+html[data-rd-font="mono"] .art-body{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-feature-settings:normal;letter-spacing:-.01em;line-height:1.85}
+html[data-rd-font="serif"] .art-body h2,html[data-rd-font="serif"] .art-body h3,
+html[data-rd-font="book"] .art-body h2,html[data-rd-font="book"] .art-body h3,
+html[data-rd-font="mono"] .art-body h2,html[data-rd-font="mono"] .art-body h3{font-family:inherit}
+html[data-rd-size="sm"] .art-body{font-size:15.5px}
+html[data-rd-size="sm"] .art-body>p:first-of-type{font-size:16.5px}
+html[data-rd-size="sm"] .art-body h2{font-size:19px}
+html[data-rd-size="sm"] .art-body h3{font-size:16px}
+html[data-rd-size="sm"] .art-body blockquote,html[data-rd-size="sm"] .art-body .pull-quote{font-size:16.5px}
+html[data-rd-size="lg"] .art-body{font-size:20.5px}
+html[data-rd-size="lg"] .art-body>p:first-of-type{font-size:22px}
+html[data-rd-size="lg"] .art-body h2{font-size:26px}
+html[data-rd-size="lg"] .art-body h3{font-size:21px}
+html[data-rd-size="lg"] .art-body blockquote,html[data-rd-size="lg"] .art-body .pull-quote{font-size:22px}
+html[data-rd-font="mono"][data-rd-size="lg"] .art-body{font-size:18.5px}
+html[data-rd-font="mono"] .art-body{font-size:16px}
+html[data-rd-font="mono"][data-rd-size="sm"] .art-body{font-size:14px}
+/* light overlay on purpose: the article stays visible so changes show live */
+.rd-overlay{position:fixed;inset:0;z-index:300;background:transparent;opacity:0;pointer-events:none}
+.rd-overlay.on{pointer-events:all;opacity:1}
+.rd-sheet{position:fixed;left:0;right:0;bottom:0;z-index:302;background:var(--c-bg,#fff);border-radius:24px 24px 0 0;padding:6px 20px calc(env(safe-area-inset-bottom,0px) + 26px);
+  box-shadow:0 -10px 40px rgba(15,23,42,.18);transform:translateY(100%);transition:transform .3s cubic-bezier(.32,0,.15,1)}
+.rd-sheet.on{transform:none}
+.rd-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:4px 4px 14px;border-bottom:1px solid var(--border)}
+.rd-head h4{margin:0;font-size:19px;font-weight:800;color:var(--txt);text-align:left}
+.rd-head p{margin:3px 0 0;font-size:14px;color:var(--mute)}
+.rd-sec{display:flex;align-items:center;justify-content:space-between;margin:18px 4px 10px}
+.rd-sec b{font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--txt)}
+.rd-sec span{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
+.rd-opts{display:flex;gap:10px;overflow-x:auto;padding:2px 4px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.rd-opts::-webkit-scrollbar{display:none}
+.rd-opt{flex:1 0 auto;min-width:92px;height:56px;padding:0 14px;border-radius:14px;border:1.5px solid var(--border2);background:var(--c-bg,#fff);color:var(--sub);
+  font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;white-space:nowrap;transition:all .15s;-webkit-tap-highlight-color:transparent}
+.rd-opt.on{border-color:var(--p);color:var(--p);background:var(--c-tonal,#eef0fe);box-shadow:0 0 0 3px rgba(79,70,229,.12)}
+.rd-opt[data-v="clean"]{font-family:Inter,system-ui,sans-serif}
+.rd-opt[data-v="serif"]{font-family:"Source Serif 4",Georgia,serif}
+.rd-opt[data-v="book"]{font-family:Lora,Georgia,serif}
+.rd-opt[data-v="mono"]{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:15px}
+.rd-sizes .rd-opt{min-width:0;flex:1}
+.rd-sizes .rd-opt[data-v="sm"]{font-size:15px}
+.rd-sizes .rd-opt[data-v="lg"]{font-size:19px}
+.rd-reset{display:block;margin:16px auto 0;background:none;border:none;color:var(--mute);font-size:13px;font-weight:700;cursor:pointer;padding:6px 10px}
 </style>
 <script src="/article-categories.js"></script>
 <meta name="theme-color" content="#ffffff">
@@ -755,6 +802,14 @@ header h1 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
         <span class="manage-switch-track"></span>
       </label>
     </div>
+    <button class="manage-row" onclick="closeManageSheet();openReadingStyle()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19L8.5 5 14 19M5 14.5h7"/><path d="M15.5 19l3.2-8.5L22 19M16.7 16.5h4.4"/></svg>
+      <span>Reading style</span>
+    </button>
+    <button class="manage-row" onclick="closeManageSheet();openDownloadSheet()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+      <span>Download as PDF</span>
+    </button>
     <button class="manage-row" onclick="closeManageSheet();copyLink()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
       <span>Copy link</span>
@@ -774,6 +829,14 @@ header h1 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     <button class="manage-row" onclick="closeMoreSheet();startListen()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0118 0v6"/><path d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z"/></svg>
       <span>Listen to this article</span>
+    </button>
+    <button class="manage-row" onclick="closeMoreSheet();openReadingStyle()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19L8.5 5 14 19M5 14.5h7"/><path d="M15.5 19l3.2-8.5L22 19M16.7 16.5h4.4"/></svg>
+      <span>Reading style</span>
+    </button>
+    <button class="manage-row" onclick="closeMoreSheet();openDownloadSheet()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+      <span>Download as PDF</span>
     </button>
     <div class="more-sep"></div>
     <button class="manage-row" id="moreFollowRow" onclick="moreToggleFollow()">
@@ -798,6 +861,35 @@ header h1 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       <span>Share as image</span>
     </button>
   </div>
+</div>
+
+<!-- READING STYLE SHEET (font + text size) -->
+<div class="rd-overlay" id="rdOverlay" onclick="closeReadingStyle()"></div>
+<div class="rd-sheet" id="rdSheet" role="dialog" aria-label="Reading style">
+  <div class="sheet-bar" style="margin:10px auto 12px"></div>
+  <div class="rd-head">
+    <div>
+      <h4>Reading style</h4>
+      <p>Make this article easy on your eyes</p>
+    </div>
+    <button class="manage-close" onclick="closeReadingStyle()" aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <div class="rd-sec"><b>Typeface</b><span id="rdFontName">Clean</span></div>
+  <div class="rd-opts" id="rdFonts">
+    <button class="rd-opt" data-v="clean" onclick="setReadingPref('font','clean')">Clean</button>
+    <button class="rd-opt" data-v="serif" onclick="setReadingPref('font','serif')">Classic</button>
+    <button class="rd-opt" data-v="book" onclick="setReadingPref('font','book')">Bookish</button>
+    <button class="rd-opt" data-v="mono" onclick="setReadingPref('font','mono')">Typewriter</button>
+  </div>
+  <div class="rd-sec"><b>Text size</b><span id="rdSizeName">Comfortable</span></div>
+  <div class="rd-opts rd-sizes" id="rdSizes">
+    <button class="rd-opt" data-v="sm" onclick="setReadingPref('size','sm')">Compact</button>
+    <button class="rd-opt" data-v="default" onclick="setReadingPref('size','default')">Comfortable</button>
+    <button class="rd-opt" data-v="lg" onclick="setReadingPref('size','lg')">Large</button>
+  </div>
+  <button class="rd-reset" onclick="resetReadingPrefs()">Reset to default</button>
 </div>
 
 <!-- DELETE CONFIRM SHEET -->
@@ -2379,6 +2471,40 @@ window.closeMoreSheet=function(){
   document.getElementById('moreSheet').classList.remove('on');
   document.body.style.overflow='';
 };
+/* ── READING STYLE: typeface + text size, saved on this device ── */
+const RD_FONT_LABELS={clean:'Clean',serif:'Classic',book:'Bookish',mono:'Typewriter'};
+const RD_SIZE_LABELS={sm:'Compact',default:'Comfortable',lg:'Large'};
+function readReadingPrefs(){ try{ return JSON.parse(localStorage.getItem('msb_reader_prefs')||'{}')||{}; }catch(e){ return {}; } }
+function paintReadingStyle(){
+  const r=readReadingPrefs(), font=r.font||'clean', size=r.size||'default', h=document.documentElement;
+  font==='clean' ? h.removeAttribute('data-rd-font') : h.setAttribute('data-rd-font',font);
+  size==='default' ? h.removeAttribute('data-rd-size') : h.setAttribute('data-rd-size',size);
+  document.querySelectorAll('#rdFonts .rd-opt').forEach(b=>b.classList.toggle('on',b.dataset.v===font));
+  document.querySelectorAll('#rdSizes .rd-opt').forEach(b=>b.classList.toggle('on',b.dataset.v===size));
+  const fn=document.getElementById('rdFontName'), sn=document.getElementById('rdSizeName');
+  if(fn) fn.textContent=RD_FONT_LABELS[font]||'Clean';
+  if(sn) sn.textContent=RD_SIZE_LABELS[size]||'Comfortable';
+}
+window.setReadingPref=function(key,val){
+  const r=readReadingPrefs(); r[key]=val;
+  try{ localStorage.setItem('msb_reader_prefs',JSON.stringify(r)); }catch(e){}
+  paintReadingStyle();
+};
+window.resetReadingPrefs=function(){
+  try{ localStorage.removeItem('msb_reader_prefs'); }catch(e){}
+  paintReadingStyle();
+};
+window.openReadingStyle=function(){
+  paintReadingStyle();
+  document.getElementById('rdOverlay').classList.add('on');
+  document.getElementById('rdSheet').classList.add('on');
+};
+window.closeReadingStyle=function(){
+  document.getElementById('rdOverlay').classList.remove('on');
+  document.getElementById('rdSheet').classList.remove('on');
+};
+paintReadingStyle();
+
 window.moreToggleFollow=async function(){
   if(!currentUser){ closeMoreSheet(); openAuth(); return; }
   const p = doFollow();
