@@ -10,61 +10,88 @@
 <meta name="description" content="Real people to follow on MindShift Books."/>
 <link rel="icon" href="/MINDSHIFT.jpg">
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{
   --p:#4f46e5;--p2:#06b6d4;--g:linear-gradient(90deg,#4f46e5,#06b6d4);
   --txt:#0f172a;--sub:#6b7280;--mute:#9ca3af;
   --bg:#f8fafc;--card:#fff;--border:#e5e7eb;--border2:#e2e8f0;
 }
-body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;padding-bottom:40px}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','SF Pro Text','Inter','Roboto','Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:var(--bg);color:var(--txt);min-height:100vh;padding-bottom:48px}
+button{font-family:inherit}
 
-.hdr{position:sticky;top:0;z-index:100;background:rgba(var(--glass-rgb,248,247,255),.92);backdrop-filter:blur(12px);
-  border-bottom:1px solid var(--border);padding:0 16px;height:56px;
-  display:flex;align-items:center;gap:12px}
-.btn-back{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--border);
-  background:var(--card);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--txt);flex-shrink:0}
-.btn-back svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
-.hdr-title{font-size:17px;font-weight:900;color:var(--txt)}
-.hdr-sub{font-size:11px;font-weight:700;color:var(--p);margin-top:1px}
+/* header: flat chevron + centered title */
+.hdr{position:sticky;top:0;z-index:100;background:rgba(var(--glass-rgb,248,247,255),.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);padding:0 16px;height:56px;display:flex;align-items:center;gap:12px}
+.btn-back{width:40px;height:40px;margin-left:-8px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--txt);flex-shrink:0}
+.btn-back svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.hdr-title{font-size:18px;font-weight:600;flex:1;text-align:center;margin-right:32px}
 
-.cat-scroll{display:flex;gap:8px;overflow-x:auto;padding:12px 16px;scrollbar-width:none;border-bottom:1px solid var(--border)}
+.wrap{max-width:640px;margin:0 auto}
+.intro{padding:20px 16px 4px}
+.intro h1{font-size:26px;font-weight:800;letter-spacing:-.6px;line-height:1.15}
+.intro p{font-size:15.5px;color:var(--sub);margin-top:6px;line-height:1.4}
+.intro .q{display:inline-flex;align-items:center;gap:6px;margin-top:12px;font-size:13px;font-weight:700;color:var(--p);background:var(--c-tonal,#eef2ff);padding:6px 12px;border-radius:99px}
+
+/* category chips */
+.cat-scroll{position:sticky;top:56px;z-index:90;display:flex;gap:8px;overflow-x:auto;padding:14px 16px 12px;scrollbar-width:none;scroll-padding-inline:16px;background:rgba(var(--glass-rgb,248,247,255),.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .cat-scroll::-webkit-scrollbar{display:none}
-.cat-pill{flex-shrink:0;padding:7px 14px;border-radius:99px;border:1.5px solid var(--border);background:var(--card);
-  font-size:12.5px;font-weight:700;color:var(--sub);cursor:pointer;font-family:inherit;white-space:nowrap}
-.cat-pill.sel{background:var(--g);border-color:transparent;color:#fff}
+.cat-pill{flex-shrink:0;padding:9px 16px;border-radius:99px;border:1px solid var(--border);background:var(--card);
+  font-size:14px;font-weight:600;color:var(--txt);cursor:pointer;white-space:nowrap;transition:background .15s,color .15s,border-color .15s}
+.cat-pill.sel{background:var(--p);border-color:var(--p);color:#fff}
 
-.list{padding:4px 16px}
-.sg-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--border2)}
-.sg-clickable{display:flex;align-items:center;gap:12px;flex:1;min-width:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.sg-av{width:46px;height:46px;border-radius:50%;background:var(--g);color:#fff;
-  display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;
-  flex-shrink:0;overflow:hidden}
+/* suggestion cards */
+.list{padding:6px 16px 0}
+.sg-card{position:relative;padding:16px;margin-bottom:12px;background:var(--card);border:1px solid var(--border2);border-radius:22px;
+  box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 22px -14px rgba(15,23,42,.18);transition:opacity .2s,transform .2s}
+.sg-clickable{cursor:pointer}
+.sg-top{display:flex;align-items:center;gap:14px;padding-right:34px}
+.sg-av{width:58px;height:58px;border-radius:50%;background:var(--g);color:#fff;display:flex;align-items:center;justify-content:center;
+  font-size:21px;font-weight:800;flex-shrink:0;overflow:hidden;box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--border)}
 .sg-av img{width:100%;height:100%;object-fit:cover;display:block}
 .sg-info{flex:1;min-width:0}
-.sg-name{font-size:14.5px;font-weight:800;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sg-handle{font-size:12px;color:var(--mute);font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sg-follow{padding:8px 16px;background:var(--g);color:#fff;border:none;border-radius:99px;
-  font-size:12.5px;font-weight:700;cursor:pointer;transition:all .18s;font-family:inherit;flex-shrink:0}
-.sg-follow.following-btn{background:var(--card);color:var(--txt);border:1.5px solid var(--border)}
-.sg-dismiss{width:30px;height:30px;border-radius:50%;border:none;background:none;
-  color:var(--mute);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.sg-dismiss:hover{background:var(--c-surface,#f1f5f9);color:var(--txt)}
+.sg-name{font-size:17px;font-weight:700;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sg-handle{font-size:14px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sg-bio{font-size:15px;line-height:1.4;color:var(--txt);opacity:.82;margin-top:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.sg-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.sg-tag{font-size:12.5px;font-weight:600;color:var(--p);background:var(--c-tonal,#eef2ff);padding:5px 11px;border-radius:99px}
+.sg-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
+.sg-fc{font-size:13.5px;color:var(--sub);font-weight:500}
+.sg-fc b{color:var(--txt);font-weight:700}
+.sg-follow{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:112px;padding:10px 20px;background:var(--p);color:#fff;border:1.5px solid var(--p);border-radius:99px;
+  font-size:14.5px;font-weight:700;cursor:pointer;transition:background .15s,color .15s,transform .1s;flex-shrink:0;margin-left:auto}
+.sg-follow:active{transform:scale(.96)}
+.sg-follow svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.sg-follow.following-btn{background:transparent;color:var(--txt);border-color:var(--border)}
+.sg-dismiss{position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:50%;border:0;background:transparent;color:var(--mute);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.sg-dismiss svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.sg-dismiss:active{background:var(--c-surface,#f1f5f9);color:var(--txt)}
 
-.load-more{display:block;width:calc(100% - 32px);margin:18px 16px;padding:13px;border:1.5px solid var(--border);
-  border-radius:14px;background:var(--card);color:var(--p);font-size:13.5px;font-weight:700;cursor:pointer;font-family:inherit}
+.load-more{display:block;width:calc(100% - 32px);max-width:608px;margin:8px auto 0;padding:14px;border:1px solid var(--border);
+  border-radius:99px;background:var(--card);color:var(--p);font-size:15px;font-weight:700;cursor:pointer}
 .load-more:disabled{opacity:.55;cursor:default}
 
-.skel{background:linear-gradient(90deg,var(--c-surface,#f0f0f0) 25%,var(--c-surface,#e0e0e0) 50%,var(--c-surface,#f0f0f0) 75%);
-  background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:8px}
+/* skeleton cards */
+.skel{background:linear-gradient(90deg,var(--c-surface,#f0f0f0) 25%,var(--c-surface,#e0e0e0) 50%,var(--c-surface,#f0f0f0) 75%);background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:8px}
 @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
-.skel-row{display:flex;align-items:center;gap:12px;padding:14px 0}
-.skel-av{width:46px;height:46px;border-radius:50%;flex-shrink:0}
+.skel-card{padding:16px;margin-bottom:12px;background:var(--card);border:1px solid var(--border2);border-radius:22px}
+.skel-top{display:flex;align-items:center;gap:14px}
+.skel-av{width:58px;height:58px;border-radius:50%;flex-shrink:0}
 .skel-lines{flex:1}
-.skel-line{height:12px;border-radius:6px;margin-bottom:8px}
+.skel-line{height:13px;border-radius:6px;margin-bottom:9px}
 
-.empty-state{text-align:center;padding:60px 24px}
-.empty-state svg{width:42px;height:42px;color:var(--c-faint,#d1d5db);margin:0 auto 12px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.empty-state p{font-size:13.5px;color:var(--mute);line-height:1.6}
+/* empty + error */
+.empty-state{text-align:center;padding:56px 28px}
+.empty-state .ic{width:64px;height:64px;border-radius:50%;background:var(--c-tonal,#eef2ff);display:grid;place-items:center;margin:0 auto 16px}
+.empty-state svg{width:30px;height:30px;color:var(--p);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.empty-state h3{font-size:19px;font-weight:700;letter-spacing:-.2px}
+.empty-state p{font-size:15px;color:var(--sub);line-height:1.5;margin-top:6px}
+.empty-state .btn{margin-top:18px;border:0;background:var(--p);color:#fff;font-size:15px;font-weight:700;padding:12px 26px;border-radius:99px;cursor:pointer}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);display:flex;align-items:center;gap:14px;background:#0f172a;color:#fff;
+  padding:12px 18px;border-radius:99px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:all .25s;z-index:300;max-width:calc(100vw - 32px)}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{border:0;background:transparent;color:#a5b4fc;font-size:14px;font-weight:800;cursor:pointer;padding:0}
 </style>
 <link rel="stylesheet" href="/theme.css?v=1">
 <link rel="stylesheet" href="/shell.css?v=1" media="(min-width:720px)">
@@ -73,21 +100,26 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 
 <header class="hdr">
   <button class="btn-back" onclick="history.length>1?history.back():location.href='/'" aria-label="Back">
-    <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+    <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
   </button>
-  <div>
-    <div class="hdr-title">Suggestions</div>
-    <div class="hdr-sub" id="hdrSub" style="display:none">Great, complete profiles to start with</div>
-  </div>
+  <div class="hdr-title">Suggestions</div>
 </header>
 
-<div class="cat-scroll" id="catScroll"></div>
-<div class="list" id="list">
-  <div class="skel-row"><div class="skel skel-av"></div><div class="skel-lines"><div class="skel skel-line" style="width:60%"></div><div class="skel skel-line" style="width:40%;margin-bottom:0"></div></div></div>
-  <div class="skel-row"><div class="skel skel-av"></div><div class="skel-lines"><div class="skel skel-line" style="width:55%"></div><div class="skel skel-line" style="width:35%;margin-bottom:0"></div></div></div>
-  <div class="skel-row"><div class="skel skel-av"></div><div class="skel-lines"><div class="skel skel-line" style="width:65%"></div><div class="skel skel-line" style="width:38%;margin-bottom:0"></div></div></div>
-  <div class="skel-row"><div class="skel skel-av"></div><div class="skel-lines"><div class="skel skel-line" style="width:50%"></div><div class="skel skel-line" style="width:42%;margin-bottom:0"></div></div></div>
+<div class="wrap">
+  <div class="intro">
+    <h1>People worth following</h1>
+    <p>Follow creators you like and your feed fills with ideas you care about.</p>
+    <div class="q" id="hdrSub" style="display:none">Great, complete profiles to start with</div>
+  </div>
+
+  <div class="cat-scroll" id="catScroll"></div>
+  <div class="list" id="list">
+    <div class="skel-card"><div class="skel-top"><div class="skel skel-av"></div><div class="skel-lines"><div class="skel skel-line" style="width:55%"></div><div class="skel skel-line" style="width:35%;margin-bottom:0"></div></div></div><div class="skel skel-line" style="width:92%;margin:16px 0 8px"></div><div class="skel skel-line" style="width:64%;margin-bottom:0"></div></div><div class="skel-card"><div class="skel-top"><div class="skel skel-av"></div><div class="skel-lines"><div class="skel skel-line" style="width:62%"></div><div class="skel skel-line" style="width:40%;margin-bottom:0"></div></div></div><div class="skel skel-line" style="width:92%;margin:16px 0 8px"></div><div class="skel skel-line" style="width:64%;margin-bottom:0"></div></div><div class="skel-card"><div class="skel-top"><div class="skel skel-av"></div><div class="skel-lines"><div class="skel skel-line" style="width:50%"></div><div class="skel skel-line" style="width:32%;margin-bottom:0"></div></div></div><div class="skel skel-line" style="width:92%;margin:16px 0 8px"></div><div class="skel skel-line" style="width:64%;margin-bottom:0"></div></div>
+  </div>
+  <div id="moreWrap"></div>
 </div>
+
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="toastAct" style="display:none"></button></div>
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js';
@@ -182,7 +214,7 @@ window.retrySuggestions = async function(){
   const list = document.getElementById('list');
   loadingMore = false;
   // No rows on screen (first load failed) → start over cleanly; otherwise just fetch the next page.
-  if(!list.querySelector('.sg-row')) resetAndLoad(); else loadMore();
+  if(!list.querySelector('.sg-card')) resetAndLoad(); else loadMore();
 };
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && _sgFailed) retrySuggestions(); });
 window.addEventListener('online', ()=>{ if(_sgFailed) retrySuggestions(); });
@@ -222,10 +254,7 @@ async function loadMore(){
     if(btn) btn.remove();
 
     if(!users.length && !list.children.length && exhausted){
-      list.innerHTML = `<div class="empty-state">
-        <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
-        <p>${qualityMode ? 'No fully-set-up creators to suggest yet — check back soon!' : 'No suggestions here yet — check back soon!'}</p>
-      </div>`;
+      list.innerHTML = emptyState();
     } else {
       users.forEach(u => list.appendChild(buildRow(u)));
     }
@@ -236,13 +265,13 @@ async function loadMore(){
       more.id = 'loadMoreBtn';
       more.textContent = 'Load more';
       more.onclick = loadMore;
-      list.after(more);
+      document.getElementById('moreWrap').appendChild(more);
     }
   }catch(e){
     console.error('suggestions load error:', e);
     _sgFailed = true;
     if(!list.children.length){
-      list.innerHTML = `<div class="empty-state"><p>Couldn't load suggestions — check your connection and try again.</p><button onclick="retrySuggestions()" style="margin-top:14px;background:var(--p,#4f46e5);color:#fff;border:none;padding:10px 22px;border-radius:99px;font-size:13.5px;font-weight:700;cursor:pointer">Try again</button></div>`;
+      list.innerHTML = `<div class="empty-state"><div class="ic"><svg viewBox="0 0 24 24"><path d="M1 1l22 22M16.7 11.1A11 11 0 0121 13M5 12.6a11 11 0 015-2.5M10.7 5.1A16 16 0 0122.6 9M1.4 9a16 16 0 013.2-2.5M8.5 16.1a6 6 0 016.9 0M12 20h.01"/></svg></div><h3>Couldn't load suggestions</h3><p>Check your connection and try again.</p><button class="btn" onclick="retrySuggestions()">Try again</button></div>`;
     } else if(btn){
       // Before: the "Load more" button stayed disabled on "Loading…" forever.
       btn.disabled = false; btn.textContent = 'Couldn\'t load — tap to retry';
@@ -251,28 +280,74 @@ async function loadMore(){
   loadingMore = false;
 }
 
+const CHECK_SVG = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>';
+function fmtCount(n){
+  n = Number(n)||0;
+  if(n >= 1e6) return (n/1e6).toFixed(n>=1e7?0:1).replace(/\.0$/,'') + 'M';
+  if(n >= 1e3) return (n/1e3).toFixed(n>=1e4?0:1).replace(/\.0$/,'') + 'K';
+  return String(n);
+}
+function catLabel(code){
+  const c = (window.MSB_CATEGORIES || []).find(x => x.code === code);
+  return c ? c.label : '';
+}
+function setFollowBtn(btn, following){
+  btn.classList.toggle('following-btn', following);
+  btn.innerHTML = following ? CHECK_SVG + 'Following' : 'Follow';
+}
+let _toastT;
+function showToast(msg, actLabel, actFn){
+  const t = document.getElementById('toast'), m = document.getElementById('toastMsg'), a = document.getElementById('toastAct');
+  m.textContent = msg;
+  if(actLabel){ a.style.display = ''; a.textContent = actLabel; a.onclick = () => { actFn(); t.classList.remove('on'); }; }
+  else { a.style.display = 'none'; a.onclick = null; }
+  t.classList.add('on');
+  clearTimeout(_toastT); _toastT = setTimeout(() => t.classList.remove('on'), actLabel ? 4500 : 2200);
+}
+function emptyState(){
+  const filtered = !!activeCat;
+  return `<div class="empty-state">
+    <div class="ic"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg></div>
+    <h3>${filtered ? 'No one here yet' : 'No suggestions yet'}</h3>
+    <p>${qualityMode ? 'No fully set-up creators to suggest yet. Check back soon!' : filtered ? 'Nobody matches this topic right now. Try another topic.' : 'Check back soon for people to follow.'}</p>
+    ${filtered ? '<button class="btn" onclick="showAllCats()">Show everyone</button>' : ''}
+  </div>`;
+}
+window.showAllCats = function(){
+  const first = document.querySelector('.cat-pill[data-cat=""]');
+  if(first) first.click();
+};
+
 function buildRow(u){
-  const row = document.createElement('div');
-  row.className = 'sg-row';
-  row.dataset.cardUid = u.uid;
-  const ini = (u.name || u.displayName || '?')[0].toUpperCase();
+  const card = document.createElement('div');
+  card.className = 'sg-card';
+  card.dataset.cardUid = u.uid;
+  const nm = u.name || u.displayName || 'MindShift Books User';
+  const ini = nm[0].toUpperCase();
   const ph = u.photo || u.photoURL || '';
   const sub = u.username ? `@${esc(u.username)}` : esc(u.category || u.jobTitle || 'MindShift Books member');
-  row.innerHTML = `
+  const bio = (u.bio || '').trim();
+  const tags = (Array.isArray(u.categories) ? u.categories : []).map(catLabel).filter(Boolean).slice(0, 2);
+  const fc = Number(u.followerCount) > 0 ? `<span class="sg-fc"><b>${fmtCount(u.followerCount)}</b> follower${Number(u.followerCount) === 1 ? '' : 's'}</span>` : '<span class="sg-fc"></span>';
+  card.innerHTML = `
+    <button class="sg-dismiss" title="Not interested" aria-label="Remove suggestion"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="sg-clickable">
-      <div class="sg-av">${ph ? `<img src="${ph}" alt="" onerror="this.style.display='none'">` : ini}</div>
-      <div class="sg-info">
-        <div class="sg-name">${esc(u.name || u.displayName || 'MindShift Books User')}</div>
-        <div class="sg-handle">${sub}</div>
+      <div class="sg-top">
+        <div class="sg-av">${ph ? `<img src="${esc(ph)}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'">` : esc(ini)}</div>
+        <div class="sg-info">
+          <div class="sg-name">${esc(nm)}</div>
+          <div class="sg-handle">${sub}</div>
+        </div>
       </div>
+      ${bio ? `<div class="sg-bio">${esc(bio)}</div>` : ''}
+      ${tags.length ? `<div class="sg-tags">${tags.map(t => `<span class="sg-tag">${esc(t)}</span>`).join('')}</div>` : ''}
     </div>
-    <button class="sg-follow" data-follow-uid="${u.uid}">Follow</button>
-    <button class="sg-dismiss" title="Remove">✕</button>
+    <div class="sg-foot">${fc}<button class="sg-follow" data-follow-uid="${u.uid}">Follow</button></div>
   `;
-  row.querySelector('.sg-clickable').addEventListener('click', () => goAuthor(u.uid));
-  row.querySelector('.sg-follow').addEventListener('click', (e) => { e.stopPropagation(); toggleFollow(u.uid, u.name || u.displayName || 'User'); });
-  row.querySelector('.sg-dismiss').addEventListener('click', (e) => { e.stopPropagation(); dismiss(u.uid); });
-  return row;
+  card.querySelector('.sg-clickable').addEventListener('click', () => goAuthor(u.uid));
+  card.querySelector('.sg-follow').addEventListener('click', (e) => { e.stopPropagation(); toggleFollow(u.uid, nm); });
+  card.querySelector('.sg-dismiss').addEventListener('click', (e) => { e.stopPropagation(); dismiss(u.uid); });
+  return card;
 }
 
 function goAuthor(uid){
@@ -283,14 +358,24 @@ function goAuthor(uid){
 function dismiss(uid){
   dismissedUids.add(uid);
   const row = document.querySelector(`[data-card-uid="${uid}"]`);
-  if(row){ row.style.transition='all .2s'; row.style.opacity='0'; setTimeout(()=>row.remove(), 200); }
+  if(!row) return;
+  const parent = row.parentNode, next = row.nextSibling;
+  row.style.opacity = '0'; row.style.transform = 'scale(.97)';
+  setTimeout(() => {
+    row.remove();
+    showToast('Removed from suggestions', 'Undo', () => {
+      dismissedUids.delete(uid);
+      row.style.opacity = ''; row.style.transform = '';
+      if(parent) parent.insertBefore(row, next && next.parentNode === parent ? next : null);
+    });
+  }, 200);
 }
 
 async function toggleFollow(uid, name){
   if(!currentUser){ location.href = '/login'; return; }
   const btn = document.querySelector(`[data-follow-uid="${uid}"]`);
   const wasFollowing = btn && btn.classList.contains('following-btn');
-  if(btn){ btn.textContent = wasFollowing ? 'Follow' : 'Following'; btn.classList.toggle('following-btn', !wasFollowing); }
+  if(btn) setFollowBtn(btn, !wasFollowing);
   const followId = `${currentUser.uid}_${uid}`;
   try{
     if(wasFollowing){
@@ -303,9 +388,11 @@ async function toggleFollow(uid, name){
       updateDoc(doc(db,'users',uid), { followerCount: increment(1) }).catch(()=>{});
       updateDoc(doc(db,'users',currentUser.uid), { followingCount: increment(1) }).catch(()=>{});
       followingUids.add(uid);
+      showToast('Following ' + name);
     }
   }catch(e){
-    if(btn){ btn.textContent = wasFollowing ? 'Following' : 'Follow'; btn.classList.toggle('following-btn', wasFollowing); }
+    if(btn) setFollowBtn(btn, wasFollowing);
+    showToast('Couldn\'t update. Please try again.');
   }
 }
 
