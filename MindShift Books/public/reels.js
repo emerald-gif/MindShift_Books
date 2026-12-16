@@ -198,6 +198,19 @@ body.msb-reels-open .rp-sheet{z-index:100005!important}
 #msbReels .rl-cmt-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
 #msbReels .rl-cmt-load i{width:30px;height:30px;border-radius:50%;border:3px solid var(--c-line,#e5e7eb);border-top-color:#4f46e5;animation:rlspin .8s linear infinite}
 #msbReels .rl-cmt-frame.ready + .rl-cmt-load{display:none}
+
+/* Lighter controls: smaller, no heavy circles; creator first, caption second */
+#msbReels .rl-chip{min-width:36px;height:36px;border-radius:18px;padding:0 9px}
+#msbReels .rl-chip svg{width:20px;height:20px}
+#msbReels .rl-rail{gap:12px;right:8px}
+#msbReels .rl-ic{width:40px;height:36px;background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+#msbReels .rl-ic svg{width:27px;height:27px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
+#msbReels .rl-act{gap:1px;font-size:11.5px;font-weight:600}
+#msbReels .rl-info{right:64px;padding-left:14px}
+#msbReels .rl-author{font-size:14px;gap:8px}
+#msbReels .rl-author img{width:32px;height:32px;border-width:1.5px}
+#msbReels .rl-follow{height:26px;padding:0 12px;font-size:12px}
+#msbReels .rl-cap{margin-top:8px;font-size:13px;line-height:1.45;color:rgba(255,255,255,.88)}
 @media (prefers-reduced-motion:reduce){#msbReels .rl-frame,#msbReels .rl-cmt{transition:none}}
 `;
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
