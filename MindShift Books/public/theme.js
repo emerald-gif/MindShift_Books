@@ -540,3 +540,28 @@ window.MSBRepaint = function () {
     }
   }catch(e){}
 })();
+
+/* ── Phone text sizes: slightly smaller across the app (matches the feed). One place to tune. ── */
+(function(){
+  var h = 'html body ';
+  var rules = {
+    '.pcard-text':'14.5px', '.acard-title':'16.5px', '.acard-author-name':'13px',
+    /* profile + MindShift profile */
+    '.profile-name':'20px', '.profile-bio':'13.5px', '.stats-row .stat-num':'15.5px', '.follow-name':'13.5px',
+    '.ms-hero .profile-name':'22px', '.ms-hero .profile-bio':'13.5px', '.ms-hero .stat-num':'15.5px',
+    /* notifications */
+    '.notif-sheet-title':'17px', '.notif-msg':'13px', '.notif-av':'15px', '.notif-empty-ttl':'15.5px',
+    /* search */
+    '.xacc-name':'13.5px', '.xcard.big .xcard-title':'14px',
+    /* settings */
+    '.me-name':'19px'
+  };
+  if(/^\/messages/.test(location.pathname)) Object.assign(rules, {
+    '.bar-title':'20px', '.row-name':'15px', '.row-last':'13.5px', '.chat-name':'15.5px', '.msg':'14.5px',
+    '.prow-name':'15px', '.prow-sub':'13px', '.pres-name':'14px', '.sheet-item':'15px', '.rx-name':'15px',
+    '.in-name':'20px', '.in-row':'15px'
+  });
+  var css = '@media (max-width:719px){' + Object.keys(rules).map(function(s){ return h + s + '{font-size:' + rules[s] + '}'; }).join('') + '}';
+  function add(){ var st = document.createElement('style'); st.id = 'msbTextSizes'; st.textContent = css; document.head.appendChild(st); }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
+})();
