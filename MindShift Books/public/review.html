@@ -456,6 +456,7 @@
     .bk2-price-card .book-hero-price { font-size: 1.9rem; letter-spacing: -.02em; }
     .bk2-save { margin-top: 6px; font-size: .82rem; font-weight: 600; color: #16a34a; }
     .bk2-save strong { font-weight: 800; }
+    .bk2-ends { margin-top: 4px; font-size: .82rem; font-weight: 700; color: #b45309; }
     .bk2-actions { display: flex; flex-direction: column; gap: 10px; width: 100%; }
     .bk2-actions .btn {
       width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -1022,6 +1023,9 @@ function renderBookDetail(prod) {
   const discountPct = (prod.originalPriceNGN && prod.priceNGN)
     ? Math.round((1 - prod.priceNGN / prod.originalPriceNGN) * 100)
     : null;
+  // Books you can buy here: MindShift's own and those published through MindShift Publishing (not Amazon-linked ones).
+  const buyable = prod.category === 'ours' || prod.source === 'author';
+  const saleEnds = (window.saleEndsText && prod.discountEndsAt) ? window.saleEndsText(prod.discountEndsAt) : '';
 
   // Reviews tab — count from localStorage
   const storedReviews = loadReviews(prod.id || '');
@@ -1059,7 +1063,7 @@ function renderBookDetail(prod) {
         </div>
 
 
-        ${prod.category === 'ours' && priceDisplay ? `
+        ${buyable && priceDisplay ? `
         <div class="bk2-price-card">
           <div class="book-hero-price-row bk2-price-row">
             <span class="book-hero-price"${prod.priceNGN ? ` data-ngn="${Number(prod.priceNGN)}"` : ''}>${priceDisplay}</span>
@@ -1067,6 +1071,7 @@ function renderBookDetail(prod) {
             ${discountPct ? `<span class="book-hero-discount-badge">${discountPct}% OFF</span>` : ''}
           </div>
           ${(prod.originalPriceNGN && prod.priceNGN && prod.originalPriceNGN > prod.priceNGN) ? `<div class="bk2-save">You save <strong data-ngn="${Number(prod.originalPriceNGN) - Number(prod.priceNGN)}">${money(Number(prod.originalPriceNGN) - Number(prod.priceNGN))}</strong> today</div>` : ''}
+          ${saleEnds ? `<div class="bk2-ends">⏳ ${escapeHtml(saleEnds)}</div>` : ''}
         </div>` : ''}
 
         <div class="bk2-actions" id="bk2Actions">
@@ -1092,7 +1097,7 @@ function renderBookDetail(prod) {
       </div>
     </div>
 
-    ${prod.category === 'ours' && priceDisplay ? `
+    ${buyable && priceDisplay ? `
     <div class="bk2-buybar" id="bk2Buybar" aria-hidden="true">
       <div class="bk2-buybar-price">
         <span class="book-hero-price" ${prod.priceNGN ? `data-ngn="${Number(prod.priceNGN)}"` : ''}>${priceDisplay}</span>
@@ -1134,7 +1139,7 @@ function renderBookDetail(prod) {
         <div class="bk-spec"><dt>Language</dt><dd>${escapeHtml(prod.language || 'English')}</dd></div>
         ${prod.genre ? `<div class="bk-spec"><dt>Genre</dt><dd>${escapeHtml(prod.genre)}</dd></div>` : ''}
         ${prod.pages ? `<div class="bk-spec"><dt>Pages</dt><dd>${escapeHtml(String(prod.pages))}</dd></div>` : ''}
-        ${prod.category === 'ours' ? `<div class="bk-spec"><dt>Delivery</dt><dd>Instant, by email</dd></div>` : ''}
+        ${buyable ? `<div class="bk-spec"><dt>Delivery</dt><dd>Instant, by email</dd></div>` : ''}
       </dl>
     </section>
 

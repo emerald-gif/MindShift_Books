@@ -326,6 +326,32 @@ function wishlistToggleButton(productId, opts) {
 }
 
 // Build the inner HTML for a single product card
+// "Ends today" / "Ends tomorrow" / "Ends in 3 days" / "Ends 20 Dec" for a discount's end time (ms). '' when there is none.
+function saleEndsText(ms) {
+  ms = Number(ms); if (!ms) return '';
+  const left = ms - Date.now(); if (left <= 0) return '';
+  const days = Math.ceil(left / 86400000);
+  if (left < 86400000) return 'Sale ends today';
+  if (days === 1) return 'Sale ends tomorrow';
+  if (days <= 7) return `Sale ends in ${days} days`;
+  return 'Sale ends ' + new Date(ms).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' });
+}
+window.saleEndsText = saleEndsText;
+
+// Price, crossed-out list price, "% OFF" and (when the author set one) when the sale ends. Wraps instead of squeezing.
+function priceBlockHtml(p, shelf) {
+  const price = formatPrice(p);
+  const orig = p.originalPriceNGN ? money(p.originalPriceNGN) : null;
+  const pct = (p.originalPriceNGN && p.priceNGN) ? Math.round((1 - p.priceNGN / p.originalPriceNGN) * 100) : null;
+  const ends = saleEndsText(p.discountEndsAt);
+  return `
+    <div class="card-price-block${shelf ? ' card-price-block--shelf' : ''}">
+      <div class="card-price">${price}</div>
+      ${(orig || pct) ? `<div class="card-price-subrow">${orig ? `<span class="card-price-old">${orig}</span>` : ''}${pct ? `<span class="card-discount-badge">${pct}% OFF</span>` : ''}</div>` : ''}
+      ${ends ? `<div class="card-price-ends">${escapeHtml(ends)}</div>` : ''}
+    </div>`;
+}
+
 // Small "Trending" / "New" badge for the top-left of a cover. Trending (top 5 overall, last 7 days) wins over New.
 function cardBadgeHtml(p) {
   if (p.trendingRank && p.trendingRank <= 5 && p.trendingScore > 0) return '<span class="card-badge card-badge--hot">Trending</span>';
@@ -344,7 +370,7 @@ function shelfBuyCard(p) {
     <div class="card-meta-row">${genreTagHtml(p.genre)}</div>
     <div class="title">${escapeHtml(p.title || '')}</div>
     <div class="card-author">${escapeHtml(p.author || '')}</div>
-    <div class="card-shelf-price">${formatPrice(p)}</div>
+    ${priceBlockHtml(p, true)}
     <div class="card-actions button-group" style="width:100%;margin-top:auto;">
       <button class="btn review-btn" data-product-id="${escapeHtml(p.id || '')}" data-action="review">Details</button>
       ${cartToggleButton(p.id)}
@@ -397,14 +423,7 @@ function productCardInner(p, mode) {
         ${wishlistToggleButton(p.id, { cardOverlay: true })}
     </div>
     <div class="our-title" data-product-id="${escapeHtml(p.id || '')}" data-action="review" style="cursor:pointer;">${escapeHtml(p.title || '')}</div>
-    <div class="card-price-block">
-      <div class="card-price">${price}</div>
-      ${(orig || pct) ? `
-      <div class="card-price-subrow">
-        ${orig ? `<span class="card-price-old">${orig}</span>` : ''}
-        ${pct  ? `<span class="card-discount-badge">${pct}% OFF</span>` : ''}
-      </div>` : ''}
-    </div>
+    ${priceBlockHtml(p, false)}
     <div class="our-actions">
       <button class="btn review-btn" data-product-id="${escapeHtml(p.id || '')}" data-action="review">Details</button>
       ${cartToggleButton(p.id)}
