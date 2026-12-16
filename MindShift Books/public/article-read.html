@@ -807,7 +807,7 @@ html[data-rd-font="mono"][data-rd-size="sm"] .art-body{font-size:14px}
     </button>
   </div>
   <div class="manage-body">
-    <button class="manage-row" onclick="closeManageSheet();startListen()">
+    <button class="manage-row" data-new="listen" onclick="closeManageSheet();startListen()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0118 0v6"/><path d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z"/></svg>
       <span>Listen to this article</span>
     </button>
@@ -831,7 +831,7 @@ html[data-rd-font="mono"][data-rd-size="sm"] .art-body{font-size:14px}
         <span class="manage-switch-track"></span>
       </label>
     </div>
-    <button class="manage-row" onclick="closeManageSheet();openReadingStyle()">
+    <button class="manage-row" data-new="style" onclick="closeManageSheet();openReadingStyle()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19L8.5 5 14 19M5 14.5h7"/><path d="M15.5 19l3.2-8.5L22 19M16.7 16.5h4.4"/></svg>
       <span>Reading style</span>
     </button>
@@ -864,11 +864,11 @@ html[data-rd-font="mono"][data-rd-size="sm"] .art-body{font-size:14px}
       <span id="moreMsgTxt">Message</span>
     </button>
     <div class="more-sep"></div>
-    <button class="manage-row" onclick="closeMoreSheet();startListen()">
+    <button class="manage-row" data-new="listen" onclick="closeMoreSheet();startListen()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0118 0v6"/><path d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z"/></svg>
       <span>Listen to this article</span>
     </button>
-    <button class="manage-row" onclick="closeMoreSheet();openReadingStyle()">
+    <button class="manage-row" data-new="style" onclick="closeMoreSheet();openReadingStyle()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19L8.5 5 14 19M5 14.5h7"/><path d="M15.5 19l3.2-8.5L22 19M16.7 16.5h4.4"/></svg>
       <span>Reading style</span>
     </button>
@@ -1579,6 +1579,7 @@ async function renderArticle(){
   renderDownloadLockBadge();
   const manageBtn = document.getElementById('hdrManageBtn');
   if(manageBtn) manageBtn.style.display = '';
+  window.showMoreHint?.('msb_hint_article', currentUser && article.authorUid===currentUser.uid ? 'Listen, edit & more' : 'Listen, reading style & more');
   const listenBtn = document.getElementById('hdrListenBtn');
   if(listenBtn && !!(document.querySelector('#artContent .art-body'))) listenBtn.style.display = '';
 
@@ -3292,5 +3293,6 @@ window.goToFeed=function(){
   upd();
 })();
 </script>
+<script src="/more-hint.js"></script>
 </body>
 </html>
