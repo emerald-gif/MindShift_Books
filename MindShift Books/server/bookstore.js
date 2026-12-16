@@ -749,6 +749,8 @@ router.get('/api/products', (req, res) => {
       genre: p.genre || null,
       keywords: p.keywords || [],
       source: p.source || null,
+      discountPercent: p.discountPercent || null,
+      discountEndsAt: p.discountEndsAt || null,
       trendingScore: p.trendingScore || 0,
       trendingRank: p.trendingRank || null,
       publishedAt: p.publishedAt || null,
@@ -790,6 +792,9 @@ router.get('/api/product/:id', (req, res) => {
       description: p.description || null,
       preview: publicPreview(p),
       externalUrl: p.externalUrl || null,
+      source: p.source || null,
+      discountPercent: p.discountPercent || null,
+      discountEndsAt: p.discountEndsAt || null,
       shortCode: shortCodeFor(p.id)
     };
     return res.json({ product: out });

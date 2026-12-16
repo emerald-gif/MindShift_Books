@@ -21,10 +21,21 @@ module.exports = function createAuthorCatalog({ admin, db, PRODUCTS, validateDow
   const own = new Set();            // ids this module has put into PRODUCTS
   const miss = new Map();           // id -> time of last "not found" (stops bogus ids hammering Firestore)
 
+  // A discount is on while a percentage is set and its end time (if the author gave one) hasn't passed.
+  function discountOf(b) {
+    const pct = Number(b.discountPercent);
+    if (!(pct >= 1 && pct <= 90)) return null;
+    const endsAt = b.discountEndsAt && b.discountEndsAt.toMillis ? b.discountEndsAt.toMillis() : null;
+    if (endsAt && Date.now() >= endsAt) return null;
+    return { pct, endsAt };
+  }
   function toProduct(id, b) {
+    const list = Math.round(Number(b.priceNGN)), d = discountOf(b);
+    // priceNGN is what the reader pays (checkout, royalties and affiliate commissions all follow it); originalPriceNGN is the crossed-out list price.
     return {
       id, source: 'author', category: 'featured',
-      title: b.title, priceUSD: null, priceNGN: Math.round(Number(b.priceNGN)), originalPriceNGN: null,
+      title: b.title, priceUSD: null, priceNGN: d ? Math.max(100, Math.round(list * (100 - d.pct) / 100)) : list, originalPriceNGN: d ? list : null,
+      discountPercent: d ? d.pct : null, discountEndsAt: d ? d.endsAt : null,
       coverPath: null, coverUrl: b.coverUrl || null, pdfPath: null, authorFile: { publicId: b.manuscript.publicId },
       author: b.authorName || 'MindShift Publishing', authorUid: b.authorUid, publishedAt: b.publishedAt && b.publishedAt.toMillis ? b.publishedAt.toMillis() : null, description: b.description || '',
       genre: b.categoryLabel || null, language: b.language || 'English', pages: null, _at: Date.now(),
@@ -46,6 +57,16 @@ module.exports = function createAuthorCatalog({ admin, db, PRODUCTS, validateDow
     for (let salt = 0; salt < 20; salt++) { const c = codeFor(id, salt); if (free(c)) return c; }
     return codeFor(id, Date.now());
   }
+// When a discount has an end time, refresh that book the moment it passes so the old price returns right away.
+  const expiryTimers = new Map();
+  function scheduleExpiry(id, endsAt) {
+    clearTimeout(expiryTimers.get(id)); expiryTimers.delete(id);
+    const ms = endsAt ? endsAt - Date.now() + 1500 : 0;
+    if (ms > 0 && ms < 2147000000) {
+      const t = setTimeout(() => { expiryTimers.delete(id); if (PRODUCTS[id]) PRODUCTS[id]._at = 0; ensure([id]); }, ms);
+      if (t.unref) t.unref(); expiryTimers.set(id, t);
+    }
+  }
   function put(id, b, ref) {
     if (PRODUCTS[id] && PRODUCTS[id].source !== 'author') return false;   // never touch the store's own books
     const sellable = b && b.status === 'published' && b.manuscript && b.manuscript.publicId && Number(b.priceNGN) > 0;
@@ -53,6 +74,7 @@ module.exports = function createAuthorCatalog({ admin, db, PRODUCTS, validateDow
       const code = assignCode(id, b.shortCode);
       if (shortCodes && shortCodes.register) shortCodes.register(code, id);
       PRODUCTS[id] = { ...toProduct(id, b), shortCode: code }; own.add(id);
+      scheduleExpiry(id, PRODUCTS[id].discountEndsAt);
       if (ref && b.shortCode !== code) ref.update({ shortCode: code }).catch(() => null);   // remember it so the link never changes
       return true;
     }
@@ -87,7 +109,8 @@ module.exports = function createAuthorCatalog({ admin, db, PRODUCTS, validateDow
       if (!ID_RE.test(String(id))) continue;
       const cur = PRODUCTS[id];
       if (cur && cur.source !== 'author') continue;
-      if (cur && Date.now() - (cur._at || 0) < 30000) continue;
+      const discountPassed = !!(cur && cur.discountEndsAt && Date.now() >= cur.discountEndsAt);
+      if (cur && !discountPassed && Date.now() - (cur._at || 0) < 30000) continue;
       if (!cur && miss.get(id) && Date.now() - miss.get(id) < 30000) continue;
       try {
         const snap = await db.collection('authorBooks').doc(id).get();

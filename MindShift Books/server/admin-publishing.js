@@ -17,7 +17,7 @@ module.exports = function createAdminPublishing({ admin, db, requireAdminApi, au
 
   const bookRow = (id, b) => ({
     id, title: b.title, subtitle: b.subtitle || '', authorName: b.authorName, authorUid: b.authorUid, category: b.categoryLabel, subcategories: b.subcategories || [],
-    priceNGN: b.priceNGN, status: b.status || 'draft', sales: b.sales || 0, coverUrl: b.coverUrl || null, hasPdf: !!(b.manuscript && b.manuscript.publicId),
+    priceNGN: b.priceNGN, discountPercent: b.discountPercent || null, discountEndsAt: b.discountEndsAt && b.discountEndsAt.toMillis ? b.discountEndsAt.toMillis() : null, status: b.status || 'draft', sales: b.sales || 0, coverUrl: b.coverUrl || null, hasPdf: !!(b.manuscript && b.manuscript.publicId),
     pdfName: b.manuscript ? b.manuscript.name || null : null, pdfKB: b.manuscript && b.manuscript.bytes ? Math.round(b.manuscript.bytes / 1024) : null,
     affiliateEnabled: b.affiliateEnabled === true, affiliatePercent: b.affiliateRate ? Math.round(b.affiliateRate * 1000) / 10 : null,
     reviewNote: b.reviewNote || null, description: b.description || '', language: b.language || 'English', keywords: b.keywords || [], copyrightConfirmed: !!(b.copyright && b.copyright.confirmed), createdAt: tsIso(b.createdAt), submittedAt: tsIso(b.submittedAt)
