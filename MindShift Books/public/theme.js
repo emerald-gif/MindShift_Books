@@ -565,3 +565,23 @@ window.MSBRepaint = function () {
   function add(){ var st = document.createElement('style'); st.id = 'msbTextSizes'; st.textContent = css; document.head.appendChild(st); }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
 })();
+
+/* ── Shared polish: feel only, nothing here changes layout. Delete this block to undo it. ── */
+(function(){
+  var css = [
+    'html{-webkit-text-size-adjust:100%;text-size-adjust:100%}',
+    'body{-webkit-font-smoothing:antialiased}',
+    'button,a,[role="button"],label{-webkit-tap-highlight-color:transparent;touch-action:manipulation}',
+    /* gentle press: uses "scale", so it never overrides a button\'s own transform */
+    'button:not(:disabled),[role="button"]{transition-property:scale,opacity,background-color,color,border-color,box-shadow,transform;transition-duration:.15s}',
+    'button:not(:disabled):active,[role="button"]:active{scale:.97;opacity:.85}',
+    /* drawers glide the same way everywhere */
+    '.share-sheet,.auth-sheet,.download-sheet,.rp-sheet{transition-timing-function:cubic-bezier(.32,.72,0,1)!important;overscroll-behavior:contain}',
+    /* keyboard users still see where they are */
+    'button:focus-visible,a:focus-visible{outline:2px solid #4f46e5;outline-offset:2px}',
+    '@media (prefers-reduced-motion:reduce){button:active,[role="button"]:active{scale:1}}'
+  ].join('');
+  var st = document.createElement('style'); st.id = 'msbPolish'; st.textContent = css;
+  /* first in <head>, so every page\'s own styles still win */
+  var h = document.head; h.insertBefore(st, h.firstChild);
+})();
