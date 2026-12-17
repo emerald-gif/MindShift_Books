@@ -286,32 +286,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
   white-space:nowrap;max-width:90vw}
 .toast.on{transform:translateX(-50%) translateY(0)}
 
-/* ── SUCCESS OVERLAY ── */
-.success-overlay{position:fixed;inset:0;background:rgba(15,10,30,.6);backdrop-filter:blur(4px);
-  z-index:500;display:flex;align-items:center;justify-content:center;padding:24px;
-  opacity:0;pointer-events:none;transition:opacity .3s}
-.success-overlay.show{opacity:1;pointer-events:all}
-.success-card{background:var(--card);border-radius:24px;padding:32px 24px;text-align:center;
-  max-width:360px;width:100%;transform:scale(.9) translateY(20px);
-  transition:transform .4s cubic-bezier(.34,1.56,.64,1)}
-.success-overlay.show .success-card{transform:scale(1) translateY(0)}
-.success-icon{width:72px;height:72px;background:linear-gradient(135deg,var(--c-ok-bg,#d1fae5),var(--c-ok-bg,#a7f3d0));
-  border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px}
-.success-icon svg{width:32px;height:32px;color:var(--green)}
-.success-card h3{font-size:20px;font-weight:900;margin-bottom:8px}
-.success-card p{font-size:14px;color:var(--sub);line-height:1.6;margin-bottom:24px}
-.success-timeline{display:flex;flex-direction:column;gap:10px;text-align:left;margin-bottom:24px}
-.timeline-item{display:flex;align-items:center;gap:10px;padding:10px 12px;
-  border-radius:10px;background:var(--bg)}
-.timeline-dot{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;
-  justify-content:center;flex-shrink:0;font-size:13px}
-.timeline-item:nth-child(1) .timeline-dot{background:var(--c-ok-bg,#d1fae5)}
-.timeline-item:nth-child(2) .timeline-dot{background:var(--c-warn-bg,#fef3c7)}
-.timeline-item:nth-child(3) .timeline-dot{background:var(--c-tonal2,#e0e7ff)}
-.timeline-text{font-size:13px;color:var(--txt);font-weight:600}
-.timeline-sub{font-size:11px;color:var(--mute)}
-.btn-done{width:100%;padding:14px;border-radius:99px;background:var(--g);border:none;
-  color:#fff;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit}
+
 
 /* ── @MENTIONS in the article editor ── */
 .editor-body a.mention{color:var(--c-ind,#4f46e5);font-weight:700;text-decoration:none}
@@ -656,35 +631,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 
 </main>
 
-<!-- SUCCESS OVERLAY -->
-<div class="success-overlay" id="successOverlay">
-  <div class="success-card">
-    <div class="success-icon">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <polyline points="20 6 9 17 4 12"/>
-      </svg>
-    </div>
-    <h3>Article Published! 🎉</h3>
-    <p>Your article is live now, under your name, for everyone to read.</p>
-    <div class="success-timeline">
-      <div class="timeline-item">
-        <div class="timeline-dot">✅</div>
-        <div>
-          <div class="timeline-text">Published successfully</div>
-          <div class="timeline-sub">Right now</div>
-        </div>
-      </div>
-      <div class="timeline-item">
-        <div class="timeline-dot">🚀</div>
-        <div>
-          <div class="timeline-text">Live on your profile</div>
-          <div class="timeline-sub">Visible to readers immediately</div>
-        </div>
-      </div>
-    </div>
-    <button class="btn-done" onclick="closeSuccess()">Got it, thanks!</button>
-  </div>
-</div>
+<script src="/published-sheet.js?v=1"></script>
 
 <!-- TOAST -->
 <div class="toast" id="toast"></div>
@@ -1926,8 +1873,9 @@ window.submitArticle = async function(){
     flushDiscards(true);
     window._cover = null;
     clearForm();
-    await loadSubmissions();
-    document.getElementById('successOverlay').classList.add('show');
+    MSBPublished.show({ heading: 'Your article is live', message: 'Readers can find it now, under your name.',
+      title, image: cover, url: `/article-read?id=${id}`, viewLabel: 'View article' });
+    loadSubmissions();
   }catch(e){
     console.error(e);
     showToast((editId?'Update':'Publish')+' failed — try again');
@@ -2023,10 +1971,6 @@ window.deleteSubmission = async function(id, silent=false){
     renderSubmissions();
     if(!silent) showToast('Article deleted');
   }catch(e){ showToast('Could not delete — try again'); }
-};
-
-window.closeSuccess = function(){
-  document.getElementById('successOverlay').classList.remove('show');
 };
 
 /* ── TOAST ── */

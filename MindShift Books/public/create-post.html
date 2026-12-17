@@ -106,18 +106,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
   overflow:hidden;text-overflow:ellipsis}
 .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 
-/* ── SUCCESS OVERLAY ── */
-.success-overlay{position:fixed;inset:0;background:rgba(15,10,30,.6);z-index:2000;
-  display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s;padding:20px}
-.success-overlay.show{opacity:1;pointer-events:all}
-.success-card{background:var(--c-bg,#fff);border-radius:20px;padding:32px 24px;max-width:340px;width:100%;text-align:center}
-.success-icon{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#4f46e5,#06b6d4);
-  display:flex;align-items:center;justify-content:center;margin:0 auto 16px;color:#fff}
-.success-icon svg{width:32px;height:32px}
-.success-card h3{font-size:18px;font-weight:800;margin-bottom:8px;color:var(--txt)}
-.success-card p{font-size:13.5px;color:var(--sub);margin-bottom:22px;line-height:1.5}
-.btn-done{width:100%;padding:13px;border:none;border-radius:14px;background:var(--g);color:#fff;
-  font-size:14.5px;font-weight:800;cursor:pointer}
+
 </style>
 <link rel="stylesheet" href="/theme.css?v=1">
 <link rel="stylesheet" href="/shell.css?v=1" media="(min-width:720px)">
@@ -330,19 +319,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 @media (prefers-reduced-motion:reduce){.ta-at.fresh .ta-new,.mention-intro.show{animation:none}}
 </style>
 
-<!-- SUCCESS OVERLAY -->
-<div class="success-overlay" id="successOverlay">
-  <div class="success-card">
-    <div class="success-icon">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <polyline points="20 6 9 17 4 12"/>
-      </svg>
-    </div>
-    <h3>Post Published! 🎉</h3>
-    <p>Your post is live now on your profile and in the feed.</p>
-    <button class="btn-done" onclick="location.href='/'">Got it, thanks!</button>
-  </div>
-</div>
+<script src="/published-sheet.js?v=1"></script>
 
 <!-- TOAST -->
 <div class="toast" id="toast"></div>
@@ -1503,10 +1480,8 @@ window.submitPost = async function(){
       try{ localStorage.removeItem(DRAFT_KEY); }catch(e){}
       images.forEach(i => { if(i.baseUrl && i.baseUrl !== i.url) discardUpload(i.baseUrl); });
       flushDiscards(true);
-      const ov = document.getElementById('successOverlay');
-      ov.querySelector('h3').textContent = 'Post scheduled! ⏰';
-      ov.querySelector('p').textContent = 'It will go live on ' + new Date(window.__schedAt).toLocaleString([], { weekday:'short', day:'numeric', month:'short', hour:'numeric', minute:'2-digit' }) + '.';
-      ov.classList.add('show');
+      MSBPublished.show({ heading: 'Post scheduled', title: text, image: urls[0], onDone: () => { location.href = '/'; },
+        message: 'It will go live on ' + new Date(window.__schedAt).toLocaleString([], { weekday:'short', day:'numeric', month:'short', hour:'numeric', minute:'2-digit' }) + '.' });
       return;
     }
     if(editId){
@@ -1556,7 +1531,8 @@ window.submitPost = async function(){
     // Published: for photos that were edited, the untouched original upload is no longer needed.
     images.forEach(i => { if(i.baseUrl && i.baseUrl !== i.url) discardUpload(i.baseUrl); });
     flushDiscards(true);
-    document.getElementById('successOverlay').classList.add('show');
+    MSBPublished.show({ heading: 'Your post is live', message: 'It’s on your profile and in the feed.',
+      title: text, image: urls[0], url: `/post-read?id=${id}`, viewLabel: 'View post', onDone: () => { location.href = '/'; } });
   }catch(e){
     console.error(e);
     showToast((e && e.schedMsg) || ((editId?'Update':(window.__schedAt?'Schedule':'Post'))+' failed — try again'));
