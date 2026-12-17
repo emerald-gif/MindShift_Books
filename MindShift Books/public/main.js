@@ -266,7 +266,7 @@ function applyMsbCategoryFilter(code) {
   });
   ['ourBooksSection', 'trendingSection', 'ourBooksSection2', 'featuredSection', 'featuredSection2', 'featuredSection3'].forEach(id => {
     const sec = document.getElementById(id);
-    if (!sec) return;
+    if (!sec || sec.dataset.empty === '1') return;
     const track = sec.querySelector('.swiper-track, .product-grid');
     if (!track || !track.children.length) return; // still loading — leave as-is
     const anyVisible = Array.from(track.children).some(c => c.style.display !== 'none');
@@ -365,7 +365,7 @@ function bookCoverHtml(p) {
       ${wishlistToggleButton(p.id, { cardOverlay: true })}
     </div>
     <div class="title" data-product-id="${escapeHtml(p.id || '')}" data-action="review" style="cursor:pointer;">${escapeHtml(p.title || '')}</div>
-    <div class="card-author">${escapeHtml(p.author || '')}</div>`;
+    `;
 }
 function shelfBuyCard(p) {
   return bookCoverHtml(p) + `
@@ -845,8 +845,11 @@ function renderProducts() {
   const trendSection = document.getElementById('trendingSection');
   if (trendSection) {
     const trending = msbBookList('trending').slice(0, 12);
-    trendSection.style.display = trending.length >= 3 ? '' : 'none';
-    renderGrid(document.getElementById('trendingGrid'), trending, '');
+    const enough = trending.length >= 3;
+    trendSection.dataset.empty = enough ? '0' : '1';
+    trendSection.style.display = enough ? '' : 'none';
+    if (enough) renderGrid(document.getElementById('trendingGrid'), trending, '');
+    else document.getElementById('trendingGrid').innerHTML = '';
   }
 
   if (ourSection2) ourSection2.style.display = ourSwiperBooks2.length ? '' : 'none';
