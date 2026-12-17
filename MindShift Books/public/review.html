@@ -544,7 +544,7 @@
   <div class="header-top">
     <h1 style="display:flex;align-items:center;gap:10px;margin:0;">
       <img src="MINDSHIFT.jpg" alt="MindShift logo" style="width:36px;height:36px;border-radius:6px;">
-      <span>MindShift Books</span>
+      <span>Book details</span>
     </h1>
     <div class="header-icon-group">
       <button type="button" class="icon-btn" id="cartIcon" aria-label="View cart">
@@ -1212,18 +1212,15 @@ function renderBookDetail(prod) {
       </button>
     </section>
 
-    <!-- ── Book details (collapsible) ── -->
+    <!-- ── Book details (always open) ── -->
     <section class="bk-section" id="bkDetailsSection">
       <h2 class="bk-acc-h">
-        <button type="button" class="bk-acc" id="bkDetailsBtn" aria-expanded="false" aria-controls="bkDetailsPanel">
-          <span class="bk-acc-text">
-            <span class="bk-h">Book details</span>
-            <span class="bk-acc-sub">${escapeHtml(detailsSummary)}</span>
-          </span>
-          <svg class="bk-acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><polyline points="6 9 12 15 18 9"></polyline></svg>
-        </button>
+        <span class="bk-acc-text">
+          <span class="bk-h">Book details</span>
+          <span class="bk-acc-sub">${escapeHtml(detailsSummary)}</span>
+        </span>
       </h2>
-      <dl class="bk-specs" id="bkDetailsPanel" hidden>
+      <dl class="bk-specs" id="bkDetailsPanel">
         <div class="bk-spec"><dt>Author</dt><dd>${escapeHtml(prod.author || 'MindShift Books')}</dd></div>
         <div class="bk-spec"><dt>Format</dt><dd>PDF eBook</dd></div>
         <div class="bk-spec"><dt>Language</dt><dd>${escapeHtml(prod.language || 'English')}</dd></div>
@@ -1331,16 +1328,6 @@ function renderBookDetail(prod) {
     const open = aboutEl.classList.toggle('is-clamped') === false;
     aboutBtn.querySelector('span').textContent = open ? 'Show less' : 'Read more';
     aboutBtn.classList.toggle('is-open', open);
-  });
-
-  // ── Book details: collapsed by default, tap the row to expand ──
-  const detBtn = document.getElementById('bkDetailsBtn');
-  const detPanel = document.getElementById('bkDetailsPanel');
-  detBtn.addEventListener('click', () => {
-    const open = detPanel.hidden;   // currently closed → opening
-    detPanel.hidden = !open;
-    detBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    detBtn.classList.toggle('is-open', open);
   });
 
   // ── Reviews ──
