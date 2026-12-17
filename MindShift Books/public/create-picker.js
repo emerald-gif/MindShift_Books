@@ -31,9 +31,12 @@
   padding:0 0 max(env(safe-area-inset-bottom,0px),14px);box-shadow:0 0 0 .5px var(--ds-hairline,rgba(15,23,42,.08)),0 -18px 60px -12px rgba(15,23,42,.35)}
 #cpk-sheet.on{transform:translateY(0)}
 .cpk-drag{width:36px;height:5px;border-radius:3px;background:var(--c-handle,rgba(15,23,42,.14));margin:10px auto 0}
-.cpk-opts{display:flex;flex-direction:column;gap:10px;padding:20px 16px 8px}
+.cpk-title{padding:16px 20px 0;font-size:18px;font-weight:800;letter-spacing:-.02em;color:var(--c-ink,#0b1220)}
+.cpk-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cpk-txt small{font-size:13px;font-weight:500;color:var(--c-sub,#566074)}
+.cpk-opts{display:flex;flex-direction:column;gap:10px;padding:12px 16px 10px}
 .cpk-opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:none;border-radius:22px;background:var(--ds-fill,rgba(15,23,42,.04));
-  padding:12px 14px;cursor:pointer;font-family:inherit;font-size:16px;font-weight:700;color:var(--c-ink,#0b1220);-webkit-tap-highlight-color:transparent;transition:transform .2s,background .15s}
+  padding:15px 14px;cursor:pointer;font-family:inherit;font-size:16px;font-weight:700;color:var(--c-ink,#0b1220);-webkit-tap-highlight-color:transparent;transition:transform .2s,background .15s}
 .cpk-opt:active{transform:scale(.96);background:var(--ds-fill-2,rgba(15,23,42,.08))}
 .cpk-opt-ico{width:44px;height:44px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(99,102,241,.12);color:#4f46e5}
 .cpk-opt-ico svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -50,12 +53,13 @@
     sheet.id = 'cpk-sheet';
     sheet.innerHTML =
       '<div class="cpk-drag"></div>' +
+      '<div class="cpk-title">Create</div>' +
       '<div class="cpk-opts">' +
         '<button type="button" class="cpk-opt" onclick="window.location.href=\'/create-post\'">' +
-          '<span class="cpk-opt-ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="8.5" cy="8.5" r="1.6"/><polyline points="21 15 16 10 5 21"/></svg></span>Post' +
+          '<span class="cpk-opt-ico"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 01-12.3 7.4L3 21l2.1-5.7A8.4 8.4 0 1121 11.5z"/></svg></span><span class="cpk-txt">Post<small>Share a quick thought or photo</small></span>' +
         '</button>' +
         '<button type="button" class="cpk-opt" onclick="window.location.href=\'/write\'">' +
-          '<span class="cpk-opt-ico"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></span>Article' +
+          '<span class="cpk-opt-ico"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></span><span class="cpk-txt">Article<small>Write a longer story</small></span>' +
         '</button>' +
       '</div>';
     document.body.appendChild(sheet);
