@@ -414,7 +414,7 @@
     }
     .bk2-hero { display: flex; flex-direction: column; gap: 22px; margin-bottom: 8px; }
     .bk2-stage {
-      position: relative; display: flex; justify-content: center; align-items: center;
+      position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center;
       padding: 34px 20px 30px; border-radius: 28px; overflow: hidden;
       background:
         radial-gradient(120% 90% at 50% 0%, rgba(99,102,241,.22), transparent 62%),
@@ -426,6 +426,7 @@
       border-radius: 10px;
       box-shadow: 0 2px 4px rgba(15,23,42,.14), 0 18px 28px -10px rgba(15,23,42,.45), 0 38px 60px -24px rgba(79,70,229,.45);
     }
+    .bk2-read { width: auto; min-height: 0; margin: 22px 0 0; padding: 8px 16px; border: 1px solid var(--c-line,#e2e8f0) !important; border-radius: 999px; gap: 6px; font-size: .82rem; font-weight: 600; box-shadow: 0 4px 12px -6px rgba(15,23,42,.25); font-family: inherit; cursor: pointer; }
     .bk2-stage .wishlist-heart-btn { top: 14px; right: 14px; width: 40px; height: 40px; }
     .bk2-info { display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
     .bk2-genre {
@@ -1092,6 +1093,11 @@ function renderBookDetail(prod) {
       <div class="bk2-stage">
         <img class="bk2-cover" src="${escapeHtml(prod.coverMd || prod.cover || '')}"${prod.coverSm ? ` srcset="${escapeHtml(prod.coverSm)} 360w, ${escapeHtml(prod.coverMd || prod.coverSm)} 720w" sizes="(min-width:700px) 320px, 70vw"` : ''} alt="${escapeHtml(prod.title || '')}" fetchpriority="high" decoding="async"/>
         ${window.wishlistToggleButton ? window.wishlistToggleButton(prod.id || '', { cardOverlay: true }) : ''}
+          ${hasPreview ? `
+          <button type="button" class="btn preview-btn bk2-read" onclick="${previewOnclick}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            Read preview
+          </button>` : ''}
       </div>
 
       <div class="bk2-info">
@@ -1135,11 +1141,6 @@ function renderBookDetail(prod) {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
             Add to Cart
           </button>`}
-          ${hasPreview ? `
-          <button class="btn preview-btn bk2-secondary" onclick="${previewOnclick}">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-            Preview Book
-          </button>` : ''}
         </div>
       </div>
     </div>
