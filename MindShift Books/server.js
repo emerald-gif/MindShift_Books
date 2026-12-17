@@ -1174,6 +1174,7 @@ authorCatalogEnsure = authorCatalog.ensure;
 authorCatalogResolveCode = authorCatalog.resolveCode;
 app.use(authorCatalog.router);
 app.use(bookstoreRouter);
+app.use(require('./server/book-reviews'));
 if (db) authorCatalog.startSyncJob();
 // Trending (views / checkouts / sales per book, refreshed hourly) — ranks the category shelves and fills New Releases.
 const trending = require('./server/trending')({ admin, db, PRODUCTS });
