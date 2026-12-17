@@ -112,7 +112,9 @@ module.exports = function createAuthorCatalog({ admin, db, PRODUCTS, validateDow
   });
 
   // Free preview: the author's own file if they uploaded one, otherwise the first pages (20% of the book, at most 8), cut here.
-  const previews = new Map();       // publicId -> { at, job }
+  // Each preview is made once, saved in Cloudinary, and readers are sent straight there.
+  const saved = new Map();          // source publicId -> public URL of its preview
+  const jobs = new Map();           // source publicId -> work in progress
   async function buildPreview(publicId, asUploaded) {
     const { PDFDocument, PDFName } = require('pdf-lib');
     const upstream = await fetch(signedDownloadUrl(publicId));
@@ -129,22 +131,44 @@ module.exports = function createAuthorCatalog({ admin, db, PRODUCTS, validateDow
     (await out.copyPages(src, [...Array(count).keys()])).forEach(pg => out.addPage(pg));
     return Buffer.from(await out.save());
   }
+  // A new book or preview upload has a new publicId, so it gets a new preview name automatically.
+  const previewId = (source) => 'mindshift-previews/' + crypto.createHash('sha1').update(source + API_SECRET).digest('hex').slice(0, 24) + '.pdf';
+  const previewUrl = (source) => `https://res.cloudinary.com/${CLOUD}/raw/upload/${previewId(source)}`;
+  const exists = async (url) => { try { return (await fetch(url, { method: 'HEAD' })).ok; } catch (e) { return false; } };
+
+  async function savePreview(source, pdf) {
+    const params = { public_id: previewId(source), timestamp: Math.round(Date.now() / 1000) };
+    const toSign = Object.keys(params).sort().map(k => `${k}=${params[k]}`).join('&') + API_SECRET;
+    const body = new URLSearchParams({ ...params, api_key: API_KEY, signature: crypto.createHash('sha1').update(toSign).digest('hex'), file: 'data:application/pdf;base64,' + pdf.toString('base64') });
+    const r = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD}/raw/upload`, { method: 'POST', body });
+    if (!r.ok) throw new Error('upload ' + r.status);
+  }
+
+  // Resolves to { url } once saved, { pdf } if Cloudinary won't serve it, or null if the book is too short.
+  async function preparePreview(source, asUploaded) {
+    const url = previewUrl(source);
+    if (await exists(url)) { saved.set(source, url); return { url }; }     // made before a restart
+    const pdf = await buildPreview(source, asUploaded);
+    if (!pdf) return null;
+    try {
+      await savePreview(source, pdf);
+      if (await exists(url)) { saved.set(source, url); return { url }; }
+      console.warn('[author-catalog] preview saved but not publicly readable. Check PDF delivery in Cloudinary security settings.');
+    } catch (e) { console.warn('[author-catalog] preview save failed', e.message || e); }
+    return { pdf };
+  }
   router.get('/api/author-preview/:id', async (req, res) => {
     try {
       await ensure([req.params.id]);
       const p = PRODUCTS[req.params.id];
       if (!p || p.source !== 'author' || !p.preview) return res.status(404).end();
-      const key = p.ownPreview || p.authorFile.publicId;
-      let hit = previews.get(key);
-      if (!hit || Date.now() - hit.at > 10 * 60 * 1000) {
-        if (previews.size >= 20) previews.delete(previews.keys().next().value);
-        hit = { at: Date.now(), job: buildPreview(key, !!p.ownPreview) };
-        previews.set(key, hit);
-        hit.job.catch(() => previews.delete(key));
-      }
-      const pdf = await hit.job;
-      if (!pdf) return res.status(404).end();
-      res.type('application/pdf').send(pdf);
+      const source = p.ownPreview || p.authorFile.publicId;
+      if (saved.has(source)) return res.redirect(302, saved.get(source));
+      if (!jobs.has(source)) jobs.set(source, preparePreview(source, !!p.ownPreview).finally(() => jobs.delete(source)));
+      const out = await jobs.get(source);
+      if (!out) return res.status(404).end();
+      if (out.url) return res.redirect(302, out.url);
+      res.type('application/pdf').send(out.pdf);
     } catch (e) {
       console.error('[author-catalog] preview failed', req.params.id, e.message || e);
       res.status(502).end();
