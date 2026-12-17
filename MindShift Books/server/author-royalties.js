@@ -47,9 +47,10 @@ module.exports = function createAuthorRoyalties({ admin, db, PRODUCTS, requireAd
   }
   const hashEmail = (e) => crypto.createHash('sha256').update(String(e || '').trim().toLowerCase()).digest('hex').slice(0, 16);
 
-  // Checkouts that started for an author's book (abandoned-checkout tracking). No buyer details are stored —
-  // only a one-way hash of the email, used to tell "abandoned" from "came back and paid".
-  async function recordCheckoutStarts({ reference, items, email }) {
+  // Checkouts that started for an author's book (abandoned-checkout tracking). The buyer's email (and name, when
+  // known) is stored so the author can see who left; the email hash is still used to tell "abandoned" from
+  // "came back and paid".
+  async function recordCheckoutStarts({ reference, items, email, buyerName }) {
     if (!db) return;
     try {
       const eh = hashEmail(email);
@@ -57,7 +58,8 @@ module.exports = function createAuthorRoyalties({ admin, db, PRODUCTS, requireAd
         const p = PRODUCTS[it.id];
         if (!p || p.source !== 'author' || !p.authorUid) continue;
         await db.collection('authorCheckouts').doc(`${p.authorUid}_${invertedTs()}_${String(it.id).slice(0, 8)}`).set({
-          authorUid: p.authorUid, bookId: it.id, reference, amount: Math.round(Number(it.ngn) || 0), status: 'started', emailHash: eh, startedAt: TS.now()
+          authorUid: p.authorUid, bookId: it.id, reference, amount: Math.round(Number(it.ngn) || 0), status: 'started', emailHash: eh,
+          email: String(email || '').trim().toLowerCase() || null, buyerName: buyerName ? String(buyerName).trim().slice(0, 120) : null, startedAt: TS.now()
         });
         bump(p.authorUid, it.id, { checkouts: 1 });
       }
@@ -81,7 +83,7 @@ module.exports = function createAuthorRoyalties({ admin, db, PRODUCTS, requireAd
 
   // Called once per paid order (inside fulfillOrder's already-processed guard). Only books that are NOT in the
   // static PRODUCTS map and exist as a published authorBooks doc earn royalties.
-  async function createRoyalties({ reference, metadataItems, voucherApplied, voucherAmount, commissions }) {
+  async function createRoyalties({ reference, metadataItems, voucherApplied, voucherAmount, commissions, email, buyerName }) {
     const created = [];
     if (!db) return created;
     try {
@@ -109,7 +111,8 @@ module.exports = function createAuthorRoyalties({ admin, db, PRODUCTS, requireAd
         const batch = db.batch();
         batch.set(db.collection('authorRoyalties').doc(id), {
           royaltyId: id, authorUid: book.authorUid, productId: it.id, bookTitle: book.title,
-          orderReference: reference, saleAmount: Math.round(net), royaltyRate: settings.authorRoyaltyRate,
+          orderReference: reference, customerEmail: String(email || '').trim().toLowerCase() || null,
+          customerName: buyerName ? String(buyerName).trim().slice(0, 120) : null, saleAmount: Math.round(net), royaltyRate: settings.authorRoyaltyRate,
           affiliateCommission: affAmount, amount, status: 'pending', day: lagosDay(nowMs),
           createdAt: TS.fromMillis(nowMs), availableAt: TS.fromMillis(nowMs + settings.royaltyHoldDays * DAY_MS)
         });
