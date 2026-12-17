@@ -631,7 +631,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 
 </main>
 
-<script src="/published-sheet.js?v=1"></script>
+<script src="/published-sheet.js?v=2"></script>
 
 <!-- TOAST -->
 <div class="toast" id="toast"></div>
@@ -1874,7 +1874,7 @@ window.submitArticle = async function(){
     window._cover = null;
     clearForm();
     MSBPublished.show({ heading: 'Your article is live', message: 'Readers can find it now, under your name.',
-      title, image: cover, url: `/article-read?id=${id}`, viewLabel: 'View article' });
+      url: `/article-read?id=${id}`, viewLabel: 'View article', onDone: () => { location.href = '/home'; } });
     loadSubmissions();
   }catch(e){
     console.error(e);
