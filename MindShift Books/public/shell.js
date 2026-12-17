@@ -67,15 +67,7 @@
       if (home && home.nextSibling) { group.insertBefore(search, home.nextSibling); group.insertBefore(msgs, search.nextSibling); }
       else { group.appendChild(search); group.appendChild(msgs); }
     }
-    var items = sb.querySelectorAll('.sb-group li');
-    for (var i = 0; i < items.length; i++) {
-      var oc = items[i].getAttribute('onclick') || '', m = /href\s*=\s*'([^']+)'/.exec(oc), target = m ? m[1].split('#')[0] : '';
-      var on = false;
-      if (target === '/') on = (path === '/' || path === '/articles');
-      else if (target) on = (path === target || path.indexOf(target + '/') === 0);
-      if (items[i].getAttribute('data-shell') && items[i].textContent.trim() === 'Messages') on = (path === '/messages');
-      items[i].classList.toggle('is-active', on);
-    }
+    if (window.msbMarkSidebar) window.msbMarkSidebar();   // one shared rule for the phone drawer and this rail
     return true;
   }
   function watchRail() {

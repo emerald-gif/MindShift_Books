@@ -178,7 +178,14 @@
     '.sidebar .sb-group li{display:flex;align-items:center;gap:12px;padding:14px 14px;font-weight:600;font-size:14px;color:var(--txt,#0f172a);cursor:pointer;border-bottom:1px solid var(--border,#e2e8f0);-webkit-tap-highlight-color:transparent;transition:background .15s}' +
     '.sidebar .sb-group li:last-child{border-bottom:none}' +
     '.sidebar .sb-group li[style*="display: block"]{display:flex!important}' + /* safety: a page setting display:block must never stack the icon over the label */
+    '.sidebar .sb-group li{position:relative}' +
     '.sidebar .sb-group li:active{background:var(--bg,#f8fafc)}' +
+    '.sidebar .sb-group li.is-active{background:var(--c-tonal,#eef2ff);color:#4f46e5;font-weight:800}' +
+    '.sidebar .sb-group li.is-active::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:linear-gradient(180deg,#4f46e5,#06b6d4)}' +
+    '.sidebar .sb-group li.is-active .sb-ico,.sidebar .sb-group li.is-active .sb-chev{color:#4f46e5}' +
+    '[data-theme="dark"] .sidebar .sb-group li.is-active{background:rgba(129,140,248,.16);color:#c7d2fe}' +
+    '[data-theme="dark"] .sidebar .sb-group li.is-active::before{background:linear-gradient(180deg,#818cf8,#22d3ee)}' +
+    '[data-theme="dark"] .sidebar .sb-group li.is-active .sb-ico,[data-theme="dark"] .sidebar .sb-group li.is-active .sb-chev{color:#a5b4fc}' +
     '.sidebar .sb-ico{display:flex;align-items:center;justify-content:center;width:20px;height:20px;flex-shrink:0;color:var(--sub,#6b7280)}' +
     '.sidebar .sb-ico svg{width:19px;height:19px}' +
     '.sidebar .sb-label{flex:1;min-width:0}' +
@@ -219,6 +226,41 @@
     // rather than injecting a floating sidebar nobody asked for.
     return;
   }
+
+  // ── Where am I? ──
+  // Marks the row for the page you're on (is-active + aria-current) in the phone drawer and the desktop rail.
+  // Related pages count too: a book page lights up Bookstore, an article lights up Home, and so on.
+  var NAV_ALIASES = {
+    '/home':    ['/', '/articles', '/article-read', '/post-read', '/article-guide'],
+    '/books':   ['/review', '/all-books', '/b'],
+    '/creator': ['/insights', '/content-insights', '/comment-manager', '/monetization', '/suggestions', '/write', '/create-post'],
+    '/support': ['/support-chat']
+  };
+  window.msbMarkSidebar = function () {
+    var sb = document.getElementById('sidebar'); if (!sb) return;
+    var path = (location.pathname.replace(/\/+$/, '') || '/').replace(/\.html$/, ''), hash = location.hash;
+    var rows = sb.querySelectorAll('.sb-group li');
+    for (var i = 0; i < rows.length; i++) {
+      var row = rows[i], on = false;
+      if (row.getAttribute('data-shell') === '1') on = row.textContent.trim() === 'Messages' && path === '/messages';
+      else {
+        var m = /href\s*=\s*'([^']+)'/.exec(row.getAttribute('onclick') || '');
+        if (m) {
+          var parts = m[1].split('#'), target = parts[0], frag = parts[1] ? '#' + parts[1] : '';
+          var names = [target].concat(NAV_ALIASES[target] || []);
+          on = names.some(function (n) { return path === n || (n !== '/' && path.indexOf(n + '/') === 0); });
+          if (target === '/books' && window.MSB_BOOK_ID) on = true;           // a book's short link
+          if (on && target === '/settings') on = frag ? hash === frag : hash !== '#orders';
+          if (on && frag && target !== '/settings') on = hash === frag;
+        }
+      }
+      row.classList.toggle('is-active', on);
+      if (on) row.setAttribute('aria-current', 'page'); else row.removeAttribute('aria-current');
+    }
+  };
+  window.msbMarkSidebar();
+  window.addEventListener('hashchange', window.msbMarkSidebar);
+  window.addEventListener('pageshow', window.msbMarkSidebar);
 
   // ── Currency switch (₦ / $) ──
   // Uses window.MSBCurrency (currency.js) when the page has it. currency.js loads near
