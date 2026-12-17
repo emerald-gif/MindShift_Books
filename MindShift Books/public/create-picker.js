@@ -40,6 +40,8 @@
 .cpk-opt:active{transform:scale(.96);background:var(--ds-fill-2,rgba(15,23,42,.08))}
 .cpk-opt-ico{width:44px;height:44px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(99,102,241,.12);color:#4f46e5}
 .cpk-opt-ico svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.cpk-opt-ico.cards{background:none}
+.cpk-opt-ico.cards svg{width:44px;height:44px;stroke:none}
 @media (prefers-reduced-motion:reduce){#cpk-sheet,#cpk-overlay,.cpk-opt{transition-duration:.01ms}}
 `;
     document.head.appendChild(style);
@@ -56,7 +58,7 @@
       '<div class="cpk-title">Create</div>' +
       '<div class="cpk-opts">' +
         '<button type="button" class="cpk-opt" onclick="window.location.href=\'/create-post\'">' +
-          '<span class="cpk-opt-ico"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 01-12.3 7.4L3 21l2.1-5.7A8.4 8.4 0 1121 11.5z"/></svg></span><span class="cpk-txt">Post<small>Share a quick thought or photo</small></span>' +
+          '<span class="cpk-opt-ico cards"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="7" width="30" height="24" rx="7" fill="#4f6df5" opacity=".28" transform="rotate(-12 24 19)"/><rect x="7" y="15" width="34" height="26" rx="8" fill="#3563f0"/><path d="M15 24h18M15 32h11" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></span><span class="cpk-txt">Post<small>Share a quick thought or photo</small></span>' +
         '</button>' +
         '<button type="button" class="cpk-opt" onclick="window.location.href=\'/write\'">' +
           '<span class="cpk-opt-ico"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></span><span class="cpk-txt">Article<small>Write a longer story</small></span>' +
