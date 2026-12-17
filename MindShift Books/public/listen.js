@@ -287,6 +287,12 @@
 '.msbls-by{display:flex;align-items:center;min-width:0}' +
 '.msbls-by span{font-size:12.5px;color:var(--sub,#6b7280);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}' +
 '.msbls-by .msb-cb,.msbls-who .msb-cb{margin-left:4px}' +
+'.msbls-hint{display:none;align-items:center;gap:4px;font-size:12.5px;font-weight:700;color:#4f46e5;white-space:nowrap}' +
+'.msbls-hint svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;animation:msbls-up 1.2s ease-in-out infinite}' +
+'.msbls-mini.hinting .msbls-hint{display:flex}' +
+'.msbls-mini.hinting .msbls-by{display:none}' +
+'@keyframes msbls-up{0%,100%{transform:translateY(2px)}50%{transform:translateY(-2px)}}' +
+'@media (prefers-reduced-motion:reduce){.msbls-hint svg{animation:none}}' +
 '.msbls-ib{flex:none;width:40px;height:40px;border:0;background:none;color:inherit;display:flex;align-items:center;justify-content:center;border-radius:50%;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}' +
 '.msbls-ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}' +
 '.msbls-ib:active{transform:scale(.9)}' +
@@ -329,7 +335,8 @@
   function build(){
     if(built) return; built = true; css();
     var m = document.createElement('div'); m.className = 'msbls-mini'; m.setAttribute('role', 'group'); m.setAttribute('aria-label', 'Audio player');
-    m.innerHTML = '<img class="msbls-thumb" alt=""><div class="msbls-meta"><b></b><div class="msbls-by"><span></span></div></div>' +
+    m.innerHTML = '<img class="msbls-thumb" alt=""><div class="msbls-meta"><b></b><div class="msbls-by"><span></span></div>' +
+      '<div class="msbls-hint">Tap to open player <svg viewBox="0 0 24 24"><polyline points="6 15 12 9 18 15"/></svg></div></div>' +
       '<button class="msbls-ib msbls-mpp" type="button" aria-label="Play or pause"></button>' +
       '<button class="msbls-ib msbls-mx" type="button" aria-label="Close player">' + ICON.close + '</button><div class="msbls-hair"></div>';
     var f = document.createElement('div'); f.className = 'msbls-full';
@@ -429,7 +436,9 @@
       im.src = url;
     }catch(_){}
   }
-  function openFull(){ if(!built) return; S.full = true; el.full.classList.add('on'); document.documentElement.style.overflow = 'hidden'; setBar(S.tint || '#1b1520'); paint(); }
+  var SEEN = 'msbls-opened';
+  function seenFull(){ try{ return localStorage.getItem(SEEN) === '1'; }catch(_){ return false; } }
+  function openFull(){ if(!built) return; S.full = true; el.mini.classList.remove('hinting'); try{ localStorage.setItem(SEEN, '1'); }catch(_){} el.full.classList.add('on'); document.documentElement.style.overflow = 'hidden'; setBar(S.tint || '#1b1520'); paint(); }
   function closeFull(){ S.full = false; el.full.classList.remove('on'); document.documentElement.style.overflow = ''; restoreBar(); }
   function toast(msg){
     var t = document.createElement('div'); t.className = 'msbls-toast'; t.textContent = msg;
@@ -471,7 +480,7 @@
     pickVoice();
     // iPhone only lets sound start from a tap: unlock the speech engine with a silent word, and start the jingle on the audio element right now.
     try{ var u0 = new SpeechSynthesisUtterance(' '); u0.volume = 0; synth.speak(u0); }catch(_){}
-    S.playing = true; el.mini.classList.add('on'); document.documentElement.classList.add('msbls-on'); paint();
+    S.playing = true; el.mini.classList.add('on'); el.mini.classList.toggle('hinting', !seenFull()); document.documentElement.classList.add('msbls-on'); paint();
     var au = ensureAudio(); au.playbackRate = 1;
     try{ au.src = makeJingle(); var pr = au.play(); if(pr && pr.catch) pr.catch(function(){ S.jingleDone = true; maybeBegin(); }); }
     catch(_){ S.jingleDone = true; }
