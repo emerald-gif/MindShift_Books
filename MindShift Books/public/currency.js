@@ -31,12 +31,12 @@
     return new Promise(function (resolve) {
       var done = false;
       var t = setTimeout(function () { if (!done) { done = true; resolve(null); } }, 2500);
-      fetch('https://api.country.is/')
+      fetch('/api/currency/detect')   // country from the visitor's IP, worked out on our own server
         .then(function (r) { return r.json(); })
         .then(function (d) {
           if (done) return;
           done = true; clearTimeout(t);
-          resolve(d && d.country ? (d.country === 'NG' ? 'NGN' : 'USD') : null);
+          resolve(d && (d.currency === 'NGN' || d.currency === 'USD') ? d.currency : null);
         })
         .catch(function () { if (!done) { done = true; clearTimeout(t); resolve(null); } });
     });
@@ -94,9 +94,26 @@
     if (host) host.classList.toggle('usd', current === 'USD');
   }
 
+  // A signed-in person's choice follows their account, so the dashboards and the store agree.
+  function authToken() { return window.MSBAuth && window.MSBAuth.getIdToken ? window.MSBAuth.getIdToken().catch(function () { return null; }) : Promise.resolve(null); }
+  function saveRemote(c) {
+    authToken().then(function (t) {
+      if (t) fetch('/api/currency', { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ currency: c }) }).catch(function () {});
+    });
+  }
+  function syncRemote(tries) {
+    authToken().then(function (t) {
+      if (!t) { if (tries < 30) setTimeout(function () { syncRemote(tries + 1); }, 500); return; }
+      fetch('/api/currency', { headers: { Authorization: 'Bearer ' + t } }).then(function (r) { return r.json(); }).then(function (d) {
+        if (d.currency === 'NGN' || d.currency === 'USD') { if (d.currency !== current || getS(KEY) !== d.currency) { setS(KEY, d.currency); apply(d.currency, false); } }
+        else if (getS(KEY) === 'NGN' || getS(KEY) === 'USD') saveRemote(getS(KEY));
+      }).catch(function () {});
+    });
+  }
+
   function apply(c, explicit) {
     current = c;
-    if (explicit) setS(KEY, c);
+    if (explicit) { setS(KEY, c); saveRemote(c); }
     render();
     listeners.forEach(function (fn) { try { fn(c); } catch (e) {} });
     try { window.dispatchEvent(new CustomEvent('msb-currency-changed', { detail: c })); } catch (e) {}
@@ -167,6 +184,7 @@
   }
 
   /* ---------- INIT ---------- */
+  setTimeout(function () { syncRemote(0); }, 0);
   var saved = getS(KEY);
   if (saved === 'NGN' || saved === 'USD') {
     current = saved;
