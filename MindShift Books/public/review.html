@@ -441,6 +441,8 @@
     .bk2-title { font-size: 1.7rem; line-height: 1.15; letter-spacing: -.02em; font-weight: 800; margin: 0 0 6px; color: var(--primary); }
     .bk2-by { font-size: .95rem; color: var(--c-sub2,#64748b); margin-bottom: 18px; }
     .bk2-by strong { color: var(--primary); font-weight: 700; }
+    .bk-more-wrap { margin-top: 8px; }
+    .bk-more-wrap .bk-more { display: block; width: 100%; min-width: 0; margin-top: 34px; }
     .bk2-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; margin-bottom: 16px; }
     .bk2-fact {
       display: flex; flex-direction: column; gap: 2px; padding: 11px 12px; border-radius: 14px;
@@ -508,6 +510,7 @@
   <meta name="twitter:image" content="https://mindshiftbooks.shop/og-image.jpg" />
   <link rel="canonical" href="https://mindshiftbooks.shop/review" />
 <link rel="stylesheet" href="/theme.css?v=1">
+<link rel="stylesheet" href="/bookstore.css?v=1">
 
 <style id="cart-guest-css">
 .cart-guest-box{margin-top:18px;display:flex;flex-direction:column;gap:10px;text-align:left}
@@ -733,7 +736,7 @@ adjustMainPadding();
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="/currency.js?v=5"></script>
-<script src="/main.js?v=13"></script>
+<script src="/main.js?v=14"></script>
 <script src="/auth.js"></script>
 
 <script>
@@ -998,6 +1001,45 @@ const AUTHOR_BIOS = {
     bio: 'MindShift Books publishes practical eBooks on mindset, money and personal growth, written to be read in one sitting and put to use the same day. Shift your thinking, change your life.'
   }
 };
+// "Related reads" (same kind of book) and "More from <author>" shelves under the book. They use the store's own cards.
+function renderMoreShelves(prod) {
+  const host = document.getElementById('bkMoreShelves');
+  if (!host || typeof renderGrid !== 'function') return;
+  const all = (window.MSB_PRODUCTS || []).filter(p => p && p.id && p.id !== prod.id);
+  if (!all.length) { host.innerHTML = ''; return; }
+  const rank = typeof msbByTrend === 'function' ? msbByTrend : () => 0;
+  const nm = String(prod.author || '').trim().toLowerCase();
+  const more = nm ? all.filter(p => String(p.author || '').trim().toLowerCase() === nm).sort(rank).slice(0, 12) : [];
+  const moreIds = new Set(more.map(p => p.id));
+  const cat = typeof genreToMsbCat === 'function' ? genreToMsbCat(prod.genre) : null;
+  const sameKind = p => cat ? genreToMsbCat(p.genre) === cat : !!(prod.genre && p.genre === prod.genre);
+  let related = all.filter(p => !moreIds.has(p.id) && sameKind(p)).sort(rank);
+  if (related.length < 3) {   // a thin category: top up with what readers like most so the shelf is never bare
+    const have = new Set(related.map(p => p.id));
+    related = related.concat(all.filter(p => !moreIds.has(p.id) && !have.has(p.id)).sort(rank)).slice(0, 6);
+  }
+  related = related.slice(0, 12);
+  const sig = [prod.id, related.map(p => p.id).join(','), more.map(p => p.id).join(',')].join('|');
+  if (host.dataset.sig === sig) return;
+  host.dataset.sig = sig;
+  const chev = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>';
+  const arrow = (dir, pts) => `<button type="button" class="swiper-arrow swiper-arrow--${dir}" data-swiper-${dir} aria-label="${dir === 'next' ? 'Next' : 'Previous'} books"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><polyline points="${pts}"></polyline></svg></button>`;
+  const shelf = (id, title, sub, link) => `
+    <section class="bk-more" id="${id}">
+      <div class="section-head"><div class="section-label-row"><h2>${escapeHtml(title)}</h2>${link ? `<a class="section-view-all" href="${link}">View all ${chev}</a>` : ''}</div>${sub ? `<p class="section-sub">${escapeHtml(sub)}</p>` : ''}</div>
+      <div class="swiper-wrap"><div class="swiper-track" id="${id}Grid"></div>${arrow('next', '9 18 15 12 9 6')}${arrow('prev', '15 18 9 12 15 6')}</div>
+    </section>`;
+  host.innerHTML =
+    (related.length ? shelf('bkRelated', 'Related reads', 'More books readers like you pick up next', cat ? '/books/all?cat=' + encodeURIComponent(cat) : '/books/all') : '') +
+    (more.length ? shelf('bkMoreFrom', 'More from ' + (prod.author || 'this author'), '', '') : '');
+  [['bkRelated', related], ['bkMoreFrom', more]].forEach(([id, list]) => {
+    const el = document.getElementById(id); if (!el || !list.length) return;
+    renderGrid(document.getElementById(id + 'Grid'), list, '');
+    if (typeof wireSwiperWrap === 'function') wireSwiperWrap(el.querySelector('.swiper-wrap'));
+  });
+}
+window.addEventListener('msb-products-ready', () => { if (window.__msbCurProd) renderMoreShelves(window.__msbCurProd); });
+
 function renderBookDetail(prod) {
   const root = document.getElementById('bookDetailRoot');
   document.title = `${prod.title} | MindShift Books`;
@@ -1208,7 +1250,11 @@ function renderBookDetail(prod) {
       <button type="button" class="bk-more bk-more--center" id="bkAllReviews" style="display:none;"></button>
     </section>
     </div>
+
+    <div id="bkMoreShelves" class="bk-more-wrap"></div>
   `;
+  window.__msbCurProd = prod;
+  renderMoreShelves(prod);
 
   // ── Sticky buy bar (phones): appears once the main Add to Cart has scrolled away ──
   (function () {
