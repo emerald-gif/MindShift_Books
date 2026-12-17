@@ -4227,7 +4227,7 @@ app.post('/api/pay', optionalUser, payLimiter, async (req, res) => {
         }).catch(()=>null);
       }
       affiliateAttr.recordCheckoutStarts({ reference: fakeRef, attributions: affAttribution, items });
-      authorRoyalties.recordCheckoutStarts({ reference: fakeRef, items, email });
+      authorRoyalties.recordCheckoutStarts({ reference: fakeRef, items, email, buyerName });
       trending.recordCheckouts(items);
       return res.json({ authorization_url: null, reference: fakeRef, amount: finalAmount, voucherAmount });
     }
@@ -4251,7 +4251,7 @@ app.post('/api/pay', optionalUser, payLimiter, async (req, res) => {
       }).catch(()=>null);
     }
     affiliateAttr.recordCheckoutStarts({ reference: initJson.data.reference, attributions: affAttribution, items });
-    authorRoyalties.recordCheckoutStarts({ reference: initJson.data.reference, items, email });
+    authorRoyalties.recordCheckoutStarts({ reference: initJson.data.reference, items, email, buyerName });
     trending.recordCheckouts(items);
     return res.json({ authorization_url: initJson.data.authorization_url, reference: initJson.data.reference, amount: finalAmount, voucherAmount });
   } catch (err) {
@@ -4372,7 +4372,7 @@ async function fulfillOrder({ reference, email, buyerName, uid, productIds, ngnA
         .catch(err => { console.error('[fulfillOrder] FAILED to create affiliate commission', { reference }, err); return []; });
     }
     // Author royalty for books published through MindShift Publishing (after the affiliate commission, which comes out of it).
-    await authorRoyalties.createRoyalties({ reference, metadataItems, voucherApplied, voucherAmount, commissions: createdCommissions })
+    await authorRoyalties.createRoyalties({ reference, metadataItems, voucherApplied, voucherAmount, commissions: createdCommissions, email, buyerName })
       .catch(err => console.error('[fulfillOrder] FAILED to create author royalty', { reference }, err));
     trending.recordSales((metadataItems || []).map(i => i && i.id));   // counts toward "trending" (once per order — this block is guarded)
     await db.collection('transactions').doc(reference).set({
