@@ -395,6 +395,19 @@
 
     /* Review list — flat, divided rows (no boxed cards) */
     .bk-review-list { margin-top: 8px; max-width: 720px; }
+    @keyframes bkIn { from { opacity: 0; transform: translateY(12px); } }
+    @keyframes bkPulse { 50% { opacity: .45; } }
+    @keyframes bkPop { 50% { transform: scale(1.3); } }
+    #bkReviewSummary > *, .bk-review { animation: bkIn .4s ease both; }
+    .bk-bar-fill { animation: bkGrow .7s ease both; transform-origin: left; }
+    @keyframes bkGrow { from { transform: scaleX(0); } }
+    .bk-pick.on { animation: bkPop .25s ease; }
+    .bk-write-btn:active { transform: scale(.96); }
+    .bk-skel { height: 56px; margin-bottom: 10px; border-radius: 14px; background: var(--c-line,#e6e9ee); }
+    #bkReviewSummary > .bk-skel { animation: bkPulse 1.1s infinite; }
+    a.bk-review-name { text-decoration: none; }
+    img.bk-avatar { object-fit: cover; }
+    @media (prefers-reduced-motion: reduce) { #bkReviewSummary > *, .bk-review, .bk-bar-fill, .bk-pick.on { animation: none !important; } }
     .bk-review { padding: 18px 0; border-bottom: 1px solid var(--c-line,#eef1f5); }
     .bk-review:last-child { border-bottom: none; }
     .bk-review-top { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
@@ -824,18 +837,30 @@ document.addEventListener('keydown', function(e) {
 // ═══════════════════════════════════════════════════
 //  REVIEWS (localStorage)
 // ═══════════════════════════════════════════════════
-function reviewsKey(bookId) { return 'ms_reviews_' + bookId; }
+const _reviews = {};
+function loadReviews(bookId) { return _reviews[bookId] || []; }
+const reviewsUrl = id => '/api/books/' + encodeURIComponent(id) + '/reviews';
 
-function loadReviews(bookId) {
+// Only called when the reviews tab is opened.
+async function fetchReviews(bookId) {
+  if (_reviews[bookId]) return renderReviewList(bookId);
+  const sum = document.getElementById('bkReviewSummary');
+  sum.innerHTML = '<div class="bk-skel"></div><div class="bk-skel"></div>';
   try {
-    return JSON.parse(localStorage.getItem(reviewsKey(bookId)) || '[]');
-  } catch(e) { return []; }
+    const r = await fetch(reviewsUrl(bookId));
+    if (!r.ok) throw new Error();
+    _reviews[bookId] = (await r.json()).items;
+    renderReviewList(bookId);
+  } catch (e) { sum.innerHTML = '<div class="bk-muted">Could not load reviews. Open this tab again to retry.</div>'; }
 }
 
-function saveReview(bookId, review) {
-  const reviews = loadReviews(bookId);
-  reviews.unshift(review); // newest first
-  localStorage.setItem(reviewsKey(bookId), JSON.stringify(reviews));
+function timeAgo(iso) {
+  const m = Math.floor((Date.now() - new Date(iso)) / 60000);
+  if (m < 1) return 'Just now';
+  if (m < 60) return m + 'm ago';
+  if (m < 1440) return Math.floor(m / 60) + 'h ago';
+  if (m < 10080) return Math.floor(m / 1440) + 'd ago';
+  return formatReviewDate(iso);
 }
 
 function formatReviewDate(iso) {
@@ -895,16 +920,18 @@ function renderReviewList(bookId) {
 
   const LIMIT = 3;
   const visible = _showAllReviews ? reviews : reviews.slice(0, LIMIT);
-  listEl.innerHTML = visible.map(r => {
-    const initial = escapeHtml((r.name || '?').trim()[0] || '?').toUpperCase();
-    const hasStars = Number(r.rating) >= 1;
+  listEl.innerHTML = visible.map((r, i) => {
+    const link = '/profile?uid=' + encodeURIComponent(r.uid);
+    const pic = /^https:/.test(r.photo)
+      ? `<img class="bk-avatar" src="${escapeHtml(r.photo)}" alt="${escapeHtml(r.name)}" data-author-photo loading="lazy" referrerpolicy="no-referrer">`
+      : `<div class="bk-avatar">${escapeHtml(r.name.trim().charAt(0).toUpperCase())}</div>`;
     return `
-      <article class="bk-review">
+      <article class="bk-review" style="animation-delay:${Math.min(i, 5) * 70}ms">
         <div class="bk-review-top">
-          <div class="bk-avatar">${initial}</div>
+          <a href="${link}">${pic}</a>
           <div class="bk-review-who">
-            <div class="bk-review-name">${escapeHtml(r.name)}</div>
-            <div class="bk-review-meta">${hasStars ? starsHtml(Number(r.rating), 13) : ''}<span>${formatReviewDate(r.date)}</span></div>
+            <a class="bk-review-name" href="${link}">${escapeHtml(r.name)}</a>
+            <div class="bk-review-meta">${starsHtml(Number(r.rating), 13)}<span title="${escapeHtml(new Date(r.date).toLocaleString())}">${timeAgo(r.date)}</span></div>
           </div>
         </div>
         <p class="bk-review-text">${escapeHtml(r.text)}</p>
@@ -944,7 +971,15 @@ function initReviewForm(bookId) {
     if (open) form.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
-  writeBtn.addEventListener('click', () => openForm(true));
+  const signIn = () => { location.href = '/login?returnTo=' + encodeURIComponent(location.pathname + location.search); };
+  writeBtn.addEventListener('click', async () => {
+    const token = window.MSBAuth && await window.MSBAuth.getIdToken();
+    if (token) openForm(true); else signIn();
+  });
+  const pane = document.getElementById('bkPaneReviews');
+  const loadWhenOpen = () => { if (!pane.hidden) fetchReviews(bookId); };
+  new MutationObserver(loadWhenOpen).observe(pane, { attributes: true, attributeFilter: ['hidden'] });
+  loadWhenOpen();
   cancelBtn.addEventListener('click', () => openForm(false));
   pickRow.addEventListener('click', e => {
     const b = e.target.closest('.bk-pick');
@@ -955,19 +990,26 @@ function initReviewForm(bookId) {
   });
   allBtn.addEventListener('click', () => { _showAllReviews = !_showAllReviews; renderReviewList(bookId); });
 
-  form.addEventListener('submit', function (e) {
+  form.addEventListener('submit', async function (e) {
     e.preventDefault();
-    const nameVal = document.getElementById('reviewName').value.trim();
-    const textVal = document.getElementById('reviewText').value.trim();
-    if (!rating) { ratingErr.style.display = 'block'; return; }
-    if (!nameVal || !textVal) return;
-    saveReview(bookId, { name: nameVal, text: textVal, rating: rating, date: new Date().toISOString() });
-    form.reset();
-    rating = 0; paintPick();
-    openForm(false);
-    successMsg.classList.add('show');
-    setTimeout(() => successMsg.classList.remove('show'), 3000);
-    renderReviewList(bookId);
+    const text = document.getElementById('reviewText').value.trim();
+    if (!rating) { ratingErr.textContent = 'Tap a star to rate this book.'; ratingErr.style.display = 'block'; return; }
+    if (!text) return;
+    const token = window.MSBAuth && await window.MSBAuth.getIdToken();
+    if (!token) return signIn();
+    const send = form.querySelector('.review-submit-btn');
+    send.disabled = true; send.textContent = 'Posting…';
+    try {
+      const res = await fetch(reviewsUrl(bookId), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ rating, text }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Could not post your review. Please try again.');
+      _reviews[bookId] = data.items;
+      form.reset(); rating = 0; paintPick(); openForm(false);
+      successMsg.classList.add('show');
+      setTimeout(() => successMsg.classList.remove('show'), 3000);
+      renderReviewList(bookId);
+    } catch (err) { ratingErr.textContent = err.message; ratingErr.style.display = 'block'; }
+    send.disabled = false; send.textContent = 'Post review';
   });
 }
 
@@ -1233,10 +1275,6 @@ function renderBookDetail(prod) {
           ${[1,2,3,4,5].map(n => `<button type="button" class="bk-pick" data-v="${n}" role="radio" aria-checked="false" aria-label="${n} star${n > 1 ? 's' : ''}">${STAR_SVG}</button>`).join('')}
         </div>
         <div class="bk-form-err" id="bkRatingErr" style="display:none;">Tap a star to rate this book.</div>
-        <div class="review-field">
-          <label for="reviewName">Your name</label>
-          <input id="reviewName" type="text" placeholder="e.g. David" maxlength="60" required/>
-        </div>
         <div class="review-field">
           <label for="reviewText">Your review</label>
           <textarea id="reviewText" rows="4" placeholder="What did you think about this book?" maxlength="600" required></textarea>
