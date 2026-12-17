@@ -183,8 +183,37 @@ module.exports = function createAuthorCatalog({ admin, db, PRODUCTS, validateDow
     }
   });
 
+  // The author's public profile for the book page. A pen name gets none, so it never leads to their real profile.
+  const profiles = new Map();   // uid|name -> { at, value }
+  async function authorProfile(uid, bookName) {
+    if (!db || !uid) return null;
+    const key = uid + '|' + bookName, hit = profiles.get(key);
+    if (hit && Date.now() - hit.at < 60000) return hit.value;
+    let value = null;
+    try {
+      const [us, as] = await Promise.all([db.collection('users').doc(uid).get(), db.collection('authors').doc(uid).get()]);
+      const u = us.exists ? us.data() : {}, a = as.exists ? as.data() : {};
+      let name = String(u.name || u.displayName || '').trim(), photo = u.photo || '';
+      if (!name || !photo) {
+        try { const r = await admin.auth().getUser(uid); name = name || r.displayName || ''; photo = photo || r.photoURL || ''; } catch (e) {}
+      }
+      name = name.slice(0, 60);
+      const pen = typeof a.penNameCustom === 'boolean' ? a.penNameCustom : !!a.name && a.penName !== a.name;
+      if (name && (!pen || name.toLowerCase() === String(bookName).toLowerCase())) {
+        value = { name, photo, bio: u.bio || '', link: u.username ? '/profile/@' + encodeURIComponent(u.username) : '/profile?uid=' + encodeURIComponent(uid) };
+      }
+    } catch (e) { console.warn('[author-catalog] profile failed', uid, e.message || e); return null; }
+    profiles.set(key, { at: Date.now(), value });
+    return value;
+  }
+
   // Load an author book before the book-detail API answers (the page may be opened before the 1-minute sync).
-  router.get('/api/product/:id', async (req, res, next) => { await ensure([req.params.id]); next(); });
+  router.get('/api/product/:id', async (req, res, next) => {
+    await ensure([req.params.id]);
+    const p = PRODUCTS[req.params.id];
+    if (p && p.source === 'author') p.authorProfile = await authorProfile(p.authorUid, p.author);
+    next();
+  });
 
   return { router, ensure, sync, startSyncJob, streamManuscript, resolveCode, codeFor };
 };
