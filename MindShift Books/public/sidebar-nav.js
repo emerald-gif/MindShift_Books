@@ -538,7 +538,7 @@
     if (document.querySelector('script[src*="messages-nav.js"]')) return;
     var s = document.createElement('script');
     s.type = 'module';
-    s.src = '/messages-nav.js?v=1';
+    s.src = '/messages-nav.js?v=4';
     (document.head || document.documentElement).appendChild(s);
   } catch (e) { /* the menu must never break a page */ }
 })();

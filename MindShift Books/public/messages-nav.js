@@ -49,6 +49,9 @@ function install(){
   if(!src) return false;
   const clone = src.cloneNode(true);
   clone.setAttribute('data-msb-messages', '1');
+  // don't copy My Profile's "you are here" highlight
+  clone.classList.remove('is-active');
+  clone.removeAttribute('aria-current');
   clone.removeAttribute('id');
   clone.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
   clone.removeAttribute('onclick');
