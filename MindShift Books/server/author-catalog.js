@@ -36,7 +36,9 @@ module.exports = function createAuthorCatalog({ admin, db, PRODUCTS, validateDow
       id, source: 'author', category: 'featured',
       title: b.title, priceUSD: null, priceNGN: d ? Math.max(100, Math.round(list * (100 - d.pct) / 100)) : list, originalPriceNGN: d ? list : null,
       discountPercent: d ? d.pct : null, discountEndsAt: d ? d.endsAt : null,
-      coverPath: null, coverUrl: b.coverUrl || null, pdfPath: null, authorFile: { publicId: b.manuscript.publicId },
+      coverPath: null, coverUrl: b.coverUrl || null, pdfPath: null, authorFile: { publicId: b.manuscript.publicId }, ownPreview: (b.preview && b.preview.publicId) || null,
+      // Preview button only if the author uploaded one or asked us to create it
+      preview: (b.preview && b.preview.publicId) || b.previewAuto === true ? { pdf: '/api/author-preview/' + id, badge: '📖 Free Preview' } : null,
       author: b.authorName || 'MindShift Publishing', authorUid: b.authorUid, publishedAt: b.publishedAt && b.publishedAt.toMillis ? b.publishedAt.toMillis() : null, description: b.description || '',
       genre: b.categoryLabel || null, language: b.language || 'English', pages: null, _at: Date.now(),
       // Search: the author's keywords + topics + category all find the book in the store search
@@ -108,6 +110,49 @@ module.exports = function createAuthorCatalog({ admin, db, PRODUCTS, validateDow
       .map(p => ({ id: p.id, title: p.title, coverUrl: p.coverUrl, priceNGN: p.priceNGN, originalPriceNGN: p.originalPriceNGN }));
     res.json({ books });
   });
+
+  // Free preview: the author's own file if they uploaded one, otherwise the first pages (20% of the book, at most 8), cut here.
+  const previews = new Map();       // publicId -> { at, job }
+  async function buildPreview(publicId, asUploaded) {
+    const { PDFDocument, PDFName } = require('pdf-lib');
+    const upstream = await fetch(signedDownloadUrl(publicId));
+    if (!upstream.ok) throw new Error('download ' + upstream.status);
+    const file = await upstream.buffer();
+    if (asUploaded) return file;    // the author chose these pages
+    const src = await PDFDocument.load(file);
+    const total = src.getPageCount();
+    if (total < 5) return null;     // too short to give pages away
+    const count = Math.max(1, Math.min(8, Math.floor(total * 0.2)));
+    // links inside a page can drag other (paid) pages into the copy, so remove them first
+    for (let i = 0; i < count; i++) src.getPage(i).node.delete(PDFName.of('Annots'));
+    const out = await PDFDocument.create();
+    (await out.copyPages(src, [...Array(count).keys()])).forEach(pg => out.addPage(pg));
+    return Buffer.from(await out.save());
+  }
+  router.get('/api/author-preview/:id', async (req, res) => {
+    try {
+      await ensure([req.params.id]);
+      const p = PRODUCTS[req.params.id];
+      if (!p || p.source !== 'author' || !p.preview) return res.status(404).end();
+      const key = p.ownPreview || p.authorFile.publicId;
+      let hit = previews.get(key);
+      if (!hit || Date.now() - hit.at > 10 * 60 * 1000) {
+        if (previews.size >= 20) previews.delete(previews.keys().next().value);
+        hit = { at: Date.now(), job: buildPreview(key, !!p.ownPreview) };
+        previews.set(key, hit);
+        hit.job.catch(() => previews.delete(key));
+      }
+      const pdf = await hit.job;
+      if (!pdf) return res.status(404).end();
+      res.type('application/pdf').send(pdf);
+    } catch (e) {
+      console.error('[author-catalog] preview failed', req.params.id, e.message || e);
+      res.status(502).end();
+    }
+  });
+
+  // The preview page may be opened before the 1-minute sync has loaded the book.
+  router.get('/preview', async (req, res, next) => { await ensure([String(req.query.id || '')]); next(); });
 
   function startSyncJob() {
     setTimeout(() => { if (!firstSync) firstSync = sync(); }, 3000).unref();
