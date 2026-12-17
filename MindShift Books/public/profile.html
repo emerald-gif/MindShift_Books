@@ -213,7 +213,7 @@ body.editing-profile .sticky-header-stack, body.follow-screen-open .sticky-heade
 .setup-banner-arrow{color:#4f46e5;flex-shrink:0}
 .setup-banner-arrow svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 
-/* ── PUBLISH-YOUR-BOOK TEASER (owner-only, "coming soon" — links to /publish) ── */
+/* ── PUBLISH-YOUR-BOOK TEASER (owner-only, links to MindShift Publishing) ── */
 .publish-banner{display:flex;align-items:center;gap:14px;position:relative;overflow:hidden;width:100%;text-align:left;
   background:linear-gradient(120deg,var(--c-bg,#ffffff) 0%,var(--c-surface,#eef4ff) 55%,var(--c-tonal,#dbe8ff) 100%);border:1.5px solid var(--c-line-ind,#c7d9ff);border-radius:16px;
   padding:16px;margin-bottom:14px;cursor:pointer;font-family:inherit;color:var(--c-ink,#1b1f2a);box-shadow:0 2px 10px rgba(79,70,229,.08)}
@@ -808,8 +808,8 @@ body.editing-profile .sticky-header-stack, body.follow-screen-open .sticky-heade
   <div id="profileJobTitle" class="profile-title" style="display:none"></div>
 
 
-  <!-- PUBLISH-YOUR-BOOK TEASER — owner-only "coming soon". Lives in the Books tab now (rendered by renderBooksSection from this template). -->
-  <template id="publishBannerTpl"><button type="button" class="publish-banner" id="publishBanner" onclick="location.href='/publish'">
+  <!-- PUBLISH-YOUR-BOOK TEASER — owner-only. Lives in the Books tab now (rendered by renderBooksSection from this template). -->
+  <template id="publishBannerTpl"><button type="button" class="publish-banner" id="publishBanner" onclick="location.href='https://publish.mindshiftbooks.shop'">
     <svg class="publish-banner-art" viewBox="0 0 120 90" aria-hidden="true">
       <ellipse cx="68" cy="82" rx="46" ry="4" fill="#9dbcff" opacity=".35"/>
       <g transform="rotate(6 90 78)">
@@ -832,10 +832,9 @@ body.editing-profile .sticky-header-stack, body.follow-screen-open .sticky-heade
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>
     </div>
     <div class="publish-banner-txt">
-      <span class="publish-banner-pill">Coming soon</span>
       <div class="publish-banner-title">Got a book in you?</div>
       <div class="publish-banner-sub">Publish it here and reach readers.</div>
-      <div class="publish-banner-link">See details <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg></div>
+      <div class="publish-banner-link">Start publishing <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg></div>
     </div>
   </button></template>
 
@@ -2633,22 +2632,31 @@ async function loadReposts(){
 
 /* ── BOOKS TAB ── */
 async function loadBooks(){
-  // TODO: wire to the real books query when publishing launches, e.g.
-  // allBooks = (await getDocs(query(collection(db,'books'), where('authorUid','==',profileData.uid)))).docs.map(d=>({id:d.id,...d.data()}));
-  allBooks = [];
+  const uid = profileData.uid;
+  try{
+    const r = await fetch('/api/author-books/' + encodeURIComponent(uid));
+    if(!r.ok) throw new Error(r.status);
+    const data = await r.json();
+    if(uid !== profileData.uid) return;
+    allBooks = data.books || [];
+  }catch(e){ console.warn('[profile] books failed', e); allBooks = []; }
   if(activeTab==='book') renderArticles();
 }
+function bookPrice(n){
+  return window.MSBCurrency ? window.MSBCurrency.fmt(n) : '₦' + Number(n).toLocaleString('en-NG');
+}
+window.MSBCurrency && window.MSBCurrency.onChange(()=>{ if(activeTab==='book') renderArticles(); });
 
 function renderBooksSection(sec){
   if(allBooks.length){
     sec.innerHTML = `<div class="book-grid">` + allBooks.map(b=>`
-      <div class="book-card">
+      <a class="book-card" href="/review?id=${encodeURIComponent(b.id)}" style="display:block;text-decoration:none">
         <div class="book-cover">${b.coverUrl?`<img src="${esc(b.coverUrl)}" alt="" loading="lazy">`:''}</div>
         <div class="book-meta">
           <div class="book-title">${esc(b.title||'Untitled')}</div>
-          ${b.price!=null?`<div class="book-price">${esc(b.price)}</div>`:''}
+          <div class="book-price">${esc(bookPrice(b.priceNGN))}${b.originalPriceNGN?` <s style="color:var(--mute);font-weight:500">${esc(bookPrice(b.originalPriceNGN))}</s>`:''}</div>
         </div>
-      </div>`).join('') + `</div>`;
+      </a>`).join('') + `</div>`;
     return;
   }
   const icon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A2.5 2.5 0 016.5 2H20v17H6.5A2.5 2.5 0 004 21.5z"/><path d="M4 21.5A2.5 2.5 0 016.5 19H20v3H6.5A2.5 2.5 0 014 21.5z"/></svg>`;
