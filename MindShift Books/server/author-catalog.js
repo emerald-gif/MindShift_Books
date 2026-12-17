@@ -97,8 +97,20 @@ module.exports = function createAuthorCatalog({ admin, db, PRODUCTS, validateDow
       }
     } catch (e) { console.warn('[author-catalog] sync failed', e.message || e); }
   }
+  // The author's published books, for the Books tab on their profile. Served from memory: no Firestore read per visit.
+  let firstSync = null;
+  router.get('/api/author-books/:uid', async (req, res) => {
+    if (!firstSync) firstSync = sync();          // only matters in the first seconds after a restart
+    await firstSync;
+    const books = [...own].map(id => PRODUCTS[id])
+      .filter(p => p && p.authorUid === req.params.uid)
+      .sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0))
+      .map(p => ({ id: p.id, title: p.title, coverUrl: p.coverUrl, priceNGN: p.priceNGN, originalPriceNGN: p.originalPriceNGN }));
+    res.json({ books });
+  });
+
   function startSyncJob() {
-    setTimeout(sync, 3000).unref();
+    setTimeout(() => { if (!firstSync) firstSync = sync(); }, 3000).unref();
     setInterval(sync, 60 * 1000).unref();
   }
 
