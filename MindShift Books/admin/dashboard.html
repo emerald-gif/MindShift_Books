@@ -3801,8 +3801,8 @@
       return `
       <tr>
         <td>${esc(p.affiliateName)}<br><span class="aff-code" style="font-size:0.72rem;">${esc(p.affiliateCode)}</span></td>
-        <td class="num">${fmtNgn(p.amount)}</td>
-        <td class="bank-cell">${esc(bank.bankName || '—')}<br>${esc(bank.accountNumber || '')}<div class="acc-name">${esc(bank.accountName || '')}</div></td>
+        <td class="num">${p.currency === 'USD' ? `<b>SEND $${Number(p.amountUsd || 0).toFixed(2)}</b><div class="acc-name">${fmtNgn(p.amount)} at ₦${Math.round(p.rate || 0).toLocaleString()}/$</div>` : fmtNgn(p.amount)}</td>
+        <td class="bank-cell">${bank.currency === 'USD' ? '<b>USD account</b><br>' : ''}${esc(bank.bankName || '—')}<br>${esc(bank.accountNumber || '')}<div class="acc-name">${esc(bank.accountName || '')}</div>${bank.currency === 'USD' ? `<div class="acc-name">SWIFT ${esc(bank.swift || '—')} · ${esc(bank.country || '')}${bank.routing ? ' · Routing ' + esc(bank.routing) : ''}</div>` : ''}</td>
         <td>
           <span class="aff-badge ${cls[st] || 'owed'}">${label[st] || esc(st)}</span>
           ${st === 'paid' ? `<div class="paid-meta">${fmtDateTime(p.paidAt)}${p.processedBy ? ' · by ' + esc(p.processedBy) : ''}</div>` : ''}
