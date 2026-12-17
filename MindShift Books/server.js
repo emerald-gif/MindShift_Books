@@ -298,6 +298,9 @@ app.get('/books/all', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'all-books.html'));
 });
 
+// Publishing is live on its own site. Registered before express.static so the old coming-soon page is never served.
+app.get(['/publish', '/publish.html'], (req, res) => res.redirect(302, 'https://publish.mindshiftbooks.shop'));
+
 // Book page — registered HERE, before express.static (whose `extensions:['html']` fallback would otherwise
 // serve review.html as-is and this handler would never run). The share preview (WhatsApp, X, Facebook, Google) is read from the HTML the server sends,
 // not from the page's JavaScript, so for /review?id=<book> we write that book's own title, summary and
