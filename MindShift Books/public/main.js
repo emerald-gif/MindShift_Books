@@ -253,7 +253,7 @@ window.__msbActiveCat = 'ALL';
 function applyMsbCategoryFilter(code) {
   window.__msbActiveCat = code || 'ALL';
   const active = window.__msbActiveCat;
-  const cards = document.querySelectorAll('#ourBooksGrid .our-book-item, #ourBooksGrid2 .our-book-item, #featuredGrid1 .swiper-card, #featuredGrid2 .swiper-card, #featuredGrid3 .swiper-card, #categoryShelves .swiper-card');
+  const cards = document.querySelectorAll('#ourBooksGrid .swiper-card, #ourBooksGrid2 .swiper-card, #trendingGrid .swiper-card, #featuredGrid1 .swiper-card, #featuredGrid2 .swiper-card, #featuredGrid3 .swiper-card, #categoryShelves .swiper-card');
   cards.forEach(card => {
     const match = active === 'ALL' || card.dataset.msbCat === active;
     card.style.display = match ? '' : 'none';
@@ -264,7 +264,7 @@ function applyMsbCategoryFilter(code) {
     sec.style.display = active === 'ALL' ? (thin ? 'none' : '') : (sec.dataset.cat === active ? '' : 'none');
     const t = sec.querySelector('.swiper-track'); if (t && window.updateSwiperArrows) window.updateSwiperArrows(t);
   });
-  ['ourBooksSection', 'ourBooksSection2', 'featuredSection', 'featuredSection2', 'featuredSection3'].forEach(id => {
+  ['ourBooksSection', 'trendingSection', 'ourBooksSection2', 'featuredSection', 'featuredSection2', 'featuredSection3'].forEach(id => {
     const sec = document.getElementById(id);
     if (!sec) return;
     const track = sec.querySelector('.swiper-track, .product-grid');
@@ -352,83 +352,40 @@ function priceBlockHtml(p, shelf) {
     </div>`;
 }
 
-// Small "Trending" / "New" badge for the top-left of a cover. Trending (top 5 overall, last 7 days) wins over New.
-function cardBadgeHtml(p) {
-  if (p.trendingRank && p.trendingRank <= 5 && p.trendingScore > 0) return '<span class="card-badge card-badge--hot">Trending</span>';
-  if (p.isNew) return '<span class="card-badge card-badge--new">New</span>';
-  return '';
-}
+// Trending / New used to be stamped on every cover. They now live in their own shelves ("Trending Now",
+// "New Releases"), so covers stay clean.
+function cardBadgeHtml() { return ''; }
 
-// A buyable book (yours, or an author's) drawn as a compact shelf card: price + add-to-cart instead of "Find on Amazon".
-function shelfBuyCard(p) {
+// One card for every book: clean cover, title, author, then price + cart (or "Find on Amazon" for outside picks).
+// Tapping the cover or title opens the details, so there is no separate Details button.
+function bookCoverHtml(p) {
   return `
     <div class="card-cover-wrap" data-product-id="${escapeHtml(p.id || '')}" data-action="review" style="cursor:pointer;">
       <img src="${escapeHtml(p.coverMd || p.cover || '')}"${p.coverSm ? ` srcset="${escapeHtml(p.coverSm)} 360w, ${escapeHtml(p.coverMd || p.coverSm)} 720w" sizes="(min-width:700px) 220px, 46vw"` : ''} class="ebook-cover" alt="${escapeHtml(p.title || 'ebook')}" decoding="async" loading="lazy"/>
-      ${cardBadgeHtml(p)}
       ${wishlistToggleButton(p.id, { cardOverlay: true })}
     </div>
-    <div class="card-meta-row">${genreTagHtml(p.genre)}</div>
-    <div class="title">${escapeHtml(p.title || '')}</div>
-    <div class="card-author">${escapeHtml(p.author || '')}</div>
-    ${priceBlockHtml(p, true)}
-    <div class="card-actions button-group" style="width:100%;margin-top:auto;">
-      <button class="btn review-btn" data-product-id="${escapeHtml(p.id || '')}" data-action="review">Details</button>
+    <div class="title" data-product-id="${escapeHtml(p.id || '')}" data-action="review" style="cursor:pointer;">${escapeHtml(p.title || '')}</div>
+    <div class="card-author">${escapeHtml(p.author || '')}</div>`;
+}
+function shelfBuyCard(p) {
+  return bookCoverHtml(p) + `
+    <div class="bk-foot">
+      ${priceBlockHtml(p, true)}
       ${cartToggleButton(p.id)}
-    </div>
-  `;
+    </div>`;
 }
 
-// mode: 'our' = the New Releases row, 'shelf' = a swiper shelf, anything else = grids/search.
+// mode is kept for callers; every grid and shelf now uses the same card.
 function productCardInner(p, mode) {
   const buyable = p.category === 'ours' || p.source === 'author';
-  const isFeatured = !buyable;
-  if (buyable && (mode === 'shelf' || (mode !== 'our' && p.category !== 'ours'))) return shelfBuyCard(p);
-
-  if (isFeatured) {
-    // Recommended read — compact grid card with container
-    return `
-      <div class="card-cover-wrap" data-product-id="${escapeHtml(p.id || '')}" data-action="review" style="cursor:pointer;">
-        <img src="${escapeHtml(p.coverMd || p.cover || '')}"${p.coverSm ? ` srcset="${escapeHtml(p.coverSm)} 360w, ${escapeHtml(p.coverMd || p.coverSm)} 720w" sizes="(min-width:700px) 220px, 46vw"` : ''} class="ebook-cover" alt="${escapeHtml(p.title || 'ebook')}" decoding="async" loading="lazy"/>
-        ${cardBadgeHtml(p)}
-        ${wishlistToggleButton(p.id, { cardOverlay: true })}
-      </div>
-      <div class="card-meta-row">
-        ${genreTagHtml(p.genre)}
-        ${p.pages ? `<span class="card-pages">${escapeHtml(String(p.pages))} pages</span>` : ''}
-      </div>
-      <div class="title">${escapeHtml(p.title || '')}</div>
-      <div class="card-author">${escapeHtml(p.author || '')}</div>
-      <div class="card-actions button-group" style="width:100%;margin-top:auto;">
-        <button class="btn review-btn" data-product-id="${escapeHtml(p.id || '')}" data-action="review">Details</button>
-        <a class="btn buy-btn find-on-amazon-btn" href="${escapeHtml(p.externalUrl || '#')}" target="_blank" rel="noopener noreferrer">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" style="vertical-align:-2px;margin-right:4px;"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
-          <span class="amz-label">Find on Amazon</span>
-        </a>
-      </div>
-    `;
-  }
-
-  // Our book — no container, just cover + content below
-  const price = formatPrice(p);
-  const orig = p.originalPriceNGN ? money(p.originalPriceNGN) : null;
-  const pct  = (p.originalPriceNGN && p.priceNGN) ? Math.round((1 - p.priceNGN / p.originalPriceNGN) * 100) : null;
-
-  return `
-    <div class="our-spotlight-head">
-      <h3>What Readers Are Loving</h3>
-    </div>
-    <div class="card-cover-wrap" data-product-id="${escapeHtml(p.id || '')}" data-action="review" style="cursor:pointer;">
-      <img src="${escapeHtml(p.coverMd || p.cover || '')}"${p.coverSm ? ` srcset="${escapeHtml(p.coverSm)} 360w, ${escapeHtml(p.coverMd || p.coverSm)} 720w" sizes="(min-width:700px) 240px, 60vw"` : ''} class="our-cover" alt="${escapeHtml(p.title || 'ebook')}" decoding="async" loading="lazy"/>
-      ${cardBadgeHtml(p)}
-        ${wishlistToggleButton(p.id, { cardOverlay: true })}
-    </div>
-    <div class="our-title" data-product-id="${escapeHtml(p.id || '')}" data-action="review" style="cursor:pointer;">${escapeHtml(p.title || '')}</div>
-    ${priceBlockHtml(p, false)}
-    <div class="our-actions">
-      <button class="btn review-btn" data-product-id="${escapeHtml(p.id || '')}" data-action="review">Details</button>
-      ${cartToggleButton(p.id)}
-    </div>
-  `;
+  if (buyable) return shelfBuyCard(p);
+  return bookCoverHtml(p) + `
+    <div class="bk-foot bk-foot--ext">
+      <a class="bk-amz find-on-amazon-btn" href="${escapeHtml(p.externalUrl || '#')}" target="_blank" rel="noopener noreferrer">
+        <span class="amz-label">Find on Amazon</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="13" height="13" aria-hidden="true"><path d="M7 17L17 7"/><polyline points="8 7 17 7 17 16"/></svg>
+      </a>
+    </div>`;
 }
 
 // Cart icon markup used for the round add/remove-from-cart button on cards
@@ -457,9 +414,9 @@ function renderGrid(grid, list, emptyMessage) {
   const isSwiper = grid.classList.contains('swiper-track');
   list.forEach(p => {
     const card = document.createElement('div');
-    card.className = isOurBooks ? 'our-book-item' : (isSwiper ? 'swiper-card' : 'product-card');
+    card.className = 'bk-card ' + ((isOurBooks || isSwiper) ? 'swiper-card' : 'product-card');
     card.dataset.msbCat = genreToMsbCat(p.genre) || '';
-    card.innerHTML = productCardInner(p, isOurBooks ? 'our' : (isSwiper ? 'shelf' : 'grid'));
+    card.innerHTML = productCardInner(p);
     grid.appendChild(card);
   });
   if (isSwiper) updateSwiperArrows(grid);
@@ -794,24 +751,39 @@ function buildNewReleases(curated) {
   const add = p => { if (p && !seen.has(p.id)) { seen.add(p.id); out.push(p); } };
   curated.forEach(add);
   PRODUCTS.filter(p => p.source === 'author' && p.isNew).sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0)).forEach(add);
-  PRODUCTS.filter(p => p.trendingRank && p.trendingRank <= 3 && p.trendingScore > 0).sort((a, b) => a.trendingRank - b.trendingRank).forEach(add);
   return out.slice(0, 12);
 }
+
+// Trending first, then newest, then your own titles, then A-Z.
+const msbByTrend = (a, b) =>
+  (b.trendingScore || 0) - (a.trendingScore || 0) ||
+  (b.publishedAt || 0) - (a.publishedAt || 0) ||
+  ((a.category === 'ours' ? 0 : 1) - (b.category === 'ours' ? 0 : 1)) ||
+  String(a.title || '').localeCompare(String(b.title || ''));
+
+// The one source of truth for every shelf AND its "View all" page (/books/all?view=new|trending|recommended or ?cat=CODE).
+function msbBookList(view, cat) {
+  const ours = {}; PRODUCTS.filter(p => p.category === 'ours').forEach(p => { ours[p.id] = p; });
+  const pick = ids => ids.map(id => ours[id]).filter(Boolean);
+  if (view === 'new') return buildNewReleases(pick(OUR_BOOKS_SWIPER_ORDER));
+  if (view === 'recommended') return pick(OUR_BOOKS_SWIPER_ORDER_2);
+  if (view === 'trending') return PRODUCTS.filter(p => (p.trendingScore || 0) > 0).sort((a, b) => (a.trendingRank || 999) - (b.trendingRank || 999) || msbByTrend(a, b));
+  let list = PRODUCTS.slice();
+  if (cat && cat !== 'ALL') list = list.filter(p => (genreToMsbCat(p.genre) || 'OTHER') === cat);
+  return list.sort(msbByTrend);
+}
+window.msbBookList = msbBookList;
 
 function renderCategoryShelves(container) {
   const cats = window.MSB_CATEGORIES || [];
   const buckets = {};
   PRODUCTS.forEach(p => { const code = genreToMsbCat(p.genre) || 'OTHER'; (buckets[code] = buckets[code] || []).push(p); });
-  const byTrend = (a, b) =>
-    (b.trendingScore || 0) - (a.trendingScore || 0) ||
-    (b.publishedAt || 0) - (a.publishedAt || 0) ||
-    ((a.category === 'ours' ? 0 : 1) - (b.category === 'ours' ? 0 : 1)) ||
-    String(a.title || '').localeCompare(String(b.title || ''));
+  const byTrend = msbByTrend;
   const order = code => { const i = cats.findIndex(c => c.code === code); return i < 0 ? 99 : i; };
   const shelves = Object.keys(buckets).map(code => {
     const list = buckets[code].slice().sort(byTrend);
     const meta = cats.find(c => c.code === code);
-    return { code, label: meta ? meta.label : 'More Great Reads', emoji: meta ? meta.emoji : '📚', list,
+    return { code, label: meta ? meta.label : 'More Great Reads', list,
              heat: list.slice(0, 3).reduce((t, p) => t + (p.trendingScore || 0), 0) };
   }).sort((a, b) => (a.code === 'OTHER') - (b.code === 'OTHER') || b.heat - a.heat || b.list.length - a.list.length || order(a.code) - order(b.code));
 
@@ -819,8 +791,8 @@ function renderCategoryShelves(container) {
   container.innerHTML = shelves.map(s => `
     <section class="hero cat-shelf" data-cat="${escapeHtml(s.code)}" data-thin="${s.list.length < 2 ? '1' : '0'}" style="margin-top:28px">
       <div class="section-head"><div class="section-label-row">
-        <h2>${s.emoji} ${escapeHtml(s.label)}</h2>
-        ${s.code !== 'OTHER' ? `<button type="button" class="section-view-all cat-viewall" data-cat="${escapeHtml(s.code)}">View all <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg></button>` : ''}
+        <h2>${escapeHtml(s.label)}</h2>
+        <a class="section-view-all" href="/books/all?cat=${encodeURIComponent(s.code)}">View all <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg></a>
       </div></div>
       <div class="swiper-wrap"><div class="swiper-track" aria-live="polite"></div>${arrow('next', '9 18 15 12 9 6')}${arrow('prev', '15 18 9 12 15 6')}</div>
     </section>`).join('');
@@ -828,14 +800,6 @@ function renderCategoryShelves(container) {
     renderGrid(sec.querySelector('.swiper-track'), shelves[i].list, 'No books yet.');
     wireSwiperWrap(sec.querySelector('.swiper-wrap'));
   });
-  if (!container.dataset.wired) {
-    container.dataset.wired = '1';
-    container.addEventListener('click', (e) => {
-      const b = e.target.closest('.cat-viewall'); if (!b) return;
-      if (window.msbSelectCategory) window.msbSelectCategory(b.dataset.cat); else if (window.applyMsbCategoryFilter) window.applyMsbCategoryFilter(b.dataset.cat);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-  }
 }
 
 function renderProducts() {
@@ -877,6 +841,13 @@ function renderProducts() {
   const newReleases = shelvesEl ? buildNewReleases(ourSwiperBooks) : ourSwiperBooks;
   if (ourSection) ourSection.style.display = newReleases.length ? '' : 'none';
   renderGrid(ourGrid, newReleases, 'No books yet — check back soon.');
+
+  const trendSection = document.getElementById('trendingSection');
+  if (trendSection) {
+    const trending = msbBookList('trending').slice(0, 12);
+    trendSection.style.display = trending.length >= 3 ? '' : 'none';
+    renderGrid(document.getElementById('trendingGrid'), trending, '');
+  }
 
   if (ourSection2) ourSection2.style.display = ourSwiperBooks2.length ? '' : 'none';
   renderGrid(ourGrid2, ourSwiperBooks2, 'No books yet — check back soon.');

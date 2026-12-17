@@ -1,0 +1,133 @@
+/* Bookstore look — shared by /books (shelves) and /books/all (full catalogue).
+   Loaded after styles.css and each page's own <style>, so these rules win on purpose.
+   Colours come from the theme variables, so light and dark mode both work. */
+
+/* ── Section headers: bold title, quiet subtitle, plain "View all" link ───────────────────────── */
+.section-head { margin-bottom: 14px; }
+.section-label-row { align-items: baseline; flex-wrap: nowrap; gap: 14px; }
+.section-head h2 {
+  font-size: 1.3rem; font-weight: 800; letter-spacing: -0.025em; line-height: 1.2;
+  color: var(--primary); min-width: 0;
+}
+.section-sub {
+  margin: 4px 0 0; font-size: 0.82rem; line-height: 1.4; font-weight: 500;
+  color: var(--c-sub2, #64748b);
+}
+.section-label-row .section-view-all {
+  margin-left: auto; flex-shrink: 0; display: inline-flex; align-items: center; gap: 2px;
+  padding: 4px 0 4px 8px; background: none; border-radius: 0;
+  color: var(--c-ind, #4f46e5); font-size: 0.84rem; font-weight: 700; text-decoration: none;
+  transition: gap 0.18s ease, opacity 0.18s ease;
+}
+.section-label-row .section-view-all:hover { background: none; color: var(--c-ind, #4338ca); gap: 5px; opacity: 0.85; }
+#categoryShelves .cat-shelf { margin-top: 36px !important; }
+
+/* ── The book card (shelves + catalogue) ─────────────────────────────────────────────────────── */
+.bk-card {
+  background: transparent !important; box-shadow: none !important; border: 0 !important;
+  border-radius: 0 !important; padding: 0 !important; margin: 0;
+  display: flex; flex-direction: column; align-items: stretch; text-align: left; min-width: 0; height: auto;
+}
+.bk-card .card-cover-wrap {
+  display: block; width: 100%; border-radius: 12px; overflow: hidden; position: relative;
+  background: var(--c-surface, #eef2f6);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), 0 12px 26px -12px rgba(15, 23, 42, 0.38);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+@media (hover: hover) {
+  .bk-card:hover .card-cover-wrap {
+    transform: translateY(-3px);
+    box-shadow: 0 2px 4px rgba(15, 23, 42, 0.08), 0 18px 32px -12px rgba(15, 23, 42, 0.48);
+  }
+}
+.bk-card .ebook-cover {
+  display: block; width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover;
+  border-radius: 0; box-shadow: none;
+}
+.bk-card .title {
+  margin: 11px 0 0; font-size: 0.88rem; font-weight: 700; line-height: 1.3; letter-spacing: -0.005em;
+  text-align: left; color: var(--primary);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  min-height: 2.6em;
+}
+.bk-card .card-author {
+  margin: 3px 0 0; font-size: 0.76rem; font-weight: 500; text-align: left; color: var(--c-sub2, #64748b);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* price (left) + round cart button (right), pinned to the bottom so every card lines up */
+.bk-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: 0; padding-top: 10px; min-height: 52px;
+}
+.bk-foot .card-price-block { flex: 1; min-width: 0; margin: 0; width: auto; gap: 2px; align-items: flex-start; text-align: left; }
+.bk-foot .card-price { font-size: 1.02rem; font-weight: 800; letter-spacing: -0.01em; color: var(--primary); }
+.bk-foot .card-price-subrow { justify-content: flex-start; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; }
+.bk-foot .card-price-old { font-size: 0.76rem; font-weight: 500; color: var(--c-mute, #94a3b8); }
+.bk-foot .card-discount-badge {
+  background: none; border: 0; padding: 0; border-radius: 0;
+  font-size: 0.74rem; font-weight: 700; color: #16a34a; letter-spacing: 0;
+}
+.bk-foot .card-price-ends { font-size: 0.68rem; font-weight: 600; color: #b45309; }
+.bk-foot .cart-icon-btn { flex: none; width: 38px; height: 38px; border-width: 1.5px; align-self: flex-start; }
+
+/* outside picks: one calm link-style button instead of price + cart */
+.bk-foot--ext { padding-top: 12px; }
+.bk-amz {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%;
+  padding: 9px 10px; border-radius: 10px; text-decoration: none; cursor: pointer;
+  border: 1.5px solid var(--c-line, #e2e8f0); background: var(--c-bg, #fff); color: var(--primary);
+  font-size: 0.78rem; font-weight: 700; transition: border-color 0.15s ease, color 0.15s ease;
+}
+.bk-amz:hover { border-color: var(--c-ind, #4f46e5); color: var(--c-ind, #4f46e5); }
+.bk-amz .amz-label { display: inline !important; }
+
+/* ── Shelves: roomier swipe rows ─────────────────────────────────────────────────────────────── */
+.swiper-track { gap: 14px; padding: 6px 2px 10px; }
+.swiper-card.bk-card { flex: 0 0 calc((100% - 14px) / 2.35); }
+#ourBooksGrid, #ourBooksGrid2, #trendingGrid { padding: 6px 2px 10px; margin-bottom: 0; }
+@media (min-width: 640px) {
+  .swiper-track { gap: 18px; }
+  .swiper-card.bk-card { flex-basis: calc((100% - 3 * 18px) / 3.4); }
+  .bk-card .title { font-size: 0.92rem; }
+}
+@media (min-width: 1000px) {
+  .swiper-track { gap: 20px; }
+  .swiper-card.bk-card { flex-basis: calc((100% - 4 * 20px) / 4.4); }
+}
+
+/* ── /books/all — the catalogue page ─────────────────────────────────────────────────────────── */
+.ab-hero { margin: 6px 0 16px; }
+.ab-title { margin: 0; font-size: 1.7rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; color: var(--primary); }
+.ab-lead { margin: 6px 0 0; font-size: 0.9rem; color: var(--c-sub2, #64748b); font-weight: 500; line-height: 1.45; }
+
+.ab-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 18px; }
+.ab-count { font-size: 0.84rem; font-weight: 600; color: var(--c-sub2, #64748b); white-space: nowrap; }
+.ab-sort { position: relative; flex-shrink: 0; }
+.ab-sort select {
+  appearance: none; -webkit-appearance: none; cursor: pointer; font: inherit; font-size: 0.82rem; font-weight: 700;
+  color: var(--primary); background: var(--c-bg, #fff); border: 1.5px solid var(--c-line, #e2e8f0);
+  border-radius: 999px; padding: 8px 32px 8px 14px;
+}
+.ab-sort::after {
+  content: ""; position: absolute; right: 14px; top: 50%; width: 6px; height: 6px; pointer-events: none;
+  border: solid var(--c-sub2, #64748b); border-width: 0 2px 2px 0; transform: translateY(-70%) rotate(45deg);
+}
+
+.ab-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 14px; }
+@media (min-width: 640px) { .ab-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px 20px; } }
+@media (min-width: 1000px) { .ab-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 34px 22px; } }
+.ab-grid .bk-card { animation: bk-in 0.35s ease both; }
+@keyframes bk-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ab-grid .bk-card { animation: none; } .bk-card .card-cover-wrap { transition: none; } }
+
+.ab-skel-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 14px; }
+@media (min-width: 640px) { .ab-skel-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px 20px; } }
+@media (min-width: 1000px) { .ab-skel-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.ab-skel-card .ab-skel { border-radius: 12px; }
+.ab-skel-card .ab-skel-cover { aspect-ratio: 2 / 3; width: 100%; }
+.ab-skel-card .ab-skel-line { height: 11px; margin-top: 10px; border-radius: 6px; }
+
+.ab-empty-box { grid-column: 1 / -1; text-align: center; padding: 56px 16px; color: var(--c-sub2, #64748b); }
+.ab-empty-box strong { display: block; font-size: 1.02rem; color: var(--primary); margin-bottom: 6px; }
+.ab-empty-box a { color: var(--c-ind, #4f46e5); font-weight: 700; text-decoration: none; }
