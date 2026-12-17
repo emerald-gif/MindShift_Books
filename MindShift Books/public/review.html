@@ -1003,7 +1003,12 @@ function renderBookDetail(prod) {
   document.title = `${prod.title} | MindShift Books`;
   // Author shown under "Book details" — defined here (not in loadBookDetail) because this function renders it.
   const authorName = prod.author || 'MindShift Books';
-  const authorInfo = AUTHOR_BIOS[authorName] || null;
+  const ap = prod.authorProfile;
+  const authorInfo = prod.source === 'author'
+    ? (ap ? { img: ap.photo, bio: ap.bio, link: ap.link } : null)
+    : AUTHOR_BIOS[authorName] || null;
+  // Wraps the author's name/picture so tapping it opens their profile.
+  const toProfile = (html) => authorInfo && authorInfo.link ? `<a href="${escapeHtml(authorInfo.link)}" style="color:inherit;text-decoration:none">${html}</a>` : html;
 
   // Store preview images globally
   _previewImages = (prod.reviewImages || []);
@@ -1050,7 +1055,7 @@ function renderBookDetail(prod) {
       <div class="bk2-info">
         ${prod.genre ? `<div class="bk2-genre">${escapeHtml(prod.genre)}</div>` : ''}
         <h1 class="bk2-title">${escapeHtml(prod.title || '')}</h1>
-        <div class="bk2-by">by <strong>${escapeHtml(prod.author || 'MindShift Books')}</strong></div>
+        <div class="bk2-by">by ${toProfile(`<strong>${escapeHtml(authorName)}</strong>`)}</div>
         <div class="bk2-share-row">
           <button type="button" class="bk2-share-btn" data-action="copy-book-link" data-product-id="${escapeHtml(prod.id || '')}" data-short="${escapeHtml(prod.shortCode || '')}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -1147,15 +1152,15 @@ function renderBookDetail(prod) {
     <!-- ── About the author ── -->
     <section class="bk-section" id="bkAuthorSection">
       <h2 class="bk-h">About the author</h2>
-      <div class="bk-author">
+      <${authorInfo && authorInfo.link ? 'a' : 'div'} class="bk-author"${authorInfo && authorInfo.link ? ` href="${escapeHtml(authorInfo.link)}" style="text-decoration:none"` : ''}>
         ${authorInfo && authorInfo.img
-          ? `<img class="bk-author-av" src="/_img?src=${encodeURIComponent(authorInfo.img)}&w=160" alt="${escapeHtml(authorName)}" loading="lazy">`
+          ? `<img class="bk-author-av" src="${escapeHtml(/^https?:/i.test(authorInfo.img) ? authorInfo.img : `/_img?src=${encodeURIComponent(authorInfo.img)}&w=160`)}" referrerpolicy="no-referrer" alt="${escapeHtml(authorName)}" loading="lazy">`
           : `<span class="bk-author-av bk-author-ini">${escapeHtml(authorName.trim().charAt(0).toUpperCase())}</span>`}
         <div class="bk-author-meta">
           <div class="bk-author-name">${escapeHtml(authorName)}</div>
           <div class="bk-author-role">${escapeHtml((authorInfo && authorInfo.role) || 'Author')}</div>
         </div>
-      </div>
+      </${authorInfo && authorInfo.link ? 'a' : 'div'}>
       ${authorInfo && authorInfo.bio ? `<p class="bk-author-bio">${escapeHtml(authorInfo.bio)}</p>` : ''}
       <div class="bk-author-links">
         ${authorInfo && authorInfo.link ? `<a class="bk-author-link" href="${escapeHtml(authorInfo.link)}">View profile</a>` : ''}
