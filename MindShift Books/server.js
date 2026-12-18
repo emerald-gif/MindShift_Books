@@ -2407,6 +2407,7 @@ async function runFoundingCreatorMigration() {
       }
       if (Object.keys(updates).length) await doc.ref.update(updates).catch(err => console.error('[founding-creator] migration write failed for', doc.id, err));
     }
+    if (badgesGranted) queueCreatorBadgeSync();   // new badges were just granted
     await flagRef.set({ done: true, ranAt: admin.firestore.Timestamp.now(), voucherBumped, badgesGranted }, { merge: true });
     console.log('[founding-creator] one-time migration complete:', { voucherBumped, badgesGranted });
   } catch (err) {
@@ -2456,6 +2457,7 @@ async function realignExistingFoundingCreatorsToGrace() {
         realigned++;
       } catch (err) { console.error('[founding-creator] realign failed for', doc.id, err); }
     }
+    if (realigned) queueCreatorBadgeSync();   // those badges just changed status
     await flagRef.set({ done: true, ranAt: admin.firestore.Timestamp.now(), realigned }, { merge: true });
     console.log('[founding-creator] realigned', realigned, 'existing badges into the launch grace period');
   } catch (err) {
