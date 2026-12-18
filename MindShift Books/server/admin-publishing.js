@@ -61,6 +61,8 @@ module.exports = function createAdminPublishing({ admin, db, requireAdminApi, au
     const b = snap.data();
     const upd = { status, updatedAt: TS.now(), reviewedAt: TS.now() };
     if (status === 'published') {
+      // The author took it out of review / off sale themselves (possibly after this admin page was loaded): it stays off until they send it again.
+      if (b.authorHold === true) return res.status(409).json({ error: 'The author took this book out of review or off sale. It can be published again once they send it for review. Refresh the list.' });
       if (!(b.manuscript && b.manuscript.publicId)) return res.status(400).json({ error: 'This book has no PDF yet.' });
       if (!b.coverUrl) return res.status(400).json({ error: 'This book has no cover yet.' });
       if (!(Number(b.priceNGN) > 0)) return res.status(400).json({ error: 'This book has no price.' });
