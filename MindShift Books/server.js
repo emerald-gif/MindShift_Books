@@ -796,7 +796,7 @@ async function syncCreatorBadgeList() {
 }
 function queueCreatorBadgeSync() {            // call after anything that changes a badge's status; bursts become one sync
   if (_cbSyncTimer) return;
-  _cbSyncTimer = setTimeout(() => { _cbSyncTimer = null; syncCreatorBadgeList(); }, 20000);
+  _cbSyncTimer = setTimeout(() => { _cbSyncTimer = null; syncCreatorBadgeList(); }, 3000);
   if (_cbSyncTimer.unref) _cbSyncTimer.unref();
 }
 async function loadCreatorBadgeList() {
@@ -822,7 +822,7 @@ app.get('/api/creator-badges', async (req, res) => {
     } catch (e) {}
   }
   if (!CREATOR_BADGE_READY) { res.set('Cache-Control', 'no-store'); return res.json({ uids: [], at: 0, ready: false }); }
-  res.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
+  res.set('Cache-Control', 'public, max-age=60');
   res.json({ uids: CREATOR_BADGE_UIDS, at: CREATOR_BADGE_AT, ready: true });
 });
 
