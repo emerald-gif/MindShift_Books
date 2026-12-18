@@ -977,7 +977,7 @@ html[data-theme="dark"] body.ds-glass header{background:var(--card)!important}
 </header>
 
 <div id="sidebar-slot"></div>
-<script src="/sidebar-nav.js?v=3"></script>
+<script src="/sidebar-nav.js?v=5"></script>
 <script type="module" src="/messages-nav.js?v=4"></script>
 <script src="/author-live.js"></script>
 <script src="/creator-badge.js?v=5" defer></script>
@@ -1017,8 +1017,13 @@ html[data-theme="dark"] body.ds-glass header{background:var(--card)!important}
      different account logged in since, or the cache is stale). */
   (function(){
     try{
+      // msb_last_signed_in is written by auth.js on every sign-in/sign-out, so it is right on the very
+      // first page after logging in. mindshift_hero_last_uid is only written by THIS page once it has
+      // loaded, so on its own it is empty right after a fresh login — which is the flash you were seeing.
+      var wasIn = localStorage.getItem('msb_last_signed_in');
       var lastUid = localStorage.getItem('mindshift_hero_last_uid');
-      if(lastUid !== null && lastUid !== 'guest'){
+      var known = wasIn === '1' || (wasIn === null && lastUid !== null && lastUid !== 'guest');
+      if(known){
         var bar = document.getElementById('guestBar');
         if(bar) bar.style.display = 'none';
       }
