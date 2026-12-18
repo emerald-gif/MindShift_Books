@@ -811,7 +811,7 @@ html[data-rd-font="mono"][data-rd-size="sm"] .art-body{font-size:14px}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0118 0v6"/><path d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z"/></svg>
       <span>Listen to this article</span>
     </button>
-    <button class="manage-row" onclick="location.href='/write?edit='+article.id">
+    <button class="manage-row" onclick="editContent()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 013 3L12 15l-4 1 1-4z"/></svg>
       <span>Edit</span>
     </button>
@@ -2511,6 +2511,11 @@ window.openShareAsImageFromArticle=function(){
     title: article.title, brief: article.brief,
     image: article.img
   });
+};
+
+window.editContent=function(){
+  if(!article || !article.id) return;
+  location.href='/write?edit='+encodeURIComponent(article.id);
 };
 
 window.openManageSheet=function(){

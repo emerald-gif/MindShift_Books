@@ -671,7 +671,7 @@ html.embed{overscroll-behavior:contain}
     </button>
   </div>
   <div class="manage-body">
-    <button class="manage-row" onclick="location.href='/create-post?edit='+article.id">
+    <button class="manage-row" onclick="editContent()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 013 3L12 15l-4 1 1-4z"/></svg>
       <span>Edit</span>
     </button>
@@ -2520,6 +2520,11 @@ window.openShareAsImageFromArticle=function(){
     // instead, since a share card is a static image and can't play video.
     image: article.videoUrl ? article.thumbnailUrl : (article.images && article.images[0])
   });
+};
+
+window.editContent=function(){
+  if(!article || !article.id) return;
+  location.href='/create-post?edit='+encodeURIComponent(article.id);
 };
 
 window.openManageSheet=function(){
