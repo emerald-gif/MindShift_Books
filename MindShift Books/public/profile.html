@@ -765,7 +765,7 @@ body.editing-profile .sticky-header-stack, body.follow-screen-open .sticky-heade
 </div>
 
 <div id="sidebar-slot"></div>
-<script src="/sidebar-nav.js?v=3"></script>
+<script src="/sidebar-nav.js?v=5"></script>
 <script type="module" src="/messages-nav.js?v=4"></script>
 <script src="/share-image.js"></script>
 <script src="/share-drawer.js?v=5"></script>
@@ -1529,6 +1529,8 @@ async function bootProfile(user){
   if(!uid){ if(seq===authCallSeq) window.location.href='/login'; return; }
   if(seq !== authCallSeq) return; // a newer auth event has since superseded this one
   isOwner = user && user.uid === uid;
+  window.MSB_PROFILE_OWN = !!isOwner;
+  if(window.msbMarkSidebar) window.msbMarkSidebar();   // "My Profile" is only highlighted on your own profile
   const loaded = await loadProfile(uid);
   if(seq !== authCallSeq) return; // stale — a newer call already re-rendered the page
   _loadState = loaded ? 'ok' : 'error';

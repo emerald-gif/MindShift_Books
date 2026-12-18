@@ -250,6 +250,13 @@
           var names = [target].concat(NAV_ALIASES[target] || []);
           on = names.some(function (n) { return path === n || (n !== '/' && path.indexOf(n + '/') === 0); });
           if (target === '/books' && window.MSB_BOOK_ID) on = true;           // a book's short link
+          // "My Profile" only lights up on YOUR profile — not when you're viewing someone else's
+          // (/profile/@name, /profile?uid=…). profile.html sets MSB_PROFILE_OWN once it knows who owns it.
+          if (on && target === '/profile') {
+            var q = new URLSearchParams(location.search);
+            var viewingByName = path.indexOf('/profile/') === 0 || q.get('uid') || q.get('username');
+            on = viewingByName ? window.MSB_PROFILE_OWN === true : true;
+          }
           if (on && target === '/settings') on = frag ? hash === frag : hash !== '#orders';
           if (on && frag && target !== '/settings') on = hash === frag;
         }
