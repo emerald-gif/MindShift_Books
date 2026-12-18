@@ -33,11 +33,19 @@
       .then((snap) => {
         if (!snap.exists()) return null;
         const d = snap.data() || {};
-        return { name: d.name || null, photo: d.photo || null };
+        // Creator badge: same rule as the profile page — only 'active' shows one. This record is live, so it beats the cached badge list.
+        const fc = d.creatorBadge || d.foundingCreator;
+        return { name: d.name || null, photo: d.photo || null, badge: !!(fc && fc.status === 'active') };
       })
       .catch(() => null);
     cache.set(uid, p);
     return p;
+  }
+
+  // creator-badge.js loads deferred, so it may not exist yet when the first lookup finishes.
+  function setBadge(uid, on) {
+    if (window.MSBCreatorBadge) { window.MSBCreatorBadge.set(uid, on); return; }
+    window.addEventListener('load', function () { if (window.MSBCreatorBadge) window.MSBCreatorBadge.set(uid, on); });
   }
 
   async function refresh(db, docFns, root) {
@@ -54,6 +62,7 @@
       Array.from(uids).map(async (uid) => {
         const live = await fetchLiveAuthor(db, docFns, uid);
         if (!live) return;
+        setBadge(uid, live.badge);
         scope.querySelectorAll(`[data-author-uid="${CSS.escape(uid)}"]`).forEach((wrap) => {
           if (live.name) {
             const nameEl = wrap.querySelector('[data-author-name]');
