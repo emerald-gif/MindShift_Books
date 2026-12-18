@@ -1534,7 +1534,10 @@ async function fetchOtherExtras(c){
     getDoc(doc(db,'users',o.uid)).catch(() => null),
     settings.showActivity ? getDoc(doc(db,'presence',o.uid)).catch(() => null) : Promise.resolve(null)
   ]);
-  if(u && u.exists()){ const d = u.data(); o.name = d.name || o.name; o.photo = d.photo || o.photo || ''; o.jobTitle = d.jobTitle || ''; o.username = d.username || ''; o.followerCount = Number(d.followerCount) || 0; }
+  if(u && u.exists()){ const d = u.data(); o.name = d.name || o.name; o.photo = d.photo || o.photo || ''; o.jobTitle = d.jobTitle || ''; o.username = d.username || ''; o.followerCount = Number(d.followerCount) || 0;
+    // Creator badge from this live record (same rule as everywhere: only 'active'); beats the cached list. No extra read.
+    const _fc = d.creatorBadge || d.foundingCreator;
+    if(window.MSBCreatorBadge) window.MSBCreatorBadge.set(o.uid, !!(_fc && _fc.status === 'active')); }
   ensureFollow([o.uid]).then(() => { if(chat === c && c.loaded) renderMsgs(false); }).catch(() => {});   // so the card can show "Following" (cached, so usually free)
   if(p && p.exists()) o.lastActive = ms(p.data().lastActive);
   c.extrasAt = Date.now();
@@ -5327,6 +5330,6 @@ import('/new-badge.js').then(function(m){
   if(slot && m.isNewActive()) slot.appendChild(m.makeNewPill());
 }).catch(function(){});
 </script>
-<script src="/creator-badge.js?v=6" defer></script>
+<script src="/creator-badge.js?v=7" defer></script>
 </body>
 </html>
