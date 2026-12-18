@@ -2276,7 +2276,15 @@ function renderProfileHeader(){
   // name
   const name = profileData.name || 'MindShift Books User';
   nameEl.textContent = name;
-  if(profileData.uid) nameEl.setAttribute('data-badge-uid', profileData.uid);   // Creator badge next to the name (creator-badge.js)
+  if(profileData.uid){
+    nameEl.setAttribute('data-badge-uid', profileData.uid);   // Creator badge next to the name (creator-badge.js)
+    // This page already has the live record, so it decides (same rule as the Creator row): only 'active' shows a badge.
+    // Faded/lost must not keep a badge beside the name — or on this person's posts below — just because the cached list is still old.
+    const _fcLive = (profileData.creatorBadge || profileData.foundingCreator);
+    const _on = !!(_fcLive && _fcLive.status === 'active');
+    const _setBadge = () => window.MSBCreatorBadge && window.MSBCreatorBadge.set(profileData.uid, _on);
+    if(window.MSBCreatorBadge) _setBadge(); else window.addEventListener('load', _setBadge);
+  }
 
   // job title
   if(profileData.jobTitle){
@@ -4314,6 +4322,6 @@ document.getElementById('fbDrawerOverlay')?.addEventListener('click', (e) => {
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="/auth.js"></script>
 <script src="/create-picker.js"></script>
-<script src="/creator-badge.js?v=5" defer></script>
+<script src="/creator-badge.js?v=6" defer></script>
 </body>
 </html>

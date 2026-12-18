@@ -11,7 +11,8 @@
    Cards that appear later (infinite scroll, a chat opening, search results) are caught by a MutationObserver. */
 (function () {
   if (window.MSBCreatorBadge) return;
-  var KEY = 'msb_cb_v1', TTL = 10 * 60 * 1000, uids = null, fetching = null, timer = 0;
+  var KEY = 'msb_cb_v2', TTL = 2 * 60 * 1000, uids = null, fetching = null, timer = 0, over = {};   // over = per-uid truth from a page that already has the live user record (beats the cached list)
+  function has(u) { if (Object.prototype.hasOwnProperty.call(over, u)) return over[u]; return !!(uids && uids.has(u)); }
   var NAME_SEL = '[data-author-name],.acard-author-name,.xcard-author-name,.author-name,.c-name';
 
   var st = document.createElement('style');
@@ -80,22 +81,22 @@
     }
   }
   function apply(root) {
-    if (!uids) return;
+    if (!uids && !Object.keys(over).length) return;
     var scope = root && root.querySelectorAll ? root : document;
     // 1) drop badges that no longer belong (list changed, or a header was reused for someone else)
     document.querySelectorAll('.msb-cb').forEach(function (b) {
       var u = b.getAttribute('data-u');
-      if (!uids.has(u) || ownerUid(b) !== u) b.remove();
+      if (!has(u) || ownerUid(b) !== u) b.remove();
     });
     // 2) explicit name elements
     scope.querySelectorAll('[data-badge-uid]').forEach(function (el) {
       var u = el.getAttribute('data-badge-uid');
-      if (u && uids.has(u)) put(el, u);
+      if (u && has(u)) put(el, u);
     });
     // 3) author-live style wrappers
     scope.querySelectorAll('[data-author-uid]').forEach(function (w) {
       var u = w.getAttribute('data-author-uid');
-      if (!u || !uids.has(u)) return;
+      if (!u || !has(u)) return;
       var els = w.querySelectorAll(NAME_SEL), pick = null;
       for (var i = 0; i < els.length; i++) { if (els[i].closest('[data-author-uid]') === w) { pick = els[i]; break; } }
       if (pick) put(pick, u);
@@ -120,5 +121,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 
-  window.MSBCreatorBadge = { refresh: function (root) { load().then(function () { apply(root || document); }); } };
+  window.MSBCreatorBadge = { set: function (uid, on) { if (!uid) return; over[uid] = !!on; apply(document); }, refresh: function (root) { load().then(function () { apply(root || document); }); } };
 })();
