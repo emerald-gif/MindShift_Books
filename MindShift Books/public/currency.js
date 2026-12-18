@@ -101,19 +101,26 @@
       if (t) fetch('/api/currency', { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ currency: c }) }).catch(function () {});
     });
   }
+  var lastSet = 0;
   function syncRemote(tries) {
+    if (Date.now() - lastSet < 10000) return;   // don't undo a change that is still being saved
     authToken().then(function (t) {
       if (!t) { if (tries < 30) setTimeout(function () { syncRemote(tries + 1); }, 500); return; }
       fetch('/api/currency', { headers: { Authorization: 'Bearer ' + t } }).then(function (r) { return r.json(); }).then(function (d) {
+        if (Date.now() - lastSet < 10000) return;
         if (d.currency === 'NGN' || d.currency === 'USD') { if (d.currency !== current || getS(KEY) !== d.currency) { setS(KEY, d.currency); apply(d.currency, false); } }
         else if (getS(KEY) === 'NGN' || getS(KEY) === 'USD') saveRemote(getS(KEY));
       }).catch(function () {});
     });
   }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) syncRemote(30); });
+  window.addEventListener('focus', function () { syncRemote(30); });
+  window.addEventListener('pageshow', function () { syncRemote(30); });
+  setInterval(function () { if (!document.hidden) syncRemote(30); }, 20000);
 
   function apply(c, explicit) {
     current = c;
-    if (explicit) { setS(KEY, c); saveRemote(c); }
+    if (explicit) { setS(KEY, c); lastSet = Date.now(); saveRemote(c); }
     render();
     listeners.forEach(function (fn) { try { fn(c); } catch (e) {} });
     try { window.dispatchEvent(new CustomEvent('msb-currency-changed', { detail: c })); } catch (e) {}
