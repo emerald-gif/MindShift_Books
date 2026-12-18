@@ -101,11 +101,16 @@
       if (t) fetch('/api/currency', { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ currency: c }) }).catch(function () {});
     });
   }
+  // Whose choice is stored here? A different account signing in on this device must not inherit the last person's choice.
+  function uidOf(t) { try { var p = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); return p.user_id || p.sub || ''; } catch (e) { return ''; } }
   var lastSet = 0;
   function syncRemote(tries) {
     if (Date.now() - lastSet < 10000) return;   // don't undo a change that is still being saved
     authToken().then(function (t) {
       if (!t) { if (tries < 30) setTimeout(function () { syncRemote(tries + 1); }, 500); return; }
+      var uid = uidOf(t), owner = getS('msbCurrencyUid');
+      if (uid && owner && owner !== uid) { try { localStorage.removeItem(KEY); } catch (e) {} var fb = getS(AUTO) === 'NGN' || getS(AUTO) === 'USD' ? getS(AUTO) : tzGuess(); if (fb !== current) apply(fb, false); detect().then(function (c) { if (c && getS(KEY) !== 'NGN' && getS(KEY) !== 'USD') { setS(AUTO, c); if (c !== current) apply(c, false); } }); }
+      if (uid) setS('msbCurrencyUid', uid);
       fetch('/api/currency', { headers: { Authorization: 'Bearer ' + t } }).then(function (r) { return r.json(); }).then(function (d) {
         if (Date.now() - lastSet < 10000) return;
         if (d.currency === 'NGN' || d.currency === 'USD') { if (d.currency !== current || getS(KEY) !== d.currency) { setS(KEY, d.currency); apply(d.currency, false); } }
