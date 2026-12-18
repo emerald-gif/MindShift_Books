@@ -782,10 +782,14 @@ async function syncCreatorBadgeList() {
   try {
     const [a, b] = await Promise.all([
       db.collection('users').where('creatorBadge.status', '==', 'active').select().get(),
-      db.collection('users').where('foundingCreator.status', '==', 'active').select().get()     // old field name, kept as a safety net
+      db.collection('users').where('foundingCreator.status', '==', 'active').select('creatorBadge.status').get()     // old field name, kept as a safety net
     ]);
     const set = new Set();
-    a.docs.forEach(d => set.add(d.id)); b.docs.forEach(d => set.add(d.id));
+    a.docs.forEach(d => set.add(d.id));
+    // The old field is only a fallback for people who have no creatorBadge record yet. If they DO have one, that record
+    // is the truth (it's what the profile page reads) — a stale 'active' on the old field must not keep the badge
+    // beside their name after the new record has faded or lost it.
+    b.docs.forEach(d => { if (!d.get('creatorBadge.status')) set.add(d.id); });
     CREATOR_BADGE_UIDS = Array.from(set).sort(); CREATOR_BADGE_AT = Date.now(); CREATOR_BADGE_READY = true;
     await db.collection('meta').doc('creatorBadgeList').set({ uids: CREATOR_BADGE_UIDS, at: admin.firestore.Timestamp.now() });
   } catch (e) { console.warn('[creator-badges] sync failed', e && e.message || e); }
