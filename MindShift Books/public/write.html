@@ -558,6 +558,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
       <button class="tb-btn" title="Insert image" onclick="openBodyImagePicker()">
         <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
       </button>
+      <button class="tb-btn" id="bookBtn" type="button" title="Attach your book" aria-label="Attach your book" onmousedown="event.preventDefault()" onclick="window.MSBAttachBook&&MSBAttachBook.open()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg></button>
       <div class="tb-sep"></div>
       <button class="tb-btn" data-cmd="createLink" title="Link" onclick="toggleLinkPopover(event)">
         <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
@@ -683,6 +684,7 @@ const editId = new URLSearchParams(location.search).get('edit');
 onAuthStateChanged(auth, async user => {
   currentUser = user;
   if(user){
+    if(window.MSBAttachBook) window.MSBAttachBook.setUid(user.uid);
     loadSubmissions();
     if(editId) loadArticleForEdit(editId);
     else loadDraft();
@@ -717,6 +719,7 @@ async function loadArticleForEdit(id){
     document.getElementById('titleInput').value = a.title||'';
     document.getElementById('briefInput').value = a.brief||'';
     document.getElementById('editorBody').innerHTML = a.body||'';
+    if(window.MSBAttachBook) window.MSBAttachBook.hydrate();
     resetEditorHistory();
     if(a.cover) window.previewCover(a.cover);
     if(a.cat){
@@ -1499,6 +1502,7 @@ function loadDraft(){
     if(d.title) document.getElementById('titleInput').value = d.title;
     if(d.brief) document.getElementById('briefInput').value = d.brief;
     if(d.body)  document.getElementById('editorBody').innerHTML = d.body;
+    if(window.MSBAttachBook) window.MSBAttachBook.hydrate();
     resetEditorHistory();
     if(d.cat){
       const pill = document.querySelector(`#catPills .cat-card[data-cat="${d.cat}"]`);
@@ -1828,6 +1832,7 @@ window.submitArticle = async function(){
   try{
     // link + verify @mentions on a copy of the editor; if anything goes wrong, publish the text as written
     try{ const prep = await prepareArticleBody(); body = prep.html || body; mentions = prep.mentions; }catch(e){ console.warn('mention prep failed:', e); }
+    if(window.MSBAttachBook) body = window.MSBAttachBook.clean(body);   // book cards go in as empty placeholders; readers see the live card
     const words = document.getElementById('editorBody').innerText.trim().split(/\s+/).length;
     const readTime = `${Math.max(1,Math.ceil(words/200))} min read`;
 
@@ -2153,6 +2158,158 @@ window.showToast = function(msg){
   function mirror(){ if(!hp) return; hp.disabled = submit.disabled; hp.textContent = (submit.textContent || '').replace(/\s+/g, ' ').trim() || 'Publish'; }
   new MutationObserver(mirror).observe(submit, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
   mirror();
+})();
+</script>
+
+<style id="wr-attach-css">
+/* ── Book cards inside the editor ── */
+.editor-body .msb-book-embed{position:relative;display:flex;align-items:center;gap:14px;margin:22px 0;padding:12px;border:1.5px solid var(--border);border-radius:16px;background:var(--card);user-select:none;-webkit-user-select:none;cursor:default;box-shadow:0 8px 22px -14px rgba(79,70,229,.45)}
+.msb-be-cover{width:56px;height:80px;border-radius:6px;object-fit:cover;flex:none;background:var(--border);box-shadow:0 6px 14px -6px rgba(15,23,42,.5)}
+.msb-be-info{flex:1;min-width:0;display:block;padding-right:30px}
+.msb-be-label{display:block;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--p);margin-bottom:4px}
+.msb-be-title{display:block;font-size:15.5px;font-weight:800;line-height:1.3;color:var(--txt)}
+.msb-be-price{display:block;font-size:13px;color:var(--sub);margin-top:4px}
+.msb-be-x{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;border:none;background:rgba(15,23,42,.08);color:var(--sub);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.msb-be-x svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;pointer-events:none}
+/* ── Pick-a-book sheet ── */
+.wr-bk-note{font-size:13px;color:var(--sub);margin:0 0 12px;line-height:1.5}
+.wr-bk-item{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:10px;margin-bottom:10px;border:1.5px solid var(--border);border-radius:14px;background:var(--card);color:var(--txt);font:inherit;text-align:left;cursor:pointer}
+.wr-bk-item:active{transform:scale(.99)}
+.wr-bk-item img{width:44px;height:62px;border-radius:6px;object-fit:cover;flex:none;background:var(--border)}
+.wr-bk-item .t{flex:1;min-width:0}
+.wr-bk-item .t b{display:block;font-size:14.5px;font-weight:800;line-height:1.3}
+.wr-bk-item .t span{display:block;font-size:13px;color:var(--sub);margin-top:3px}
+.wr-bk-item .t s{color:var(--mute);margin-left:6px}
+.wr-bk-item .add{font-size:12.5px;font-weight:800;color:#fff;background:var(--g);padding:7px 14px;border-radius:99px;flex:none}
+.wr-bk-empty{text-align:center;padding:22px 8px 10px;color:var(--sub);font-size:14px;line-height:1.55}
+.wr-bk-empty a,.wr-bk-empty button{display:inline-block;margin-top:12px;border:none;background:var(--g);color:#fff;font:inherit;font-size:13.5px;font-weight:800;padding:9px 18px;border-radius:99px;text-decoration:none;cursor:pointer}
+.wr-bk-skel{height:82px;border-radius:14px;margin-bottom:10px;background:linear-gradient(90deg,var(--border),transparent,var(--border));background-size:200% 100%;animation:wrbksk 1.2s linear infinite;opacity:.55}
+@keyframes wrbksk{to{background-position:-200% 0}}
+</style>
+<script id="wr-attach-js">
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var ed = $('editorBody'); if(!ed) return;
+  var uid = null, books = null, loading = null, savedRange = null;
+  function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function naira(n){ return '\u20A6' + Number(n || 0).toLocaleString('en-NG'); }
+
+  /* sheet (same shell as the Category sheet) */
+  var back = document.createElement('div'); back.className = 'wr-back';
+  var sheet = document.createElement('div'); sheet.className = 'wr-sheet'; sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-label','Attach your book');
+  sheet.innerHTML = '<div class="wr-sh-hd"><h3>Attach your book</h3><button type="button" id="wrBkDone">Close</button></div><div class="wr-sh-body" id="wrBkBody"></div>';
+  document.body.appendChild(back); document.body.appendChild(sheet);
+  var list = $('wrBkBody');
+
+  function load(){
+    if(books) return Promise.resolve(books);
+    if(!uid) return Promise.reject(new Error('no uid'));
+    if(loading) return loading;
+    loading = fetch('/api/author-books/' + encodeURIComponent(uid))
+      .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function(d){ books = d.books || []; loading = null; return books; })
+      .catch(function(e){ loading = null; throw e; });
+    return loading;
+  }
+  function find(id){ return books ? books.filter(function(b){ return b.id === id; })[0] : null; }
+
+  /* editor preview of one book card */
+  function fill(el){
+    var id = el.getAttribute('data-book-id'), b = find(id);
+    el.setAttribute('contenteditable','false');
+    el.innerHTML = (b && b.coverUrl ? '<img class="msb-be-cover" src="' + esc(b.coverUrl) + '" alt="">' : '<span class="msb-be-cover"></span>') +
+      '<span class="msb-be-info"><span class="msb-be-label">' + (b || !books ? 'Your book \u00B7 readers see a card here' : 'Book not available') + '</span>' +
+      '<span class="msb-be-title">' + esc(b ? b.title : (books ? 'This book is no longer published' : 'Loading\u2026')) + '</span>' +
+      '<span class="msb-be-price">' + (b ? naira(b.priceNGN) : '') + '</span></span>' +
+      '<button type="button" class="msb-be-x" data-be-x="1" aria-label="Remove book"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>';
+  }
+  function hydrate(){
+    var embeds = ed.querySelectorAll('.msb-book-embed');
+    if(!embeds.length) return;
+    embeds.forEach(fill);
+    if(!uid) return;                       // setUid() hydrates again once we know who they are
+    load().then(function(){ ed.querySelectorAll('.msb-book-embed').forEach(fill); }).catch(function(){});
+  }
+
+  function touched(){
+    try{ ed.dispatchEvent(new Event('input', { bubbles: true })); }catch(e){}
+    if(window.updateWordCount) try{ updateWordCount(); }catch(e){}
+  }
+
+  /* insert a card right after the paragraph/list/heading the cursor is in (or at the end) */
+  function insert(id){
+    var el = document.createElement('div');
+    el.className = 'msb-book-embed'; el.setAttribute('data-book-id', id);
+    fill(el);
+    var block = null, r = savedRange;
+    if(r && ed.contains(r.startContainer)){
+      var n = r.startContainer;
+      if(n === ed){ block = ed.childNodes[Math.max(0, r.startOffset - 1)] || null; }
+      else { while(n && n.parentNode !== ed) n = n.parentNode; block = n || null; }
+    }
+    if(block && block.nodeType === 1 && block.classList.contains('msb-book-embed')) block = block;   // cursor sat on a card: go after it
+    if(block) block.after(el); else ed.appendChild(el);
+    /* always leave a line to type on, before and after the card */
+    if(!el.nextElementSibling){ var p = document.createElement('p'); p.innerHTML = '<br>'; el.after(p); }
+    if(!el.previousElementSibling){ var p0 = document.createElement('p'); p0.innerHTML = '<br>'; el.before(p0); }
+    touched();
+    try{ el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }catch(e){}
+  }
+
+  function renderList(state){
+    if(state === 'loading'){ list.innerHTML = '<div class="wr-bk-skel"></div><div class="wr-bk-skel"></div>'; return; }
+    if(state === 'error'){ list.innerHTML = '<div class="wr-bk-empty">Couldn\u2019t load your books.<br><button type="button" id="wrBkRetry">Try again</button></div>'; $('wrBkRetry').onclick = open2; return; }
+    if(!books.length){
+      list.innerHTML = '<div class="wr-bk-empty">You haven\u2019t published a book on MindShift yet.<br>Once you do, you can attach it anywhere in your article.<br><a href="https://publish.mindshiftbooks.shop" target="_blank" rel="noopener">Publish a book</a></div>';
+      return;
+    }
+    list.innerHTML = '<p class="wr-bk-note">The card goes right where your cursor is. You can attach more than one, in different places.</p>' + books.map(function(b){
+      var was = b.originalPriceNGN && b.originalPriceNGN > b.priceNGN ? '<s>' + naira(b.originalPriceNGN) + '</s>' : '';
+      return '<button type="button" class="wr-bk-item" data-id="' + esc(b.id) + '">' +
+        (b.coverUrl ? '<img src="' + esc(b.coverUrl) + '" alt="">' : '<img alt="">') +
+        '<span class="t"><b>' + esc(b.title || 'Untitled') + '</b><span>' + naira(b.priceNGN) + was + '</span></span><span class="add">Add</span></button>';
+    }).join('');
+  }
+  function open2(){
+    back.classList.add('show'); sheet.classList.add('show');
+    if(books){ renderList(); return; }
+    renderList('loading');
+    load().then(function(){ renderList(); ed.querySelectorAll('.msb-book-embed').forEach(fill); }).catch(function(){ renderList('error'); });
+  }
+  function open(){
+    var sel = window.getSelection();
+    savedRange = (sel.rangeCount && ed.contains(sel.getRangeAt(0).commonAncestorContainer)) ? sel.getRangeAt(0).cloneRange() : null;
+    open2();
+  }
+  function close(){ back.classList.remove('show'); sheet.classList.remove('show'); }
+  back.onclick = close; $('wrBkDone').onclick = close;
+  list.addEventListener('click', function(e){ var it = e.target.closest('.wr-bk-item'); if(!it) return; insert(it.getAttribute('data-id')); close(); });
+
+  /* remove a card with its ✕ */
+  ed.addEventListener('click', function(e){
+    var x = e.target.closest('[data-be-x]'); if(!x) return;
+    e.preventDefault();
+    var card = x.closest('.msb-book-embed'); if(card) card.remove();
+    touched();
+  });
+
+  /* What gets saved: an empty placeholder per card (readers get the live cover + price). Cards for books that
+     aren't one of this author's published books are dropped. */
+  function clean(html){
+    var t = document.createElement('template'); t.innerHTML = html;
+    t.content.querySelectorAll('.msb-book-embed').forEach(function(el){
+      var id = el.getAttribute('data-book-id');
+      if(!id || (books && !find(id))){ el.remove(); return; }
+      [].slice.call(el.attributes).forEach(function(a){ if(a.name !== 'class' && a.name !== 'data-book-id') el.removeAttribute(a.name); });
+      el.className = 'msb-book-embed'; el.innerHTML = '';
+    });
+    return t.innerHTML.trim();
+  }
+
+  window.MSBAttachBook = {
+    open: open, hydrate: hydrate, clean: clean,
+    setUid: function(u){ uid = u; books = null; hydrate(); }
+  };
 })();
 </script>
 <div class="af-back" id="afBack"></div>

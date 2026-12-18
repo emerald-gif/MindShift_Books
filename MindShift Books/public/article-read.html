@@ -1454,26 +1454,42 @@ function fmtRel(ts){
    Here it becomes a live card (cover, title, current price) that opens the
    book's review screen. Price/cover always come from /api/products. */
 let _bookEmbedCache = null;
+const _authorBooksCache = {};
 async function hydrateBookEmbeds(){
   const embeds = document.querySelectorAll('.art-body .msb-book-embed[data-book-id]');
   if(!embeds.length) return;
+  /* Articles written by a member: a card only shows if the book is one of THAT author's own
+     published books. MindShift's own (admin) articles can recommend any book in the store. */
+  const uid = article && article.authorUid;
+  const memberArticle = !!uid && uid !== 'official' && !article.isMindshift;
+  let books = [];
   try{
-    if(!_bookEmbedCache){
-      const r = await fetch('/api/products');
-      if(!r.ok) throw 0;
-      _bookEmbedCache = (await r.json()).products || [];
+    if(memberArticle){
+      if(!_authorBooksCache[uid]){
+        const r = await fetch('/api/author-books/' + encodeURIComponent(uid));
+        if(!r.ok) throw 0;
+        _authorBooksCache[uid] = (await r.json()).books || [];
+      }
+      books = _authorBooksCache[uid];
+    }else{
+      if(!_bookEmbedCache){
+        const r = await fetch('/api/products');
+        if(!r.ok) throw 0;
+        _bookEmbedCache = (await r.json()).products || [];
+      }
+      books = _bookEmbedCache;
     }
   }catch(e){ embeds.forEach(el=>el.remove()); return; }
   embeds.forEach(el=>{
-    const b = _bookEmbedCache.find(p=>p.id===el.getAttribute('data-book-id'));
+    const b = books.find(p=>p.id===el.getAttribute('data-book-id'));
     if(!b){ el.remove(); return; }
-    const cover = b.coverSm || ('/' + String(b.cover||'').replace(/^\/+/,''));
+    const cover = b.coverSm || b.coverUrl || ('/' + String(b.cover||'').replace(/^\/+/,''));
     const price = Number(b.priceNGN)||0, was = Number(b.originalPriceNGN)||0;
     const off = (was>price && price>0) ? Math.round((1-price/was)*100) : 0;
-    const meta = [b.author, b.genre].filter(Boolean).join(' · ');
+    const meta = memberArticle ? (article.author ? 'by ' + article.author : '') : [b.author, b.genre].filter(Boolean).join(' · ');
     el.innerHTML = `<a class="msb-book-card" href="/review?id=${encodeURIComponent(b.id)}">`
       + `<img class="msb-bc-cover" src="${cEsc(cover)}" alt="" loading="lazy">`
-      + `<span class="msb-bc-info"><span class="msb-bc-label">Recommended book</span>`
+      + `<span class="msb-bc-info"><span class="msb-bc-label">${memberArticle ? 'Book by the author' : 'Recommended book'}</span>`
       + `<span class="msb-bc-title">${cEsc(b.title)}</span>`
       + (meta ? `<span class="msb-bc-meta">${cEsc(meta)}</span>` : '')
       + (price ? `<span class="msb-bc-row"><span class="msb-bc-price">₦${price.toLocaleString()}</span>`
