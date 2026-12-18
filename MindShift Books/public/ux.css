@@ -1,0 +1,20 @@
+/* public/ux.css — shared touch + stability rules, loaded on every page.
+   1) Taps: no double-tap-zoom wait, no grey flash, no accidental text selection on buttons.
+   2) Stability: nothing jumps when the scrollbar/keyboard/images appear. */
+html{
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;               /* removes the double-tap-to-zoom delay page-wide; pinch + scroll still work */
+  -webkit-text-size-adjust:100%;text-size-adjust:100%;
+  scrollbar-gutter:stable;                 /* a scrollbar appearing no longer shifts the layout sideways */
+}
+a,button,[role="button"],[onclick],label,summary,select,input[type="checkbox"],input[type="radio"],input[type="submit"],input[type="button"]{
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+}
+button,[role="button"],summary,.btn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,[role="button"]{cursor:pointer}
+/* instant pressed feedback (the :active state needs the tiny touchstart listener in ux.js on iOS) */
+button:not(:disabled):active,[role="button"]:active,a[onclick]:active{opacity:.72;transition:none!important}
+/* children of a button must never steal the tap target (an <svg>/<span> inside a button that gets re-rendered mid-tap = dead tap) */
+button>svg,button>img,[role="button"]>svg,[role="button"]>img{pointer-events:none}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
