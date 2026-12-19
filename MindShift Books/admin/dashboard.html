@@ -638,6 +638,8 @@
     <button class="nav-item" id="tabUsers" data-title="Users" title="Users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H7a4 4 0 00-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M21 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg><span class="nav-text">Users</span></button>
     <button class="nav-item" id="tabCreators" data-title="Creators" title="Creators"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="8" r="3.3"/><path d="M1.8 20a6.7 6.7 0 0113.4 0"/><path d="M18 7v6"/><path d="M15 10h6"/></svg><span class="nav-text">Creators</span></button>
     <button class="nav-item" id="tabCreatorProgram" data-title="Creator Program" title="Creator Program"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M9.5 13.5L7 22l5-3 5 3-2.5-8.5"/></svg><span class="nav-text">Creator Program</span></button>
+    <div class="nav-label">Content Regulation</div>
+    <button class="nav-item" id="tabMute" data-title="Muted Creators" title="Muted Creators"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg><span class="nav-text">Muted Creators</span></button>
     <div class="nav-label">Publishing</div>
     <button class="nav-item" id="tabPublishing" data-title="Publishing" title="Publishing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 012-2h12v16H6a2 2 0 00-2 2V5z"/><path d="M4 19a2 2 0 012-2h12"/></svg><span class="nav-text">Publishing</span><span class="nav-badge amber" id="pubBadge" style="display:none;">0</span></button>
     <div class="nav-label">Finance</div>
@@ -741,6 +743,27 @@
     </div>
 
 
+  </div>
+
+  <div id="mutePage" style="display:none;">
+    <div class="panel full-panel" style="padding-bottom:16px;">
+      <h2 style="margin:0 0 4px;">Mute a creator</h2>
+      <p class="empty" style="padding:0 0 12px;font-size:.8rem;text-align:left;">A muted creator’s content stops appearing in For You, timelines, suggestions and reels for people who don’t follow them. Their profile, search and followers’ Following feed are unchanged. Takes effect on open feeds within a second or two.</p>
+      <div class="ab-tools" style="margin-bottom:14px;">
+        <input type="search" id="muSearch" placeholder="Search by @username, email or name…">
+        <button class="btn-secondary" id="muSearchBtn">Search</button>
+      </div>
+      <table>
+        <tbody id="muResults"><tr><td class="empty">Type at least 2 letters and search.</td></tr></tbody>
+      </table>
+    </div>
+    <div class="panel full-panel" style="padding-bottom:16px;margin-top:16px;">
+      <h2 style="margin:0 0 12px;">Muted now <span id="muCount" style="opacity:.6;font-weight:500;"></span></h2>
+      <table>
+        <thead><tr><th>Creator</th><th>Reason</th><th>Muted</th><th></th></tr></thead>
+        <tbody id="muBody"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody>
+      </table>
+    </div>
   </div>
 
   <div id="usersPage" style="display:none;">
@@ -1926,6 +1949,8 @@
   const tabCreators = document.getElementById('tabCreators');
   const tabCreatorProgram = document.getElementById('tabCreatorProgram');
   const tabUsers = document.getElementById('tabUsers');
+  const tabMute = document.getElementById('tabMute');
+  const mutePage = document.getElementById('mutePage');
   const tabPush = document.getElementById('tabPush');
   const usersPage = document.getElementById('usersPage');
   const pushPage = document.getElementById('pushPage');
@@ -1972,7 +1997,7 @@
   document.getElementById('navScrim').addEventListener('click', () => document.body.classList.remove('nav-open'));
 
   function setActiveTab(active) {
-    [tabOverview, tabAbandoned, tabAffiliates, tabPublishing, tabPayouts, tabBroadcast, tabCreators, tabCreatorProgram, tabUsers, tabPush, tabArticles, tabNotifications].forEach(b => b.classList.toggle('active', b === active));
+    [tabOverview, tabAbandoned, tabAffiliates, tabPublishing, tabPayouts, tabBroadcast, tabCreators, tabCreatorProgram, tabUsers, tabMute, tabPush, tabArticles, tabNotifications].forEach(b => b.classList.toggle('active', b === active));
     const tt = document.getElementById('topTitle'); if (tt) tt.textContent = active.getAttribute('data-title') || '';
     document.body.classList.remove('nav-open');
     // Auto-close the mobile dropdown menu whenever a tab is picked — no
@@ -1988,6 +2013,7 @@
     creatorsPage.style.display = 'none';
     creatorProgramPage.style.display = 'none';
     usersPage.style.display = 'none';
+    mutePage.style.display = 'none';
     pushPage.style.display = 'none';
     articlesPage.style.display = 'none';
     notificationsPage.style.display = 'none';
@@ -2044,6 +2070,67 @@
     creatorProgramPage.style.display = 'block';
     loadFoundingCreators();
   });
+
+  // ── Muted Creators (Content Regulation v1) ──
+  const muEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const muWho = u => `<div style="display:flex;align-items:center;gap:10px;min-width:0;">${u.photo ? `<img src="${muEsc(u.photo)}" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none;">` : `<div style="width:34px;height:34px;border-radius:50%;background:#e5e7eb;flex:none;"></div>`}<div style="min-width:0;"><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;">${muEsc(u.name || 'Unnamed')}</div><div style="font-size:.76rem;opacity:.65;overflow:hidden;text-overflow:ellipsis;">${u.username ? '@' + muEsc(u.username) : ''}${u.email ? ' · ' + muEsc(u.email) : ''}</div></div></div>`;
+  async function muApi(url, opts) {
+    const res = await fetch(url, Object.assign({ headers: { 'Content-Type': 'application/json' } }, opts || {}));
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Something went wrong.');
+    return data;
+  }
+  async function loadMuted() {
+    const body = document.getElementById('muBody');
+    try {
+      const d = await muApi('/api/admin/mute/list');
+      const rows = d.creators || [];
+      document.getElementById('muCount').textContent = rows.length ? '(' + rows.length + ')' : '';
+      body.innerHTML = rows.length ? rows.map(c => `<tr>
+        <td>${muWho(c)}</td>
+        <td>${muEsc(c.reason || '—')}</td>
+        <td class="num">${c.at ? new Date(c.at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : ''}</td>
+        <td><button class="btn-secondary" data-unmute="${muEsc(c.uid)}">Unmute</button></td></tr>`).join('')
+        : '<tr><td colspan="4" class="empty">Nobody is muted.</td></tr>';
+    } catch (e) { body.innerHTML = `<tr><td colspan="4" class="empty">${muEsc(e.message)}</td></tr>`; }
+  }
+  async function muSearch() {
+    const q = document.getElementById('muSearch').value.trim();
+    const out = document.getElementById('muResults');
+    if (q.length < 2) { out.innerHTML = '<tr><td class="empty">Type at least 2 letters and search.</td></tr>'; return; }
+    out.innerHTML = '<tr><td class="empty">Searching…</td></tr>';
+    try {
+      const d = await muApi('/api/admin/mute/search?q=' + encodeURIComponent(q));
+      out.innerHTML = (d.users || []).length ? d.users.map(u => `<tr><td>${muWho(u)}</td><td style="text-align:right;white-space:nowrap;">${u.muted
+        ? `<button class="btn-secondary" data-unmute="${muEsc(u.uid)}">Unmute</button>`
+        : `<button class="btn-secondary" data-mute="${muEsc(u.uid)}" style="border-color:#dc2626;color:#dc2626;">Mute</button>`}</td></tr>`).join('')
+        : '<tr><td class="empty">No one found. Search finds names, emails and usernames that start with what you type.</td></tr>';
+    } catch (e) { out.innerHTML = `<tr><td class="empty">${muEsc(e.message)}</td></tr>`; }
+  }
+  mutePage.addEventListener('click', async ev => {
+    const m = ev.target.closest('[data-mute]'), u = ev.target.closest('[data-unmute]');
+    const btn = m || u; if (!btn || btn.disabled) return;
+    let reason = '';
+    if (m) { reason = window.prompt('Why are you muting this creator? (optional — only admins see this)', ''); if (reason === null) return; }
+    btn.disabled = true;
+    try {
+      await muApi(m ? '/api/admin/mute/' + encodeURIComponent(btn.dataset.mute) : '/api/admin/unmute/' + encodeURIComponent(btn.dataset.unmute),
+        { method: 'POST', body: JSON.stringify(m ? { reason } : {}) });
+      await Promise.all([loadMuted(), document.getElementById('muSearch').value.trim().length >= 2 ? muSearch() : null]);
+    } catch (e) { btn.disabled = false; alert(e.message); }
+  });
+  document.getElementById('muSearchBtn').addEventListener('click', muSearch);
+  document.getElementById('muSearch').addEventListener('keydown', e => { if (e.key === 'Enter') muSearch(); });
+  tabMute.addEventListener('click', () => {
+    setActiveTab(tabMute);
+    rangeSelect.style.display = 'none';
+    loadingWrap.style.display = 'none';
+    content.style.display = 'none';
+    hideAllPages();
+    mutePage.style.display = 'block';
+    loadMuted();
+  });
+
   tabUsers.addEventListener('click', () => {
     setActiveTab(tabUsers);
     rangeSelect.style.display = 'none';
