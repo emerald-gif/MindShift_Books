@@ -981,6 +981,7 @@ html[data-theme="dark"] body.ds-glass header{background:var(--card)!important}
 <div id="sidebar-slot"></div>
 <script src="/sidebar-nav.js?v=5"></script>
 <script type="module" src="/messages-nav.js?v=4"></script>
+<script src="/muted.js?v=1"></script>
 <script src="/author-live.js?v=2"></script>
 <script src="/creator-badge.js?v=6" defer></script>
 <script src="/share-image.js"></script>
@@ -2069,7 +2070,7 @@ onAuthStateChanged(auth, async user => {
   const isAuth = !!user;
   // Header "Follow" pills need to know who you follow: fetch the list once, then reveal / hide the pills.
   if(user){ getMyFollowingUids().then(()=>{ if(seq === authCallSeq) syncFollowPills(); }); }
-  else { _myFollowingCache = null; syncFollowPills(); }
+  else { _myFollowingCache = null; window.MSBMuted && MSBMuted.setFollows(null); syncFollowPills(); }
   try{
     localStorage.setItem(HERO_LASTUID_KEY, user ? user.uid : 'guest');
   }catch{}
@@ -2438,7 +2439,7 @@ async function renderTimeline(code){
   _tlCurrent = code;
   const feed = document.getElementById('timelineFeed'); if(!feed || !tlCat(code)) return;
   const head = `<div class="tl-head"><div class="tl-head-ic">${tlIcon(code)}</div><div><b>${esc(tlShort(code))}</b><small>${esc(tlCat(code).label)}</small></div><button type="button" class="tl-unpin" onclick="tlUnpin('${code}')">Unpin</button></div>`;
-  const build = () => searchArticles().filter(a => a.cat === code).sort((a, b) => _pubMs(b) - _pubMs(a));
+  const build = () => searchArticles().filter(a => a.cat === code && !(window.MSBMuted && MSBMuted.hides(a.authorUid || a.userId))).sort((a, b) => _pubMs(b) - _pubMs(a));
   let list = build();
   const stillHere = () => _tlCurrent === code && activeFeedTab === 'tl:' + code;
   if(!list.length && !_tlCorpusReady()){
@@ -2812,6 +2813,7 @@ async function getMyFollowingUids(){
     const snap = await rgetDocs(query(collection(db,'follows'), where('followerId','==',currentUser.uid)));
     _myFollowingCache = new Set(snap.docs.map(d=>d.data().followingId).filter(Boolean));
   }catch(e){ _myFollowingCache = new Set(); }
+  window.MSBMuted && MSBMuted.setFollows(_myFollowingCache);
   return _myFollowingCache;
 }
 async function loadSugList(excludeUids=[]){
@@ -2826,10 +2828,10 @@ async function loadSugList(excludeUids=[]){
     else    { q=query(collection(db,'users'),limit(10)); }
     const snap=await rgetDocs(q);
     let users=snap.docs.map(d=>({uid:d.id,...d.data()}))
-      .filter(u=>u.uid!==currentUser?.uid && !_dismissedUids.has(u.uid) && !excludeUids.includes(u.uid) && !myFollowing.has(u.uid));
+      .filter(u=>u.uid!==currentUser?.uid && !_dismissedUids.has(u.uid) && !excludeUids.includes(u.uid) && !myFollowing.has(u.uid) && !(window.MSBMuted && MSBMuted.hides(u.uid)));
     if(!users.length && cat){
       const fb=await rgetDocs(query(collection(db,'users'),limit(10)));
-      users=fb.docs.map(d=>({uid:d.id,...d.data()})).filter(u=>u.uid!==currentUser?.uid && !_dismissedUids.has(u.uid) && !myFollowing.has(u.uid));
+      users=fb.docs.map(d=>({uid:d.id,...d.data()})).filter(u=>u.uid!==currentUser?.uid && !_dismissedUids.has(u.uid) && !myFollowing.has(u.uid) && !(window.MSBMuted && MSBMuted.hides(u.uid)));
     }
     renderSugList(users, list);
   }catch(e){ if(list) list.innerHTML=`<div style="padding:16px;text-align:center;color:var(--c-mute,#9ca3af);font-size:13px">Couldn't load suggestions right now.</div>`; }
@@ -2953,7 +2955,7 @@ async function loadPtfRow(idSuffix, excludeUids=[]){
       raw = snap.docs.map(d=>({uid:d.id,...d.data()}));
       _ptfRawCache = { key, users: raw, at: Date.now() };
     }
-    const keep = u => u.uid!==currentUser?.uid && !_ptfDismissed.has(u.uid) && !excludeUids.includes(u.uid) && !myFollowing.has(u.uid);
+    const keep = u => u.uid!==currentUser?.uid && !_ptfDismissed.has(u.uid) && !excludeUids.includes(u.uid) && !myFollowing.has(u.uid) && !(window.MSBMuted && MSBMuted.hides(u.uid));
     let users = rankPeople(raw.filter(keep), 2);
     if(!users.length) users = rankPeople(raw.filter(keep), 1);          // sparse data: relax a little rather than show nothing
     if(!users.length && cat){
@@ -3563,15 +3565,21 @@ function weightedShuffleFeed(items){
 
 function rebuildMergedFeedOrder(){
   if(activeFilter!=='all' || searchQuery) return; // filtered/search views don't use this
-  const articles = getFiltered().map(a=>({...a, type:'article'}));
-  mergedFeedOrder = weightedShuffleFeed([...articles, ...POSTS, ...feedRepostsDeduped(articles)]);
+  const _M = window.MSBMuted, _byAuthor = x => x.authorUid || x.userId || x.reposterUid || null;   // muted creators stay out of For You (followers still see them)
+  const articles = (_M ? _M.filter(getFiltered(), _byAuthor) : getFiltered()).map(a=>({...a, type:'article'}));
+  mergedFeedOrder = weightedShuffleFeed([...articles, ...(_M ? _M.filter(POSTS, _byAuthor) : POSTS), ...(_M ? _M.filter(feedRepostsDeduped(articles), _byAuthor) : feedRepostsDeduped(articles))]);
 }
 
+if(window.MSBMuted) MSBMuted.onChange(function(){
+  mergedFeedOrder = MSBMuted.filter(mergedFeedOrder, x => x.type==='repost' ? (x.reposterUid||null) : (x.authorUid||x.userId||null));
+  ['grid','timelineFeed'].forEach(id => { const el = document.getElementById(id); if(el) MSBMuted.sweep(el); });
+});
 function getMergedFeed(){
   if(activeFilter!=='all' || searchQuery){
-    return getFiltered().map(a=>({...a, type:'article'}));
+    const f = getFiltered().map(a=>({...a, type:'article'}));
+    return (searchQuery || !window.MSBMuted) ? f : MSBMuted.filter(f, x => x.authorUid || x.userId);   // search still finds them
   }
-  return mergedFeedOrder;
+  return window.MSBMuted ? MSBMuted.filter(mergedFeedOrder, x => x.type==='repost' ? (x.reposterUid||null) : (x.authorUid||x.userId||null)) : mergedFeedOrder;
 }
 
 function buildMediaGridHtml(images, postId){
@@ -3640,7 +3648,7 @@ function _rlMap(d){
 }
 async function reelsLoadMore(have){
   const seen = new Set(have);
-  const pick = () => _rl.vids.filter(v=>!seen.has(v.id)).slice(0, 8);
+  const pick = () => _rl.vids.filter(v=>!seen.has(v.id) && !(window.MSBMuted && MSBMuted.hides(v.authorUid))).slice(0, 8);
   let out = pick();
   for(let k=0; k<6 && out.length<8 && !_rl.done; k++){
     const parts = [collection(db,'posts'), where('status','==','published'), orderBy('publishedAt','desc')];
@@ -3756,9 +3764,9 @@ window.openReels = function(startId, ids, preItems){
     onAppend: fresh => reelsRegister(fresh)
   };
   if(Array.isArray(preItems) && preItems.length){
-    cfg.items = preItems;                       // ready-made list (e.g. "Explore more videos")
+    cfg.items = window.MSBMuted ? MSBMuted.filter(preItems, v => v.authorUid) : preItems;   // ready-made list (e.g. "Explore more videos")
   } else if(Array.isArray(ids) && ids.length){
-    const list = ids.map(lookup).filter(Boolean);
+    const list = ids.map(lookup).filter(Boolean).filter(v => !(window.MSBMuted && MSBMuted.hides(v.authorUid)));
     if(list.length) cfg.items = list;
   }
   MSBReels.open(startId, cfg);
@@ -5034,6 +5042,7 @@ async function loadFeedBatch(loaders){
     // The reader pulled / tapped to refresh while this load was in flight — their newer feed is already
     // on screen, so this older result must not paint over it.
     if(myGen !== _feedGen){ _paintedFromCache = false; _feedKeepOrder = false; saveFeedCache(); return out; }
+    if(window.MSBMuted && MSBMuted.any() && currentUser){ try{ await getMyFollowingUids(); }catch(e){} }
     const canMerge = activeFilter==='all' && !searchQuery && mergedFeedOrder.length;
     if(_paintedFromCache && window.scrollY < 150 || !canMerge){
       // First real load after the saved copy was shown, reader still at the top: this IS the new feed.
