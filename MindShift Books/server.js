@@ -4166,6 +4166,10 @@ app.post('/api/pay', optionalUser, payLimiter, async (req, res) => {
     });
     const usdTotal = products.reduce((sum, p) => sum + Number(p.priceUSD || 0), 0);
     const ngnAmount = items.reduce((sum, it) => sum + it.ngn, 0);
+    // Free author books go through the normal checkout at ₦0. A cart of ONLY free books has nothing to charge; a mixed cart
+    // charges just the paid books (the free ones ride along in the same order at ₦0).
+    const freeOnly = ngnAmount === 0 && products.length > 0 && products.every(p => p.isFree);
+    if (freeOnly && !orderUid) return res.status(401).json({ error: 'Please sign in to get free books.', needsSignIn: true });
 
     // Profile-completion voucher — re-checked here, server-side, against the
     // buyer's own account. Never trust a client-supplied voucher amount;
@@ -4204,27 +4208,27 @@ app.post('/api/pay', optionalUser, payLimiter, async (req, res) => {
     // and Paystack can't process a ₦0 transaction anyway. Skip it entirely
     // and fulfill the order immediately: same download tokens, same order
     // record, same delivery email as a paid purchase, just ₦0 charged.
-    if (voucherAmount > 0 && finalAmount === 0) {
+    if (finalAmount === 0 && (voucherAmount > 0 || freeOnly)) {
       const publicBase = process.env.PUBLIC_URL ? process.env.PUBLIC_URL.replace(/\/$/, '') : derivePublicUrl(req);
-      const freeRef = `FREE-${authUid}-${Date.now()}`;
+      const freeRef = `FREE-${orderUid || authUid}-${Date.now()}`;
       const { record } = await fulfillOrder({
         reference: freeRef,
         email,
         buyerName,
-        uid: authUid,
+        uid: orderUid || authUid,
         productIds: ids,
         ngnAmountPaid: 0,
         usdTotal,
         fxRate,
         metadataItems: items,
         publicBase,
-        paymentMethodDisplay: 'Free (Profile Voucher)',
+        paymentMethodDisplay: freeOnly ? 'Free' : 'Free (Profile Voucher)',
         paidAtDate: Date.now(),
-        voucherApplied: true,
+        voucherApplied: voucherAmount > 0,
         voucherAmount,
         affAttribution
       });
-      return res.json({ free: true, status: 'success', reference: freeRef, amount: 0, voucherAmount, data: { reference: record.reference, buyerName: record.buyerName, items: record.items } });
+      return res.json({ free: true, freeOnly, status: 'success', reference: freeRef, amount: 0, voucherAmount, data: { reference: record.reference, buyerName: record.buyerName, items: record.items } });
     }
 
     if (!PAYSTACK_SECRET_KEY) {
@@ -4382,7 +4386,7 @@ async function fulfillOrder({ reference, email, buyerName, uid, productIds, ngnA
         .catch(err => { console.error('[fulfillOrder] FAILED to create affiliate commission', { reference }, err); return []; });
     }
     // Author royalty for books published through MindShift Publishing (after the affiliate commission, which comes out of it).
-    await authorRoyalties.createRoyalties({ reference, metadataItems, voucherApplied, voucherAmount, commissions: createdCommissions, email, buyerName })
+    await authorRoyalties.createRoyalties({ reference, metadataItems, voucherApplied, voucherAmount, commissions: createdCommissions, email, buyerName, uid })
       .catch(err => console.error('[fulfillOrder] FAILED to create author royalty', { reference }, err));
     trending.recordSales((metadataItems || []).map(i => i && i.id));   // counts toward "trending" (once per order — this block is guarded)
     await db.collection('transactions').doc(reference).set({
@@ -4441,7 +4445,7 @@ async function fulfillOrder({ reference, email, buyerName, uid, productIds, ngnA
 
       const amountPaidDisplay = voucherApplied && ngnAmountPaid === 0
         ? `Free (₦${Number(voucherAmount || 0).toLocaleString()} voucher)`
-        : `₦${Number(ngnAmountPaid).toLocaleString()}`;
+        : (ngnAmountPaid === 0 ? 'Free' : `₦${Number(ngnAmountPaid).toLocaleString()}`);
 
       const emailPayload = {
         sender: { name: BREVO_SENDER_NAME, email: BREVO_SENDER_EMAIL },
