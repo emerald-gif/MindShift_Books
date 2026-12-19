@@ -680,6 +680,54 @@ body.editing-profile .sticky-header-stack, body.follow-screen-open .sticky-heade
 .pin-label svg{width:14px;height:14px;transform:rotate(35deg)}
 .pin-wrap .acard{padding-top:12px}
 
+
+/* ── Featured book (under the bio) ── compact on purpose: one row, never taller than ~100px */
+.fb-slot{margin:2px 0 12px;max-width:440px}
+.fb-card{display:flex;align-items:center;gap:13px;padding:11px 12px;background:var(--card);border:1.5px solid var(--border);border-radius:16px;text-decoration:none;color:inherit;transition:border-color .15s,transform .12s}
+.fb-card:active{transform:scale(.985)}
+@media (hover:hover){.fb-card:hover{border-color:var(--p)}}
+.fb-cover{flex:none;width:56px;aspect-ratio:3/4;border-radius:8px;overflow:hidden;background:var(--c-surface,#e6f1ff);box-shadow:0 2px 8px rgba(15,23,42,.16);display:grid;place-items:center;color:var(--p)}
+.fb-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.fb-cover svg{width:22px;height:22px}
+.fb-body{min-width:0;flex:1}
+.fb-eyebrow{font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--p)}
+.fb-title{font-size:15px;font-weight:800;color:var(--txt);line-height:1.28;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;word-break:break-word}
+.fb-row{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+.fb-price{font-size:13px;font-weight:800;color:var(--p)}
+.fb-price s{color:var(--mute);font-weight:500;margin-left:4px}
+.fb-free{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#16a34a;background:rgba(34,197,94,.14);border-radius:999px;padding:3px 9px}
+.fb-go{flex:none;width:30px;height:30px;border-radius:50%;background:var(--c-surface,#e6f1ff);display:grid;place-items:center;color:var(--p)}
+.fb-go svg{width:15px;height:15px}
+.fb-tools{display:flex;gap:14px;margin:7px 4px 0}
+.fb-tools button{font:inherit;font-size:12.5px;font-weight:700;color:var(--sub);background:none;border:0;padding:4px 0;cursor:pointer}
+.fb-tools button:hover{color:var(--p)}
+/* the "Feature a book" prompt: small dashes with gaps (drawn as an SVG rect so the dash size is ours, and it follows light/dark) */
+.fb-add{position:relative;display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;text-align:left;font:inherit;text-decoration:none;color:var(--sub);background:none;border:0;border-radius:16px;padding:13px 14px;cursor:pointer}
+.fb-add .fb-dash{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.fb-add .fb-dash rect{fill:none;stroke:var(--mute);stroke-width:1.7;stroke-dasharray:7 6;stroke-linecap:round;transition:stroke .15s}
+@media (hover:hover){.fb-add:hover .fb-dash rect{stroke:var(--p)}}
+.fb-add:active{transform:scale(.985)}
+.fb-add .fb-plus{flex:none;width:34px;height:34px;border-radius:50%;background:var(--c-surface,#e6f1ff);display:grid;place-items:center;color:var(--p);font-size:20px;line-height:1;font-weight:500}
+.fb-add .fb-ttl{display:block;font-size:14px;font-weight:800;color:var(--txt)}
+.fb-add .fb-sub{display:block;font-size:12.5px;margin-top:2px;line-height:1.35}
+.fb-add .fb-arrow{flex:none;margin-left:auto;width:16px;height:16px;color:var(--mute)}
+/* the picker: a bigger, card-style version of the Books tab */
+.fb-ov{position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center}
+.fb-sheet{width:100%;max-width:560px;max-height:88vh;background:var(--card);border-radius:22px 22px 0 0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:0 -10px 40px rgba(15,23,42,.25)}
+.fb-sh-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 18px 8px}
+.fb-sh-h b{display:block;font-size:17px;font-weight:800;color:var(--txt)}
+.fb-sh-h span{display:block;font-size:12.5px;color:var(--sub);margin-top:2px}
+.fb-x{flex:none;font:inherit;font-size:24px;line-height:1;background:none;border:0;color:var(--sub);cursor:pointer;padding:0 4px}
+.fb-list{overflow:auto;padding:8px 16px 18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fb-opt{position:relative;display:flex;flex-direction:column;text-align:left;font:inherit;color:inherit;background:var(--card);border:2px solid var(--border);border-radius:14px;overflow:hidden;padding:0;cursor:pointer;transition:border-color .15s,transform .12s}
+.fb-opt:active{transform:scale(.98)}
+@media (hover:hover){.fb-opt:hover{border-color:var(--p)}}
+.fb-opt.on{border-color:var(--p)}
+.fb-opt.on::after{content:'✓';position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;background:var(--p);color:#fff;font-size:13px;font-weight:800;display:grid;place-items:center}
+.fb-opt .fb-cover{width:100%;border-radius:0;box-shadow:none}
+.fb-opt .fb-meta{padding:9px 11px 11px}
+.fb-opt .t{font-size:13.5px;font-weight:800;color:var(--txt);line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.fb-opt .pr{margin-top:4px;font-size:12.5px;font-weight:800;color:var(--p)}
 </style>
 <script src="/article-categories.js"></script>
 <script src="/currency.js?v=5"></script>
@@ -841,6 +889,7 @@ body.editing-profile .sticky-header-stack, body.follow-screen-open .sticky-heade
   </button></template>
 
   <div id="profileBio" class="profile-bio" style="display:none"></div>
+  <div id="featuredBook" class="fb-slot" style="display:none"></div>
   <div id="profileLocation" class="profile-location" style="display:none">
     <svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
     <span id="profileLocationText"></span>
@@ -2643,6 +2692,60 @@ async function loadReposts(){
 }
 
 /* ── BOOKS TAB ── */
+/* ── FEATURED BOOK: one card under the bio. Saved as users/{uid}.featuredBookId; only a currently published book of theirs shows. ── */
+const FB_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A2.5 2.5 0 016.5 2H20v17H6.5A2.5 2.5 0 004 21.5z"/><path d="M4 21.5A2.5 2.5 0 016.5 19H20v3H6.5A2.5 2.5 0 014 21.5z"/></svg>';
+function fbPriceHtml(b){
+  if(b.isFree) return '<span class="fb-free">Free</span>';
+  return `<span class="fb-price">${esc(bookPrice(b.priceNGN))}${b.originalPriceNGN?`<s>${esc(bookPrice(b.originalPriceNGN))}</s>`:''}</span>`;
+}
+const FB_DASH = '<svg class="fb-dash" aria-hidden="true"><rect width="100%" height="100%" rx="16" ry="16"/></svg>';
+function renderFeaturedBook(){
+  const slot = document.getElementById('featuredBook'); if(!slot) return;
+  const b = allBooks.find(x => x.id === profileData.featuredBookId);
+  if(b){
+    slot.innerHTML = `<a class="fb-card" href="/review?id=${encodeURIComponent(b.id)}">
+        <div class="fb-cover">${b.coverUrl ? `<img src="${esc(b.coverUrl)}" alt="" loading="lazy" decoding="async">` : FB_ICON}</div>
+        <div class="fb-body"><div class="fb-eyebrow">Featured book</div><div class="fb-title">${esc(b.title || 'Untitled')}</div><div class="fb-row">${fbPriceHtml(b)}</div></div>
+        <div class="fb-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </a>` + (isOwner ? `<div class="fb-tools"><button type="button" data-fb="change">Change</button><button type="button" data-fb="remove">Remove</button></div>` : '');
+    slot.style.display = '';
+  } else if(isOwner){
+    const arrow = '<svg class="fb-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>';
+    slot.innerHTML = allBooks.length
+      // has published books: opens the picker right here (the Books tab stays as it is)
+      ? `<button type="button" class="fb-add" data-fb="change">${FB_DASH}<span class="fb-plus">+</span><span><span class="fb-ttl">Feature a book</span><span class="fb-sub">Pick one of your books to show right here.</span></span>${arrow}</button>`
+      // nothing published yet: goes to publishing
+      : `<a class="fb-add" href="https://publish.mindshiftbooks.shop">${FB_DASH}<span class="fb-plus">+</span><span><span class="fb-ttl">Feature a book</span><span class="fb-sub">Publish your first book, then show it here.</span></span>${arrow}</a>`;
+    slot.style.display = '';
+  } else { slot.innerHTML = ''; slot.style.display = 'none'; }
+}
+document.getElementById('featuredBook')?.addEventListener('click', e => {
+  const t = e.target.closest('[data-fb]'); if(!t) return;
+  if(t.dataset.fb === 'change') openFeaturedPicker(); else if(t.dataset.fb === 'remove') saveFeatured(null);
+});
+async function saveFeatured(id){
+  if(!isOwner || !currentUser) return;
+  const before = profileData.featuredBookId;
+  profileData.featuredBookId = id || null; renderFeaturedBook();   // instant; rolled back if the save fails
+  try{ await setDoc(doc(db,'users',currentUser.uid), { featuredBookId: id || deleteField(), updatedAt: serverTimestamp() }, { merge:true }); }
+  catch(e){ console.warn('[profile] featured book save failed', e); profileData.featuredBookId = before; renderFeaturedBook(); alert('Could not save that. Please try again.'); }
+}
+function openFeaturedPicker(){
+  if(!allBooks.length) return;
+  const ov = document.createElement('div'); ov.className = 'fb-ov';
+  ov.innerHTML = `<div class="fb-sheet" role="dialog" aria-label="Choose a featured book"><div class="fb-sh-h"><div><b>Feature a book</b><span>Tap a book to show it on your profile.</span></div><button type="button" class="fb-x" aria-label="Close">&times;</button></div><div class="fb-list">` +
+    allBooks.map(b => `<button type="button" class="fb-opt ${b.id === profileData.featuredBookId ? 'on' : ''}" data-id="${esc(b.id)}"><div class="fb-cover">${b.coverUrl ? `<img src="${esc(b.coverUrl)}" alt="" loading="lazy">` : FB_ICON}</div><div class="fb-meta"><div class="t">${esc(b.title || 'Untitled')}</div><div class="pr">${b.isFree ? 'Free' : esc(bookPrice(b.priceNGN))}</div></div></button>`).join('') + `</div></div>`;
+  const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if(e.key === 'Escape') close(); };
+  ov.addEventListener('click', e => {
+    if(e.target === ov || e.target.closest('.fb-x')) return close();
+    const o = e.target.closest('.fb-opt'); if(o){ close(); saveFeatured(o.dataset.id); }
+  });
+  document.addEventListener('keydown', onKey);
+  document.body.appendChild(ov);
+}
+window.MSBCurrency && window.MSBCurrency.onChange(renderFeaturedBook);
+
 async function loadBooks(){
   const uid = profileData.uid;
   try{
@@ -2652,6 +2755,7 @@ async function loadBooks(){
     if(uid !== profileData.uid) return;
     allBooks = data.books || [];
   }catch(e){ console.warn('[profile] books failed', e); allBooks = []; }
+  renderFeaturedBook();
   if(activeTab==='book') renderArticles();
 }
 function bookPrice(n){
