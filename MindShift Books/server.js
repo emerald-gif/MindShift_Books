@@ -17,7 +17,7 @@ const app = express();
 // gzip/brotli-style compression for HTML, JS and JSON: the article and post pages are ~150 KB of HTML each,
 // which is ~35 KB compressed — a big difference on a slow phone connection. Optional: if the package isn't
 // installed yet the server just runs without it.
-try { app.use(require('compression')()); } catch (e) { console.warn('[compression] not installed — run npm install'); }
+try { const _compression = require('compression'); app.use(_compression({ filter: (req, res) => req.path === '/api/muted-creators/stream' ? false : _compression.filter(req, res) })); } catch (e) { console.warn('[compression] not installed — run npm install'); }
 const PORT = process.env.PORT || 3000;
 
 // Render (and most PaaS hosts) sit the app behind a reverse proxy, so the
@@ -211,7 +211,7 @@ const apiLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false
 });
-app.use('/api/', apiLimiter);
+app.use('/api/', (req, res, next) => req.path.indexOf('/muted-creators') === 0 ? next() : apiLimiter(req, res, next));   // the muted list is in-memory and cheap; shared mobile IPs would burn through 100/15min
 
 // Image-upload endpoints all receive their image as a base64 data URI in
 // the JSON body, which needs far more than 400kb of headroom. body-parser
@@ -6899,6 +6899,115 @@ app.get('*', (req, res, next) => {
 // Run the one-time field rename BEFORE taking traffic (capped at 90s so a slow/failed run can never keep
 // the site down; it just retries on the next boot).
 const creatorBadgeRename = runCreatorBadgeFieldRename().catch(err => console.error('[creator-badge] field rename failed, will retry next boot:', err));
+
+// ══ MUTED CREATORS — Content Regulation v1 ═══════════════════════════════════════════════════════════
+// A muted creator's content is left out of recommendation surfaces (For You, timelines, suggestions, reels) for people who don't
+// follow them. Profiles, direct links, search and the Following feed are untouched.
+// The list lives in server memory: page loads cost ZERO Firestore reads. Firestore is touched only to save a change (1 write + 1 log write
+// per mute/unmute) and once at boot (1 read). Open pages get changes pushed instantly over Server-Sent Events from this server.
+let MUTED = new Map();                 // uid -> { name, username, photo, reason, at, by }
+let MUTED_AT = 0, MUTED_READY = false, _mutedLoading = null;
+const MUTED_SSE = new Set();
+const MUTED_SSE_MAX = 4000;            // past this, new pages fall back to polling instead of holding a connection
+const MUTED_UID_RE = /^[A-Za-z0-9_-]{1,128}$/;
+function mutedPayload() { return { uids: Array.from(MUTED.keys()), at: MUTED_AT, ready: MUTED_READY }; }
+function mutedBroadcast() {
+  const msg = 'data: ' + JSON.stringify(mutedPayload()) + '\n\n';
+  MUTED_SSE.forEach(r => { try { r.write(msg); } catch (e) { MUTED_SSE.delete(r); } });
+}
+async function loadMutedCreators() {
+  if (!db) return;
+  try {
+    const snap = await db.collection('meta').doc('mutedCreators').get();
+    const c = (snap.exists && snap.get('creators')) || {};
+    MUTED = new Map(Object.entries(c));
+    MUTED_AT = Number(snap.exists && snap.get('at')) || Date.now();
+    MUTED_READY = true;
+  } catch (e) { console.warn('[muted-creators] load failed', e && e.message || e); }   // stays not-ready: pages retry, nobody is "unmuted" by accident
+}
+async function persistMuted(action, uid, extra) {
+  MUTED_AT = Date.now();
+  await db.collection('meta').doc('mutedCreators').set({ creators: Object.fromEntries(MUTED), at: MUTED_AT });
+  db.collection('moderationLog').add(Object.assign({ type: 'feed-mute', action, uid, at: admin.firestore.Timestamp.now(), by: 'admin' }, extra || {})).catch(() => {});
+}
+setTimeout(loadMutedCreators, 1500).unref();
+
+app.get('/api/muted-creators', async (req, res) => {
+  if (!MUTED_READY) {
+    try { if (!_mutedLoading) _mutedLoading = loadMutedCreators().finally(() => { _mutedLoading = null; }); await Promise.race([_mutedLoading, new Promise(r => setTimeout(r, 6000))]); } catch (e) {}
+  }
+  res.set('Cache-Control', 'no-store');
+  res.json(mutedPayload());
+});
+app.get('/api/muted-creators/stream', (req, res) => {
+  if (MUTED_SSE.size >= MUTED_SSE_MAX) return res.status(503).end();
+  res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', 'Connection': 'keep-alive', 'X-Accel-Buffering': 'no' });
+  if (res.flushHeaders) res.flushHeaders();
+  res.write('retry: 4000\n\n');
+  res.write('data: ' + JSON.stringify(mutedPayload()) + '\n\n');
+  MUTED_SSE.add(res);
+  const hb = setInterval(() => { try { res.write(': hb\n\n'); } catch (e) {} }, 25000);
+  req.on('close', () => { clearInterval(hb); MUTED_SSE.delete(res); });
+});
+
+app.get('/api/admin/mute/list', requireAdminApi, async (req, res) => {
+  if (!MUTED_READY) await loadMutedCreators();
+  const rows = Array.from(MUTED.entries()).map(([uid, v]) => Object.assign({ uid }, v)).sort((a, b) => (b.at || 0) - (a.at || 0));
+  res.set('Cache-Control', 'no-store');
+  res.json({ ready: MUTED_READY, creators: rows });
+});
+app.get('/api/admin/mute/search', requireAdminApi, async (req, res) => {
+  try {
+    const q = String(req.query.q || '').trim().slice(0, 60);
+    if (q.length < 2) return res.json({ users: [] });
+    const lower = q.toLowerCase();
+    const tries = [['username', lower.replace(/^@/, '')], ['name', q], ['email', lower]];
+    const snaps = await Promise.all(tries.map(([f, v]) =>
+      db.collection('users').where(f, '>=', v).where(f, '<=', v + '\uf8ff').select('name', 'username', 'photo', 'email').limit(15).get().catch(() => null)));
+    const seen = new Set(), users = [];
+    snaps.forEach(s => s && s.docs.forEach(d => {
+      if (seen.has(d.id)) return; seen.add(d.id);
+      const u = d.data() || {};
+      users.push({ uid: d.id, name: String(u.name || '').slice(0, 80), username: String(u.username || '').slice(0, 40), photo: String(u.photo || ''), email: String(u.email || '').slice(0, 120), muted: MUTED.has(d.id) });
+    }));
+    res.json({ users: users.slice(0, 30) });
+  } catch (e) { console.warn('/api/admin/mute/search failed', e && e.message || e); res.status(500).json({ error: 'Search failed.' }); }
+});
+app.post('/api/admin/mute/:uid', requireAdminApi, async (req, res) => {
+  const uid = String(req.params.uid || '');
+  if (!MUTED_UID_RE.test(uid) || uid === 'official') return res.status(400).json({ error: 'That account can’t be muted.' });
+  if (!MUTED_READY) await loadMutedCreators();
+  if (!MUTED_READY) return res.status(503).json({ error: 'Mute list isn’t loaded yet — try again in a moment.' });
+  const prev = MUTED.get(uid);
+  try {
+    let u = {};
+    try { const d = await db.collection('users').doc(uid).get(); u = d.exists ? (d.data() || {}) : {}; } catch (e) {}
+    const reason = String((req.body && req.body.reason) || '').trim().slice(0, 300);
+    MUTED.set(uid, { name: String(u.name || '').slice(0, 80), username: String(u.username || '').slice(0, 40), photo: String(u.photo || ''), reason, at: Date.now(), by: 'admin' });
+    await persistMuted('mute', uid, { reason });
+    mutedBroadcast();
+    res.json({ ok: true, creator: Object.assign({ uid }, MUTED.get(uid)) });
+  } catch (e) {
+    if (prev) MUTED.set(uid, prev); else MUTED.delete(uid);
+    console.warn('mute failed', e && e.message || e); res.status(500).json({ error: 'Couldn’t save the mute.' });
+  }
+});
+app.post('/api/admin/unmute/:uid', requireAdminApi, async (req, res) => {
+  const uid = String(req.params.uid || '');
+  if (!MUTED_UID_RE.test(uid)) return res.status(400).json({ error: 'Bad uid.' });
+  if (!MUTED_READY) await loadMutedCreators();
+  if (!MUTED_READY) return res.status(503).json({ error: 'Mute list isn’t loaded yet — try again in a moment.' });
+  const prev = MUTED.get(uid);
+  if (!prev) return res.json({ ok: true });
+  try {
+    MUTED.delete(uid);
+    await persistMuted('unmute', uid);
+    mutedBroadcast();
+    res.json({ ok: true });
+  } catch (e) { MUTED.set(uid, prev); console.warn('unmute failed', e && e.message || e); res.status(500).json({ error: 'Couldn’t save the unmute.' }); }
+});
+// ══ end MUTED CREATORS ══════════════════════════════════════════════════════════════════════════════
+
 Promise.race([creatorBadgeRename, new Promise(r => setTimeout(r, 90000))]).then(() => app.listen(PORT, () => {
   console.log(`MindShift Books server running on port ${PORT}`);
   console.log(`Serving static: ${path.join(__dirname,'public')} and ${path.join(__dirname,'files')}`);
