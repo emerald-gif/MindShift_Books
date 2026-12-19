@@ -6849,57 +6849,6 @@ if (db) {
 }
 
 
-// 404 handler — must be last, after all other routes
-app.use((req, res) => {
-  res.status(404).sendFile(path.join(__dirname, 'public', '404.html'));
-});
-
-
-// ── One-time rename: users/{uid}.foundingCreator  ->  users/{uid}.creatorBadge ───────────────────
-// Copies the badge record to the new field name for every user who has one. The OLD field is left in
-// place (so rolling back is just redeploying the previous version). Idempotent: only copies where the
-// new field doesn't exist yet. Reads only badge holders (orderBy on the old field skips everyone else),
-// so it costs about one read per badge holder. Guarded by meta/creatorBadgeFieldRename.
-async function runCreatorBadgeFieldRename() {
-  if (!db) return;
-  const flagRef = db.collection('meta').doc('creatorBadgeFieldRename');
-  const flag = await flagRef.get();
-  if (flag.exists && flag.data().done) return;
-  let scanned = 0, copied = 0, last = null;
-  for (;;) {
-    let q = db.collection('users').orderBy('foundingCreator.status').limit(300);
-    if (last) q = q.startAfter(last);
-    const snap = await q.get();
-    if (snap.empty) break;
-    const batch = db.batch();
-    let inBatch = 0;
-    snap.docs.forEach(d => {
-      scanned++;
-      const old = d.get('foundingCreator');
-      if (old && d.get('creatorBadge') === undefined) { batch.update(d.ref, { creatorBadge: old }); inBatch++; }
-    });
-    if (inBatch) { await batch.commit(); copied += inBatch; }
-    last = snap.docs[snap.docs.length - 1];
-    if (snap.size < 300) break;
-  }
-  await flagRef.set({ done: true, scanned, copied, at: admin.firestore.Timestamp.now() }, { merge: true });
-  console.log(`[creator-badge] field rename done: scanned ${scanned}, copied ${copied}`);
-}
-
-// SPA fallback for index.html
-app.get('*', (req, res, next) => {
-  if (req.method === 'GET' && req.headers.accept && req.headers.accept.indexOf('text/html') !== -1) {
-    const p = req.path || '';
-    if (p.startsWith('/api') || p.startsWith('/files') || p.startsWith('/images') || p.startsWith('/dl/')) return next();
-    return res.sendFile(path.join(__dirname, 'public', 'index.html'));
-  }
-  return next();
-});
-
-// Run the one-time field rename BEFORE taking traffic (capped at 90s so a slow/failed run can never keep
-// the site down; it just retries on the next boot).
-const creatorBadgeRename = runCreatorBadgeFieldRename().catch(err => console.error('[creator-badge] field rename failed, will retry next boot:', err));
-
 // ══ MUTED CREATORS — Content Regulation v1 ═══════════════════════════════════════════════════════════
 // A muted creator's content is left out of recommendation surfaces (For You, timelines, suggestions, reels) for people who don't
 // follow them. Profiles, direct links, search and the Following feed are untouched.
@@ -7007,6 +6956,58 @@ app.post('/api/admin/unmute/:uid', requireAdminApi, async (req, res) => {
   } catch (e) { MUTED.set(uid, prev); console.warn('unmute failed', e && e.message || e); res.status(500).json({ error: 'Couldn’t save the unmute.' }); }
 });
 // ══ end MUTED CREATORS ══════════════════════════════════════════════════════════════════════════════
+
+// 404 handler — must be last, after all other routes
+app.use((req, res) => {
+  res.status(404).sendFile(path.join(__dirname, 'public', '404.html'));
+});
+
+
+// ── One-time rename: users/{uid}.foundingCreator  ->  users/{uid}.creatorBadge ───────────────────
+// Copies the badge record to the new field name for every user who has one. The OLD field is left in
+// place (so rolling back is just redeploying the previous version). Idempotent: only copies where the
+// new field doesn't exist yet. Reads only badge holders (orderBy on the old field skips everyone else),
+// so it costs about one read per badge holder. Guarded by meta/creatorBadgeFieldRename.
+async function runCreatorBadgeFieldRename() {
+  if (!db) return;
+  const flagRef = db.collection('meta').doc('creatorBadgeFieldRename');
+  const flag = await flagRef.get();
+  if (flag.exists && flag.data().done) return;
+  let scanned = 0, copied = 0, last = null;
+  for (;;) {
+    let q = db.collection('users').orderBy('foundingCreator.status').limit(300);
+    if (last) q = q.startAfter(last);
+    const snap = await q.get();
+    if (snap.empty) break;
+    const batch = db.batch();
+    let inBatch = 0;
+    snap.docs.forEach(d => {
+      scanned++;
+      const old = d.get('foundingCreator');
+      if (old && d.get('creatorBadge') === undefined) { batch.update(d.ref, { creatorBadge: old }); inBatch++; }
+    });
+    if (inBatch) { await batch.commit(); copied += inBatch; }
+    last = snap.docs[snap.docs.length - 1];
+    if (snap.size < 300) break;
+  }
+  await flagRef.set({ done: true, scanned, copied, at: admin.firestore.Timestamp.now() }, { merge: true });
+  console.log(`[creator-badge] field rename done: scanned ${scanned}, copied ${copied}`);
+}
+
+// SPA fallback for index.html
+app.get('*', (req, res, next) => {
+  if (req.method === 'GET' && req.headers.accept && req.headers.accept.indexOf('text/html') !== -1) {
+    const p = req.path || '';
+    if (p.startsWith('/api') || p.startsWith('/files') || p.startsWith('/images') || p.startsWith('/dl/')) return next();
+    return res.sendFile(path.join(__dirname, 'public', 'index.html'));
+  }
+  return next();
+});
+
+// Run the one-time field rename BEFORE taking traffic (capped at 90s so a slow/failed run can never keep
+// the site down; it just retries on the next boot).
+const creatorBadgeRename = runCreatorBadgeFieldRename().catch(err => console.error('[creator-badge] field rename failed, will retry next boot:', err));
+
 
 Promise.race([creatorBadgeRename, new Promise(r => setTimeout(r, 90000))]).then(() => app.listen(PORT, () => {
   console.log(`MindShift Books server running on port ${PORT}`);
