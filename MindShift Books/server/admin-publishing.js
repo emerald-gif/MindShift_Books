@@ -7,6 +7,8 @@ const BOOK_STATUSES = ['draft', 'review', 'published', 'unpublished'];
 const tsIso = t => (t && t.toDate ? t.toDate().toISOString() : null);
 const tsMs = t => (t && t.toMillis ? t.toMillis() : 0);
 
+const activityMail = require('./activity-mail');   // template 16: publishing activity emails
+
 module.exports = function createAdminPublishing({ admin, db, requireAdminApi, authorCatalog, notify }) {
   const router = express.Router();
   const TS = admin.firestore.Timestamp;
@@ -76,6 +78,12 @@ module.exports = function createAdminPublishing({ admin, db, requireAdminApi, au
       if (status === 'published') notify({ uid: b.authorUid, app: 'author', kind: 'book', title: `Your book is on sale: ${b.title}`, body: 'MindShift approved it. Readers can buy it now.', link: '#books' });
       else if (status === 'draft') notify({ uid: b.authorUid, app: 'author', kind: 'alert', title: `Changes needed: ${b.title || 'your book'}`, body: upd.reviewNote || 'MindShift sent your book back. Open it to see what to change.', link: '#books/' + snap.id });
       else if (status === 'unpublished') notify({ uid: b.authorUid, app: 'author', kind: 'alert', title: `Taken off sale: ${b.title}`, body: 'Your book is no longer on sale. Contact support if you have questions.', link: '#books' });
+    }
+    if (b.authorUid && status !== (b.status || 'draft')) {
+      const mail = (kind, params) => activityMail.emailEvent({ app: 'author', id: b.authorUid, kind, params });
+      if (status === 'published') mail('bookPublished', { title: b.title });
+      else if (status === 'draft') mail('changesNeeded', { title: b.title, note: upd.reviewNote });
+      else if (status === 'unpublished') mail('bookTakenDown', { title: b.title });
     }
     res.json({ ok: true });
   }, 'Could not update that book.'));

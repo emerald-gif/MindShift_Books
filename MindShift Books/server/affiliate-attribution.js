@@ -30,6 +30,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const rateLimit = require('express-rate-limit');
+const activityMail = require('./activity-mail');   // template 15: affiliate activity emails (respects each affiliate's notification settings)
 
 const DAY_MS = 86400000;
 const LAGOS_OFFSET_MS = 3600000; // Nigeria is UTC+1 all year
@@ -400,6 +401,7 @@ module.exports = function createAffiliateAttribution({ admin, db, PRODUCTS, getE
         batch.update(db.collection('affiliateLinks').doc(a.linkId), { sales: FV.increment(1) });
         await batch.commit();
         created.push({ commissionId, productId: a.productId, affiliateCode: a.affiliateCode, amount });
+        activityMail.emailEvent({ app: 'affiliate', id: a.affiliateCode, kind: 'sale', params: { title: cfg.product.title, commission: amount, rate: terms.rate, holdText: activityMail.holdText(settings.commissionHoldDays) } });
         if (notify && affSnap.data().uid) notify({ uid: affSnap.data().uid, app: 'affiliate', kind: 'sale', title: `New sale: ${cfg.product.title}`, body: `You earned ${ngn(amount)} commission${terms.invited ? ' (your special rate)' : ''}. It shows as Pending until it’s confirmed.`, link: '#sales' });
       }
     } catch (e) {
@@ -447,6 +449,7 @@ module.exports = function createAffiliateAttribution({ admin, db, PRODUCTS, getE
           });
         } catch (e) { console.warn('[affiliate] settle failed for', doc.id, e.message || e); }
       }
+      for (const code of Object.keys(confirmedBy)) activityMail.emailEvent({ app: 'affiliate', id: code, kind: 'available', params: { amount: confirmedBy[code].amount, count: confirmedBy[code].n } });
       if (notify) for (const code of Object.keys(confirmedBy)) if (uidByCode[code]) notify({ uid: uidByCode[code], app: 'affiliate', kind: 'available', title: `${ngn(confirmedBy[code].amount)} is now available`, body: `${confirmedBy[code].n} commission${confirmedBy[code].n === 1 ? ' was' : 's were'} confirmed and added to your available balance.`, link: '#wallet' });
     } catch (e) { console.warn('[affiliate] settleDueCommissions failed', e.message || e); }
     return { settled };
@@ -485,6 +488,7 @@ module.exports = function createAffiliateAttribution({ admin, db, PRODUCTS, getE
         reversedRows.push(c);
       });
     }
+    for (const c of reversedRows) activityMail.emailEvent({ app: 'affiliate', id: c.affiliateCode, kind: 'refund', params: { title: c.bookTitle, amount: c.amount, status: newStatus } });
     if (notify) for (const c of reversedRows) {
       const a = await db.collection('affiliates').doc(c.affiliateCode).get();
       if (a.exists && a.data().uid) notify({ uid: a.data().uid, app: 'affiliate', kind: 'refund', title: `Sale ${newStatus}: ${c.bookTitle || 'a book'}`, body: `Your ${ngn(c.amount)} commission on this order was reversed.`, link: '#sales' });
