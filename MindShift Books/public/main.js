@@ -193,6 +193,7 @@ function money(ngn, opts) {
 
 // helper to format price — prefers NGN fixed price, falls back to USD
 function formatPrice(p) {
+  if (p && p.isFree) return 'Free';
   if (p.priceNGN) return money(p.priceNGN);
   if (p.priceUSD) return `$${Number(p.priceUSD).toFixed(2)}`;
   return '';
@@ -1419,6 +1420,11 @@ function renderCartOverlay() {
 
   const total = items.reduce((sum, p) => sum + Number(p.priceNGN || p.priceUSD || 0), 0);
   const hasNGN = items.some(p => p.priceNGN);
+  // A cart of only free books has nothing to pay: same checkout, ₦0, so the button says what it does.
+  const allFree = items.length > 0 && items.every(p => p.isFree);
+  window._cartAllFree = allFree;
+  const _pb = document.getElementById('cartProceedBtn');
+  if (_pb && !_pb.disabled) _pb.textContent = allFree ? 'Get for free' : 'Proceed to Payment';
 
   // Voucher toggle row — only rendered at all when there's something to
   // apply, AND the cart total is at least the voucher's own value (mirrors
@@ -1454,7 +1460,7 @@ function renderCartOverlay() {
     }
   }
 
-  totalEl.textContent = hasNGN ? money(total) : `$${total.toFixed(2)}`;
+  totalEl.textContent = allFree ? 'Free' : (hasNGN ? money(total) : `$${total.toFixed(2)}`);
 }
 
 // Shows the recipient chip + Proceed to Payment for signed-in users, or the
@@ -1565,7 +1571,7 @@ async function proceedCartToPayment(guestInfo) {
   const isGuest = !!(guestInfo && typeof guestInfo.email === 'string' && guestInfo.email);
   // Viewing in dollars? USD checkout isn't available yet — show the friendly
   // message (with a one-tap switch to ₦) instead of starting a payment.
-  if (window.MSBCurrency && !window.MSBCurrency.guardCheckout()) return;
+  if (!window._cartAllFree && window.MSBCurrency && !window.MSBCurrency.guardCheckout()) return;   // free carts have no currency to convert
 
   // Browsing and cart-building stay open to everyone — only this step (an
   // actual purchase) requires a signed-in account. requireSignIn() redirects
@@ -1592,7 +1598,7 @@ async function proceedCartToPayment(guestInfo) {
   }
 
   const btn = document.getElementById(isGuest ? 'cartGuestPayBtn' : 'cartProceedBtn');
-  const idleLabel = isGuest ? 'Continue as Guest' : 'Proceed to Payment';
+  const idleLabel = isGuest ? 'Continue as Guest' : (window._cartAllFree ? 'Get for free' : 'Proceed to Payment');
   if (btn) {
     btn.disabled = true;
     btn.textContent = 'Preparing...';
@@ -1616,8 +1622,8 @@ async function proceedCartToPayment(guestInfo) {
     if (data.free) {
       saveCart([]);
       closeCartOverlay();
-      showToast('Your voucher covered it all! 🎉 Your book will be emailed to you shortly.', 'success', 6000);
-      fetchVoucherStatus(); // it's used now — refreshes the banner/toggle for next time
+      showToast(data.freeOnly ? 'Your free book is on its way! Check your email.' : 'Your voucher covered it all! Your book will be emailed to you shortly.', 'success', 6000);
+      if (!data.freeOnly) fetchVoucherStatus(); // voucher is used now: refreshes the banner/toggle for next time
       window.location.href = data.reference ? '/receipt?ref=' + encodeURIComponent(data.reference) : '/books?paid=1';
       return;
     }
@@ -1677,6 +1683,7 @@ async function proceedCartToPayment(guestInfo) {
 // Guest checkout: validates the name/email typed into the cart, then runs the
 // same payment flow without an account.
 function proceedCartAsGuest() {
+  if (window._cartAllFree) { showToast('Free books need an account. Sign in or sign up, it takes a minute.', 'info', 5000); return; }
   const name = (document.getElementById('cartGuestName')?.value || '').trim();
   const email = (document.getElementById('cartGuestEmail')?.value || '').trim();
   if (!name) { showToast('Please enter your name.', 'warning'); return; }
