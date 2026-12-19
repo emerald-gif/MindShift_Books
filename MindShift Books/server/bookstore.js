@@ -738,6 +738,7 @@ router.get('/api/products', (req, res) => {
       title: p.title,
       priceUSD: p.priceUSD || null,
       priceNGN: p.priceNGN || null,
+      isFree: !!p.isFree,
       originalPriceNGN: p.originalPriceNGN || null,
       cover: p.coverPath || p.coverUrl || null,
       ...coverVariants(p),
@@ -778,6 +779,7 @@ router.get('/api/product/:id', (req, res) => {
       title: p.title,
       priceUSD: p.priceUSD || null,
       priceNGN: p.priceNGN || null,
+      isFree: !!p.isFree,
       originalPriceNGN: p.originalPriceNGN || null,
       cover: p.coverPath || p.coverUrl || null,
       ...coverVariants(p),
@@ -1539,7 +1541,7 @@ function servePreviewPage(req, res, id) {
     const canonical = p.preview.slug ? `${base}/${p.preview.slug}-preview` : `${base}/preview?id=${encodeURIComponent(p.id)}`;
     const boot = {
       id: p.id, title: p.title,
-      priceNGN: p.priceNGN || null, originalPriceNGN: p.originalPriceNGN || null,
+      priceNGN: p.priceNGN || null, isFree: !!p.isFree, originalPriceNGN: p.originalPriceNGN || null,
       preview: pub
     };
     const head = [

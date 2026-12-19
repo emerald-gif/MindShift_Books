@@ -17,7 +17,7 @@ module.exports = function createAdminPublishing({ admin, db, requireAdminApi, au
 
   const bookRow = (id, b) => ({
     id, title: b.title, subtitle: b.subtitle || '', authorName: b.authorName, authorUid: b.authorUid, category: b.categoryLabel, subcategories: b.subcategories || [],
-    priceNGN: b.priceNGN, discountPercent: b.discountPercent || null, discountEndsAt: b.discountEndsAt && b.discountEndsAt.toMillis ? b.discountEndsAt.toMillis() : null, status: b.status || 'draft', sales: b.sales || 0, coverUrl: b.coverUrl || null, hasPdf: !!(b.manuscript && b.manuscript.publicId),
+    priceNGN: b.priceNGN, isFree: b.isFree === true, discountPercent: b.discountPercent || null, discountEndsAt: b.discountEndsAt && b.discountEndsAt.toMillis ? b.discountEndsAt.toMillis() : null, status: b.status || 'draft', sales: b.sales || 0, coverUrl: b.coverUrl || null, hasPdf: !!(b.manuscript && b.manuscript.publicId),
     pdfName: b.manuscript ? b.manuscript.name || null : null, pdfKB: b.manuscript && b.manuscript.bytes ? Math.round(b.manuscript.bytes / 1024) : null,
     affiliateEnabled: b.affiliateEnabled === true, affiliatePercent: b.affiliateRate ? Math.round(b.affiliateRate * 1000) / 10 : null,
     reviewNote: b.reviewNote || null, description: b.description || '', language: b.language || 'English', keywords: b.keywords || [], copyrightConfirmed: !!(b.copyright && b.copyright.confirmed), createdAt: tsIso(b.createdAt), submittedAt: tsIso(b.submittedAt)
@@ -65,7 +65,7 @@ module.exports = function createAdminPublishing({ admin, db, requireAdminApi, au
       if (b.authorHold === true) return res.status(409).json({ error: 'The author took this book out of review or off sale. It can be published again once they send it for review. Refresh the list.' });
       if (!(b.manuscript && b.manuscript.publicId)) return res.status(400).json({ error: 'This book has no PDF yet.' });
       if (!b.coverUrl) return res.status(400).json({ error: 'This book has no cover yet.' });
-      if (!(Number(b.priceNGN) > 0)) return res.status(400).json({ error: 'This book has no price.' });
+      if (!(Number(b.priceNGN) > 0) && b.isFree !== true) return res.status(400).json({ error: 'This book has no price (and is not marked free).' });
       if (!(b.copyright && b.copyright.confirmed)) return res.status(400).json({ error: 'The author has not confirmed the copyright statement.' });
       upd.publishedAt = b.publishedAt || TS.now(); upd.reviewNote = null;
     }

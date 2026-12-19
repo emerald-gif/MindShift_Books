@@ -365,7 +365,10 @@
     // Live price — comes from the product, so it can never go stale like the old hardcoded pages
     const priceRow = document.getElementById('ctaPriceRow');
     const btnText  = document.getElementById('ctaBtnText');
-    if (book.priceNGN) {
+    if (book.isFree) {
+      priceRow.innerHTML = `<span class="cta-price">Free</span>`;
+      btnText.textContent = 'Get this book for free';
+    } else if (book.priceNGN) {
       let h = `<span class="cta-price">${naira(book.priceNGN)}</span>`;
       if (book.originalPriceNGN && book.originalPriceNGN > book.priceNGN) {
         const pct = Math.round((1 - book.priceNGN / book.originalPriceNGN) * 100);

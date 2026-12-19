@@ -30,11 +30,12 @@ module.exports = function createAuthorCatalog({ admin, db, PRODUCTS, validateDow
     return { pct, endsAt };
   }
   function toProduct(id, b) {
-    const list = Math.round(Number(b.priceNGN)), d = discountOf(b);
+    const free = b.isFree === true;   // a free book: reader pays ₦0 (still goes through checkout), no discount, no royalty
+    const list = free ? 0 : Math.round(Number(b.priceNGN)), d = free ? null : discountOf(b);
     // priceNGN is what the reader pays (checkout, royalties and affiliate commissions all follow it); originalPriceNGN is the crossed-out list price.
     return {
       id, source: 'author', category: 'featured',
-      title: b.title, priceUSD: null, priceNGN: d ? Math.max(100, Math.round(list * (100 - d.pct) / 100)) : list, originalPriceNGN: d ? list : null,
+      title: b.title, priceUSD: null, isFree: free, priceNGN: d ? Math.max(100, Math.round(list * (100 - d.pct) / 100)) : list, originalPriceNGN: d ? list : null,
       discountPercent: d ? d.pct : null, discountEndsAt: d ? d.endsAt : null,
       coverPath: null, coverUrl: b.coverUrl || null, pdfPath: null, authorFile: { publicId: b.manuscript.publicId }, ownPreview: (b.preview && b.preview.publicId) || null,
       // Preview button only if the author uploaded one or asked us to create it
@@ -71,7 +72,7 @@ module.exports = function createAuthorCatalog({ admin, db, PRODUCTS, validateDow
   }
   function put(id, b, ref) {
     if (PRODUCTS[id] && PRODUCTS[id].source !== 'author') return false;   // never touch the store's own books
-    const sellable = b && b.status === 'published' && b.manuscript && b.manuscript.publicId && Number(b.priceNGN) > 0;
+    const sellable = b && b.status === 'published' && b.manuscript && b.manuscript.publicId && (Number(b.priceNGN) > 0 || b.isFree === true);
     if (sellable) {
       const code = assignCode(id, b.shortCode);
       if (shortCodes && shortCodes.register) shortCodes.register(code, id);
@@ -107,7 +108,7 @@ module.exports = function createAuthorCatalog({ admin, db, PRODUCTS, validateDow
     const books = [...own].map(id => PRODUCTS[id])
       .filter(p => p && p.authorUid === req.params.uid)
       .sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0))
-      .map(p => ({ id: p.id, title: p.title, coverUrl: p.coverUrl, priceNGN: p.priceNGN, originalPriceNGN: p.originalPriceNGN }));
+      .map(p => ({ id: p.id, title: p.title, coverUrl: p.coverUrl, priceNGN: p.priceNGN, isFree: !!p.isFree, originalPriceNGN: p.originalPriceNGN }));
     res.json({ books });
   });
 

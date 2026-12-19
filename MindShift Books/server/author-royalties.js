@@ -57,6 +57,7 @@ module.exports = function createAuthorRoyalties({ admin, db, PRODUCTS, requireAd
       for (const it of (items || [])) {
         const p = PRODUCTS[it.id];
         if (!p || p.source !== 'author' || !p.authorUid) continue;
+        if (!Number(it.ngn)) continue;   // a free book isn't an abandoned-checkout candidate
         await db.collection('authorCheckouts').doc(`${p.authorUid}_${invertedTs()}_${String(it.id).slice(0, 8)}`).set({
           authorUid: p.authorUid, bookId: it.id, reference, amount: Math.round(Number(it.ngn) || 0), status: 'started', emailHash: eh,
           email: String(email || '').trim().toLowerCase() || null, buyerName: buyerName ? String(buyerName).trim().slice(0, 120) : null, startedAt: TS.now()
@@ -83,7 +84,7 @@ module.exports = function createAuthorRoyalties({ admin, db, PRODUCTS, requireAd
 
   // Called once per paid order (inside fulfillOrder's already-processed guard). Only books that are NOT in the
   // static PRODUCTS map and exist as a published authorBooks doc earn royalties.
-  async function createRoyalties({ reference, metadataItems, voucherApplied, voucherAmount, commissions, email, buyerName }) {
+  async function createRoyalties({ reference, metadataItems, voucherApplied, voucherAmount, commissions, email, buyerName, uid }) {
     const created = [];
     if (!db) return created;
     try {
@@ -101,6 +102,21 @@ module.exports = function createAuthorRoyalties({ admin, db, PRODUCTS, requireAd
         if (!book.authorUid) continue;
         await closeCheckouts(reference, it.id, book.authorUid);
         const gross = Number(it.ngn || 0);
+        if (gross <= 0) {
+          // Free book: no royalty, no affiliate. Count the download once per reader (freeClaims is the "already got it" marker),
+          // so re-ordering the same free book never inflates the author's number.
+          try {
+            let first = true;
+            try { await db.collection('freeClaims').doc(`${uid || 'e_' + hashEmail(email)}_${it.id}`).create({ uid: uid || null, bookId: String(it.id), authorUid: book.authorUid, at: TS.now() }); }
+            catch (e) { first = false; }
+            if (first) {
+              await bookSnap.ref.update({ downloads: FV.increment(1) });
+              await db.collection('authors').doc(book.authorUid).update({ downloads: FV.increment(1) }).catch(() => null);
+              bump(book.authorUid, it.id, { downloads: 1 });
+            }
+          } catch (e) { console.warn('[royalties] free download count failed', e.message || e); }
+          continue;
+        }
         const net = Math.max(0, gross - (cartTotal > 0 ? voucher * (gross / cartTotal) : 0));
         const affAmount = (commissions || []).filter(c => c.productId === it.id).reduce((s, c) => s + (c.amount || 0), 0);
         const amount = Math.max(0, Math.round(net * settings.authorRoyaltyRate) - affAmount);
