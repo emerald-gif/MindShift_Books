@@ -3759,6 +3759,17 @@ app.post('/api/admin/founding-creator/test-email', requireAdminApi, async (req, 
 // 5 PM voucher reminder) to any inbox. Sample data only, never a real user's.
 // Body: { kind: 'digest'|'profile'|'voucher', email: '...' }.
 // requireAdminApi is explicit for the same reason as the founding-creator test route above.
+// POST /api/admin/activity-email/test — sends a SAMPLE of any Publishing (template 16) / Affiliate (template 15) email to any inbox.
+// body: { email, test } with test = 'affiliate:sale' | 'author:saleViaAffiliate' | 'both:sale' | … (see SAMPLES in server/activity-mail.js)
+app.post('/api/admin/activity-email/test', requireAdminApi, async (req, res) => {
+  try {
+    const n = await require('./server/activity-mail').sendTest({ test: String((req.body || {}).test || ''), to: (req.body || {}).email });
+    res.json({ ok: true, sent: n });
+  } catch (err) {
+    console.error('/api/admin/activity-email/test error', err && err.message || err);
+    res.status(400).json({ error: String(err && err.message || 'Could not send.').slice(0, 300) });
+  }
+});
 app.post('/api/admin/digest-template/test-email', requireAdminApi, async (req, res) => {
   try {
     const kind = String((req.body && req.body.kind) || '').trim();
