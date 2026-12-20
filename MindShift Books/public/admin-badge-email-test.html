@@ -24,7 +24,7 @@
 <body>
 <div class="wrap">
   <h1>Email test</h1>
-  <p>Sends a sample email to any inbox — template #10 (Creator badge) or template #9 (activity digest and reward reminders). Uses sample data, not a real user's. You must be logged in to the admin dashboard in this browser.</p>
+  <p>Sends a sample email to any inbox — template #10 (Creator badge), #9 (digest and reminders), #15 (Affiliate activity) or #16 (Publishing activity). Uses sample data, not a real user's. You must be logged in to the admin dashboard in this browser.</p>
 
   <label for="email">Send to</label>
   <input id="email" type="email" placeholder="you@example.com" autocomplete="email">
@@ -48,26 +48,56 @@
       <option value="profile">Profile reminder (3 PM, Mon/Wed/Fri)</option>
       <option value="voucher">Voucher reminder (5 PM, Mon/Wed/Fri)</option>
     </optgroup>
+    <optgroup label="Template #15 — Affiliate activity">
+      <option value="affiliate:sale">Your link made a sale</option>
+      <option value="affiliate:available">Commission is available</option>
+      <option value="affiliate:confirmedEarly">Commission confirmed early (admin)</option>
+      <option value="affiliate:refund">Commission was reversed</option>
+      <option value="affiliate:payoutPaid">Payout sent</option>
+      <option value="affiliate:payoutFailed">Payout failed</option>
+      <option value="affiliate:invited">Author invited you (has an account)</option>
+      <option value="affiliate:inviteNew">Author invited you (no account yet)</option>
+    </optgroup>
+    <optgroup label="Template #16 — Publishing activity">
+      <option value="author:sale">Your book made a sale</option>
+      <option value="author:saleViaAffiliate">Your book made a sale (through an affiliate)</option>
+      <option value="author:available">Earnings are available</option>
+      <option value="author:refund">A sale was reversed</option>
+      <option value="author:payoutPaid">Payout sent</option>
+      <option value="author:payoutFailed">Payout failed</option>
+      <option value="author:bookSubmitted">Book sent for review</option>
+      <option value="author:bookPublished">Book is on sale</option>
+      <option value="author:changesNeeded">Changes needed</option>
+      <option value="author:bookTakenDown">Book taken off sale</option>
+    </optgroup>
+    <optgroup label="Both sides of one sale">
+      <option value="both:sale">Sale through an affiliate: affiliate email + author email (2 emails)</option>
+    </optgroup>
   </select>
 
   <button id="one">Send this email</button>
   <button id="all" class="alt">Send all 7 (template 10)</button>
   <button id="all9" class="alt">Send all 3 (template 9)</button>
+  <button id="all15" class="alt">Send all 8 (template 15, affiliate)</button>
+  <button id="all16" class="alt">Send all 10 (template 16, publishing)</button>
+  <button id="both" class="alt">Send the both-sides sale (affiliate + author)</button>
   <div id="log"></div>
 
 </div>
 <script>
 const STAGES = ['live','newWeek','faded','welcomeBack','removed','regained','winBack','winBackLaunch','atRisk','finalWarning'];
 const T9 = ['digest','profile','voucher']; // template #9 kinds go through their own endpoint
+const A15 = ['affiliate:sale','affiliate:available','affiliate:confirmedEarly','affiliate:refund','affiliate:payoutPaid','affiliate:payoutFailed','affiliate:invited','affiliate:inviteNew'];
+const A16 = ['author:sale','author:saleViaAffiliate','author:available','author:refund','author:payoutPaid','author:payoutFailed','author:bookSubmitted','author:bookPublished','author:changesNeeded','author:bookTakenDown'];
 const log = document.getElementById('log');
 const say = (t, cls) => { const d = document.createElement('div'); d.className = cls || ''; d.textContent = t; log.appendChild(d); };
 async function send(stage, email) {
-  const isT9 = T9.includes(stage);
+  const isT9 = T9.includes(stage), isAct = stage.indexOf(':') > 0;   // 'affiliate:sale', 'author:…', 'both:sale'
   try {
-    const r = await fetch(isT9 ? '/api/admin/digest-template/test-email' : '/api/admin/founding-creator/test-email', {
+    const r = await fetch(isAct ? '/api/admin/activity-email/test' : isT9 ? '/api/admin/digest-template/test-email' : '/api/admin/founding-creator/test-email', {
       method: 'POST', credentials: 'same-origin',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(isT9 ? { kind: stage, email } : { stage, email })
+      body: JSON.stringify(isAct ? { test: stage, email } : isT9 ? { kind: stage, email } : { stage, email })
     });
     const j = await r.json().catch(() => ({}));
     if (r.ok) say('✓ ' + stage + ' sent', 'ok');
@@ -84,6 +114,9 @@ async function run(stages) {
 document.getElementById('one').onclick = () => run([document.getElementById('stage').value]);
 document.getElementById('all').onclick = () => run(STAGES);
 document.getElementById('all9').onclick = () => run(T9);
+document.getElementById('all15').onclick = () => run(A15);
+document.getElementById('all16').onclick = () => run(A16);
+document.getElementById('both').onclick = () => run(['both:sale']);
 </script>
 </body>
 </html>
