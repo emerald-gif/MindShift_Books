@@ -114,6 +114,12 @@ module.exports = function createAuthorRoyalties({ admin, db, PRODUCTS, requireAd
               await bookSnap.ref.update({ downloads: FV.increment(1) });
               await db.collection('authors').doc(book.authorUid).update({ downloads: FV.increment(1) }).catch(() => null);
               bump(book.authorUid, it.id, { downloads: 1 });
+              // Milestones only (1, 10, 25, 50, 100 …): a bell notice + an email, never one per download.
+              const n = (Number(book.downloads) || 0) + 1;
+              if ([1, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000].includes(n)) {
+                if (notify) notify({ uid: book.authorUid, app: 'author', kind: 'book', title: n === 1 ? `First download: ${book.title}` : `${n.toLocaleString('en-NG')} downloads: ${book.title}`, body: n === 1 ? 'Your free book was downloaded for the first time.' : `Your free book has now been downloaded ${n.toLocaleString('en-NG')} times.`, link: '#books' });
+                activityMail.emailEvent({ app: 'author', id: book.authorUid, kind: 'freeMilestone', params: { title: book.title, count: n } });
+              }
             }
           } catch (e) { console.warn('[royalties] free download count failed', e.message || e); }
           continue;
