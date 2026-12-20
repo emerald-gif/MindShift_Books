@@ -57,6 +57,8 @@
       <option value="affiliate:payoutFailed">Payout failed</option>
       <option value="affiliate:invited">Author invited you (has an account)</option>
       <option value="affiliate:inviteNew">Author invited you (no account yet)</option>
+      <option value="affiliate:invitePaused">Invite paused (book went free)</option>
+      <option value="affiliate:inviteResumed">Invite active again</option>
     </optgroup>
     <optgroup label="Template #16 — Publishing activity">
       <option value="author:sale">Your book made a sale</option>
@@ -69,6 +71,8 @@
       <option value="author:bookPublished">Book is on sale</option>
       <option value="author:changesNeeded">Changes needed</option>
       <option value="author:bookTakenDown">Book taken off sale</option>
+      <option value="author:freeMilestone">Free book milestone (50 downloads)</option>
+      <option value="author:invitesOnHold">Affiliate invites on hold (book priced again)</option>
     </optgroup>
     <optgroup label="Both sides of one sale">
       <option value="both:sale">Sale through an affiliate: affiliate email + author email (2 emails)</option>
@@ -78,8 +82,8 @@
   <button id="one">Send this email</button>
   <button id="all" class="alt">Send all 7 (template 10)</button>
   <button id="all9" class="alt">Send all 3 (template 9)</button>
-  <button id="all15" class="alt">Send all 8 (template 15, affiliate)</button>
-  <button id="all16" class="alt">Send all 10 (template 16, publishing)</button>
+  <button id="all15" class="alt">Send all 10 (template 15, affiliate)</button>
+  <button id="all16" class="alt">Send all 12 (template 16, publishing)</button>
   <button id="both" class="alt">Send the both-sides sale (affiliate + author)</button>
   <div id="log"></div>
 
@@ -87,8 +91,8 @@
 <script>
 const STAGES = ['live','newWeek','faded','welcomeBack','removed','regained','winBack','winBackLaunch','atRisk','finalWarning'];
 const T9 = ['digest','profile','voucher']; // template #9 kinds go through their own endpoint
-const A15 = ['affiliate:sale','affiliate:available','affiliate:confirmedEarly','affiliate:refund','affiliate:payoutPaid','affiliate:payoutFailed','affiliate:invited','affiliate:inviteNew'];
-const A16 = ['author:sale','author:saleViaAffiliate','author:available','author:refund','author:payoutPaid','author:payoutFailed','author:bookSubmitted','author:bookPublished','author:changesNeeded','author:bookTakenDown'];
+const A15 = ['affiliate:sale','affiliate:available','affiliate:confirmedEarly','affiliate:refund','affiliate:payoutPaid','affiliate:payoutFailed','affiliate:invited','affiliate:inviteNew','affiliate:invitePaused','affiliate:inviteResumed'];
+const A16 = ['author:sale','author:saleViaAffiliate','author:available','author:refund','author:payoutPaid','author:payoutFailed','author:bookSubmitted','author:bookPublished','author:changesNeeded','author:bookTakenDown','author:freeMilestone','author:invitesOnHold'];
 const log = document.getElementById('log');
 const say = (t, cls) => { const d = document.createElement('div'); d.className = cls || ''; d.textContent = t; log.appendChild(d); };
 async function send(stage, email) {
