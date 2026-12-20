@@ -55,6 +55,7 @@
     receipt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h16v20l-3-2-2 2-2-2-2 2-2-2-2 2-3-2z"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="16" y2="11"/></svg>',
     moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>',
     currency: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M15 9.5c0-1.4-1.3-2.5-3-2.5s-3 1.1-3 2.5 1.3 2.2 3 2.5 3 1.1 3 2.5-1.3 2.5-3 2.5-3-1.1-3-2.5"/><line x1="12" y1="5" x2="12" y2="7"/><line x1="12" y1="17" x2="12" y2="19"/></svg>',
+    external: '<svg class="sb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',   // "opens in a new tab"
     chevron: '<svg class="sb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>'
   };
 
@@ -62,12 +63,12 @@
   var PUBLISH_NEW_UNTIL = new Date('2027-02-20T00:00:00').getTime();
   var PUBLISH_PILL = Date.now() < PUBLISH_NEW_UNTIL ? '<span class="sb-new">New</span>' : '';
 
-  function item(id, icon, label, onclick, extra) {
+  function item(id, icon, label, onclick, extra, trail) {
     return (
       '<li' + (id ? ' id="' + id + '"' : '') + (extra || '') + ' onclick="' + onclick + '">' +
         '<span class="sb-ico">' + icon + '</span>' +
         '<span class="sb-label">' + label + '</span>' +
-        ICONS.chevron +
+        (trail || ICONS.chevron) +
       '</li>'
     );
   }
@@ -133,7 +134,7 @@
         '<div class="sb-section-label">Discover</div>' +
         '<ul class="sb-group">' +
           item(null, ICONS.gift, 'Free eBooks', "window.location.href='/free-ebooks'") +
-          item(null, ICONS.plusCircle, 'Publish a Book' + PUBLISH_PILL, "window.location.href='https://publish.mindshiftbooks.shop'") +
+          item(null, ICONS.plusCircle, 'Publish a Book' + PUBLISH_PILL, "window.open('https://publish.mindshiftbooks.shop','_blank','noopener')", '', ICONS.external) +
           item(null, ICONS.share, 'Become an Affiliate', "window.location.href='/affiliate'") +
         '</ul>' +
 
