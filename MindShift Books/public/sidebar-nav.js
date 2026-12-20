@@ -58,6 +58,10 @@
     chevron: '<svg class="sb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>'
   };
 
+  // "Publish a Book" carries the New pill for about two months from launch, then the pill removes itself.
+  var PUBLISH_NEW_UNTIL = new Date('2027-02-20T00:00:00').getTime();
+  var PUBLISH_PILL = Date.now() < PUBLISH_NEW_UNTIL ? '<span class="sb-new">New</span>' : '';
+
   function item(id, icon, label, onclick, extra) {
     return (
       '<li' + (id ? ' id="' + id + '"' : '') + (extra || '') + ' onclick="' + onclick + '">' +
@@ -129,6 +133,7 @@
         '<div class="sb-section-label">Discover</div>' +
         '<ul class="sb-group">' +
           item(null, ICONS.gift, 'Free eBooks', "window.location.href='/free-ebooks'") +
+          item(null, ICONS.plusCircle, 'Publish a Book' + PUBLISH_PILL, "window.location.href='https://publish.mindshiftbooks.shop'") +
           item(null, ICONS.share, 'Become an Affiliate', "window.location.href='/affiliate'") +
         '</ul>' +
 
