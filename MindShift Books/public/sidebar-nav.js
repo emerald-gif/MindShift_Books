@@ -135,7 +135,7 @@
         '<ul class="sb-group">' +
           item(null, ICONS.gift, 'Free eBooks', "window.location.href='/free-ebooks'") +
           item(null, ICONS.plusCircle, 'Publish a Book' + PUBLISH_PILL, "window.open('https://publish.mindshiftbooks.shop','_blank','noopener')", '', ICONS.external) +
-          item(null, ICONS.share, 'Become an Affiliate', "window.location.href='/affiliate'") +
+          item(null, ICONS.share, 'Become an Affiliate', "window.open('/affiliate','_blank','noopener')", '', ICONS.external) +
         '</ul>' +
 
         '<div class="sb-section-label">About</div>' +
