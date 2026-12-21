@@ -3759,6 +3759,61 @@ app.post('/api/admin/founding-creator/test-email', requireAdminApi, async (req, 
 // 5 PM voucher reminder) to any inbox. Sample data only, never a real user's.
 // Body: { kind: 'digest'|'profile'|'voucher', email: '...' }.
 // requireAdminApi is explicit for the same reason as the founding-creator test route above.
+// ══ REVERSE AN ORDER (fraud / refund / cancel) ═══════════════════════════════════════════════════════
+// One screen reverses an order's author royalty AND every affiliate commission on it together, so one can't be forgotten.
+// It does NOT refund the buyer in Paystack and does NOT remove their access to the book: those stay manual, on purpose.
+// GET  /api/admin/order-reversal/lookup?reference=…   -> what is attached to this order, and who would end up owing money
+// POST /api/admin/order-reversal/apply { reference, status:'refunded'|'cancelled', reason }
+app.get('/api/admin/order-reversal/lookup', requireAdminApi, async (req, res) => {
+  try {
+    const reference = String(req.query.reference || '').trim().slice(0, 120);
+    if (!reference) return res.status(400).json({ error: 'Enter an order reference.' });
+    const [ord, roy, com] = await Promise.all([
+      db.collection('my_order').where('reference', '==', reference).limit(1).get(),
+      db.collection('authorRoyalties').where('orderReference', '==', reference).get(),
+      db.collection('affiliateCommissions').where('orderReference', '==', reference).get()
+    ]);
+    if (ord.empty && roy.empty && com.empty) return res.status(404).json({ error: 'No order, royalty or commission found for that reference.' });
+    const o = ord.empty ? null : ord.docs[0].data();
+    const bal = d => { d = d || {}; return (d.earned || 0) - (d.paidOut || 0) - (d.pendingPayout || 0); };   // what they can withdraw right now
+    const cache = {};
+    const who = async (col, id) => { const k = col + '/' + id; if (!cache[k]) { const s = await db.collection(col).doc(String(id)).get(); cache[k] = s.exists ? s.data() : {}; } return cache[k]; };
+    const done = st => st === 'refunded' || st === 'cancelled';
+    const royalties = [];
+    for (const d of roy.docs) {
+      const c = d.data(), a = await who('authors', c.authorUid);
+      const after = bal(a) - (c.status === 'confirmed' ? c.amount : 0);
+      royalties.push({ id: d.id, bookTitle: c.bookTitle || '', productId: c.productId, name: a.penName || a.name || c.authorUid, email: a.email || '', amount: c.amount || 0, status: c.status, reversible: !done(c.status), owes: !done(c.status) && c.status === 'confirmed' && after < 0 ? -after : 0 });
+    }
+    const commissions = [];
+    for (const d of com.docs) {
+      const c = d.data(), a = await who('affiliates', c.affiliateCode);
+      const after = bal(a) - (c.status === 'confirmed' ? c.amount : 0);
+      commissions.push({ id: d.id, bookTitle: c.bookTitle || '', productId: c.productId, name: a.name || c.affiliateCode, email: a.email || '', amount: c.amount || 0, status: c.status, reversible: !done(c.status), owes: !done(c.status) && c.status === 'confirmed' && after < 0 ? -after : 0 });
+    }
+    res.set('Cache-Control', 'no-store');
+    res.json({
+      reference,
+      order: o ? { email: o.email || '', buyerName: o.buyerName || '', amount: o.ngn_amount || 0, paymentMethod: o.paymentMethod || '', paidAt: o.paidAt && o.paidAt.toMillis ? o.paidAt.toMillis() : null, titles: (o.items || []).map(i => i.title) } : null,
+      royalties, commissions
+    });
+  } catch (e) { console.error('/api/admin/order-reversal/lookup', e && e.message || e); res.status(500).json({ error: 'Could not look that order up.' }); }
+});
+app.post('/api/admin/order-reversal/apply', requireAdminApi, async (req, res) => {
+  try {
+    const b = req.body || {};
+    const reference = String(b.reference || '').trim().slice(0, 120), status = String(b.status || '');
+    const reason = String(b.reason || '').trim().slice(0, 300);
+    if (!reference) return res.status(400).json({ error: 'Enter an order reference.' });
+    if (!['refunded', 'cancelled'].includes(status)) return res.status(400).json({ error: 'Choose refunded or cancelled.' });
+    if (reason.length < 3) return res.status(400).json({ error: 'Add a short reason. It goes in the log and in the emails to both people.' });
+    const r1 = await authorRoyalties.reverseRoyaltiesForOrder(reference, status, null, reason);
+    const r2 = await affiliateAttr.reverseCommissionsForOrder(reference, status, null, reason);
+    db.collection('moderationLog').add({ type: 'order-reversal', reference, status, reason, royalties: r1.reversed || 0, commissions: r2.reversed || 0, at: admin.firestore.Timestamp.now(), by: 'admin' }).catch(() => {});
+    res.json({ ok: true, royalties: r1.reversed || 0, commissions: r2.reversed || 0 });
+  } catch (e) { console.error('/api/admin/order-reversal/apply', e && e.message || e); res.status(400).json({ error: String(e && e.message || 'Could not reverse that order.').slice(0, 300) }); }
+});
+// ══ end REVERSE AN ORDER ═══════════════════════════════════════════════════════════════════════════
 // POST /api/admin/activity-email/test — sends a SAMPLE of any Publishing (template 16) / Affiliate (template 15) email to any inbox.
 // body: { email, test } with test = 'affiliate:sale' | 'author:saleViaAffiliate' | 'both:sale' | … (see SAMPLES in server/activity-mail.js)
 app.post('/api/admin/activity-email/test', requireAdminApi, async (req, res) => {
