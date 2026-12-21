@@ -642,6 +642,8 @@
     <button class="nav-item" id="tabMute" data-title="Muted Creators" title="Muted Creators"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg><span class="nav-text">Muted Creators</span></button>
     <div class="nav-label">Publishing</div>
     <button class="nav-item" id="tabPublishing" data-title="Publishing" title="Publishing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 012-2h12v16H6a2 2 0 00-2 2V5z"/><path d="M4 19a2 2 0 012-2h12"/></svg><span class="nav-text">Publishing</span><span class="nav-badge amber" id="pubBadge" style="display:none;">0</span></button>
+    <div class="nav-label">Order Controls</div>
+    <button class="nav-item" id="tabRev" data-title="Reverse an Order" title="Reverse an Order"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg><span class="nav-text">Reverse an Order</span></button>
     <div class="nav-label">Finance</div>
     <button class="nav-item" id="tabAffiliates" data-title="Affiliates" title="Affiliates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 9.3a3 3 0 010 5.4"/><path d="M18.5 20a5.5 5.5 0 00-3-4.9"/></svg><span class="nav-text">Affiliates</span></button>
     <button class="nav-item" id="tabPayouts" data-title="Payouts" title="Payouts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.2"/><circle cx="12" cy="12" r="2.6"/></svg><span class="nav-text">Payouts</span></button>
@@ -743,6 +745,18 @@
     </div>
 
 
+  </div>
+
+  <div id="revPage" style="display:none;">
+    <div class="panel full-panel" style="padding-bottom:16px;">
+      <h2 style="margin:0 0 4px;">Reverse an order</h2>
+      <p class="empty" style="padding:0 0 12px;font-size:.8rem;text-align:left;">For fraud, refunds and cancelled orders. One action reverses the author’s royalty <b>and</b> every affiliate commission on the order, so neither is forgotten. It does <b>not</b> refund the buyer in Paystack and does <b>not</b> remove their access to the book. Do those yourself.</p>
+      <div class="ab-tools" style="margin-bottom:14px;">
+        <input type="search" id="revRef" placeholder="Order reference (from the receipt or Paystack)">
+        <button class="btn-secondary" id="revFind">Look up</button>
+      </div>
+      <div id="revOut"></div>
+    </div>
   </div>
 
   <div id="mutePage" style="display:none;">
@@ -1951,6 +1965,8 @@
   const tabUsers = document.getElementById('tabUsers');
   const tabMute = document.getElementById('tabMute');
   const mutePage = document.getElementById('mutePage');
+  const tabRev = document.getElementById('tabRev');
+  const revPage = document.getElementById('revPage');
   const tabPush = document.getElementById('tabPush');
   const usersPage = document.getElementById('usersPage');
   const pushPage = document.getElementById('pushPage');
@@ -1997,7 +2013,7 @@
   document.getElementById('navScrim').addEventListener('click', () => document.body.classList.remove('nav-open'));
 
   function setActiveTab(active) {
-    [tabOverview, tabAbandoned, tabAffiliates, tabPublishing, tabPayouts, tabBroadcast, tabCreators, tabCreatorProgram, tabUsers, tabMute, tabPush, tabArticles, tabNotifications].forEach(b => b.classList.toggle('active', b === active));
+    [tabOverview, tabAbandoned, tabAffiliates, tabPublishing, tabPayouts, tabBroadcast, tabCreators, tabCreatorProgram, tabUsers, tabMute, tabRev, tabPush, tabArticles, tabNotifications].forEach(b => b.classList.toggle('active', b === active));
     const tt = document.getElementById('topTitle'); if (tt) tt.textContent = active.getAttribute('data-title') || '';
     document.body.classList.remove('nav-open');
     // Auto-close the mobile dropdown menu whenever a tab is picked — no
@@ -2014,6 +2030,7 @@
     creatorProgramPage.style.display = 'none';
     usersPage.style.display = 'none';
     mutePage.style.display = 'none';
+    revPage.style.display = 'none';
     pushPage.style.display = 'none';
     articlesPage.style.display = 'none';
     notificationsPage.style.display = 'none';
@@ -2129,6 +2146,50 @@
     hideAllPages();
     mutePage.style.display = 'block';
     loadMuted();
+  });
+
+
+  // ── Reverse an Order ──
+  const revNg = n => '₦' + Math.round(Number(n) || 0).toLocaleString('en-NG');
+  const revStatus = st => st === 'pending' ? 'Pending' : st === 'confirmed' ? 'Available or paid' : (st === 'refunded' || st === 'cancelled') ? 'Already reversed' : muEsc(st);
+  const revTable = (title, rows) => !rows.length ? '' : `<h3 style="margin:18px 0 6px;font-size:.95rem;">${title}</h3><table><thead><tr><th>Who</th><th>Book</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td><b>${muEsc(r.name)}</b><div style="font-size:.76rem;opacity:.65;">${muEsc(r.email)}</div></td><td>${muEsc(r.bookTitle)}</td><td class="num">${revNg(r.amount)}</td><td>${revStatus(r.status)}</td><td>${r.owes ? `<span style="color:#dc2626;font-weight:700;">Would owe ${revNg(r.owes)}</span><div style="font-size:.72rem;opacity:.65;">already withdrawn</div>` : ''}</td></tr>`).join('') + '</tbody></table>';
+  async function revLookup(keepMsg) {
+    const ref = document.getElementById('revRef').value.trim(), out = document.getElementById('revOut');
+    if (!ref) { out.innerHTML = '<p class="empty">Enter an order reference.</p>'; return; }
+    out.innerHTML = '<p class="empty">Looking up…</p>';
+    try {
+      const d = await muApi('/api/admin/order-reversal/lookup?reference=' + encodeURIComponent(ref));
+      const o = d.order, todo = d.royalties.filter(r => r.reversible).length + d.commissions.filter(c => c.reversible).length;
+      const owes = d.royalties.concat(d.commissions).filter(r => r.owes);
+      out.innerHTML = (keepMsg ? `<div style="margin:0 0 12px;padding:10px 14px;border-radius:10px;background:rgba(34,197,94,.12);color:#15803d;font-weight:600;">${muEsc(keepMsg)}</div>` : '') +
+        (o ? `<div style="margin:6px 0;"><b>${muEsc(o.buyerName || 'Buyer')}</b> · ${muEsc(o.email)} · ${revNg(o.amount)} ${o.paymentMethod ? '· ' + muEsc(o.paymentMethod) : ''}<div style="font-size:.78rem;opacity:.7;">${(o.titles || []).map(muEsc).join(', ')}${o.paidAt ? ' · ' + new Date(o.paidAt).toLocaleString() : ''}</div></div>` : '<p class="empty" style="text-align:left;">The order itself wasn’t found, but money records exist for this reference.</p>') +
+        revTable('Author royalties', d.royalties) + revTable('Affiliate commissions', d.commissions) +
+        (owes.length ? `<p style="margin:14px 0 0;padding:10px 14px;border-radius:10px;background:rgba(239,68,68,.1);color:#b91c1c;font-size:.85rem;"><b>Heads up:</b> ${owes.map(r => muEsc(r.name) + ' would owe ' + revNg(r.owes)).join(', ')}. That money has already been withdrawn, so their balance goes negative and is cleared from their future earnings. They can’t withdraw until it is.</p>` : '') +
+        (todo ? `<div style="margin-top:16px;display:grid;gap:10px;max-width:460px;">
+            <select id="revStatus" class="btn-secondary" style="padding:10px;"><option value="refunded">Refunded</option><option value="cancelled">Cancelled</option></select>
+            <input type="text" id="revReason" maxlength="300" placeholder="Reason (goes in the log and in both emails)">
+            <button class="btn-secondary" id="revGo" style="border-color:#dc2626;color:#dc2626;">Reverse royalty and commission</button></div>` : '<p class="empty" style="text-align:left;">Everything on this order is already reversed.</p>');
+      const go = document.getElementById('revGo');
+      if (go) go.onclick = async () => {
+        const status = document.getElementById('revStatus').value, reason = document.getElementById('revReason').value.trim();
+        if (reason.length < 3) { alert('Add a short reason first.'); return; }
+        if (!confirm('Reverse ' + d.royalties.filter(r => r.reversible).length + ' royalty and ' + d.commissions.filter(c => c.reversible).length + ' commission record(s) on this order as "' + status + '"? Both people will be emailed.')) return;
+        go.disabled = true;
+        try { const r = await muApi('/api/admin/order-reversal/apply', { method: 'POST', body: JSON.stringify({ reference: ref, status, reason }) }); revLookup('Done. Reversed ' + r.royalties + ' royalty and ' + r.commissions + ' commission record(s). Both people were notified.'); }
+        catch (e) { go.disabled = false; alert(e.message); }
+      };
+    } catch (e) { out.innerHTML = `<p class="empty">${muEsc(e.message)}</p>`; }
+  }
+  document.getElementById('revFind').addEventListener('click', () => revLookup());
+  document.getElementById('revRef').addEventListener('keydown', e => { if (e.key === 'Enter') revLookup(); });
+  tabRev.addEventListener('click', () => {
+    setActiveTab(tabRev);
+    rangeSelect.style.display = 'none';
+    loadingWrap.style.display = 'none';
+    content.style.display = 'none';
+    hideAllPages();
+    revPage.style.display = 'block';
   });
 
   tabUsers.addEventListener('click', () => {
