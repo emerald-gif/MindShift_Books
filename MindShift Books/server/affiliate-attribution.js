@@ -464,7 +464,7 @@ module.exports = function createAffiliateAttribution({ admin, db, PRODUCTS, getE
   // Reverses the commission(s) of an order. A Pending one just disappears from pending; a Confirmed
   // one is taken back out of `earned` (if it was already paid out, the balance goes negative and
   // nets off the affiliate's next earnings).
-  async function reverseCommissionsForOrder(reference, newStatus, productId) {
+  async function reverseCommissionsForOrder(reference, newStatus, productId, reason) {
     if (!db) return { reversed: 0 };
     if (!['refunded', 'cancelled'].includes(newStatus)) throw new Error('status must be refunded or cancelled');
     const snap = await db.collection('affiliateCommissions').where('orderReference', '==', reference).get();
@@ -488,10 +488,10 @@ module.exports = function createAffiliateAttribution({ admin, db, PRODUCTS, getE
         reversedRows.push(c);
       });
     }
-    for (const c of reversedRows) activityMail.emailEvent({ app: 'affiliate', id: c.affiliateCode, kind: 'refund', params: { title: c.bookTitle, amount: c.amount, status: newStatus } });
+    for (const c of reversedRows) activityMail.emailEvent({ app: 'affiliate', id: c.affiliateCode, kind: 'refund', params: { title: c.bookTitle, amount: c.amount, status: newStatus, reason } });
     if (notify) for (const c of reversedRows) {
       const a = await db.collection('affiliates').doc(c.affiliateCode).get();
-      if (a.exists && a.data().uid) notify({ uid: a.data().uid, app: 'affiliate', kind: 'refund', title: `Sale ${newStatus}: ${c.bookTitle || 'a book'}`, body: `Your ${ngn(c.amount)} commission on this order was reversed.`, link: '#sales' });
+      if (a.exists && a.data().uid) notify({ uid: a.data().uid, app: 'affiliate', kind: 'refund', title: `Sale ${newStatus}: ${c.bookTitle || 'a book'}`, body: `Your ${ngn(c.amount)} commission on this order was reversed.${reason ? ' Reason: ' + reason : ''}`, link: '#sales' });
     }
     return { reversed };
   }
@@ -500,9 +500,9 @@ module.exports = function createAffiliateAttribution({ admin, db, PRODUCTS, getE
   if (requireAdminApi) {
     router.post('/api/admin/affiliate/commissions/reverse', requireAdminApi, async (req, res) => {
       try {
-        const { reference, status, productId } = req.body || {};
+        const { reference, status, productId, reason } = req.body || {};
         if (!reference) return res.status(400).json({ error: 'reference is required' });
-        const r = await reverseCommissionsForOrder(String(reference), String(status || 'refunded'), productId || null);
+        const r = await reverseCommissionsForOrder(String(reference), String(status || 'refunded'), productId || null, reason ? String(reason).slice(0, 300) : undefined);
         res.json({ ok: true, ...r });
       } catch (e) {
         res.status(400).json({ error: e.message || 'Could not reverse commission' });

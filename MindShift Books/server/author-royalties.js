@@ -190,7 +190,7 @@ module.exports = function createAuthorRoyalties({ admin, db, PRODUCTS, requireAd
     setInterval(run, 10 * 60 * 1000).unref();   // a royalty becomes available ~24h after the sale
   }
 
-  async function reverseRoyaltiesForOrder(reference, newStatus, productId) {
+  async function reverseRoyaltiesForOrder(reference, newStatus, productId, reason) {
     if (!db) return { reversed: 0 };
     if (!['refunded', 'cancelled'].includes(newStatus)) throw new Error('status must be refunded or cancelled');
     const snap = await db.collection('authorRoyalties').where('orderReference', '==', reference).get();
@@ -210,8 +210,8 @@ module.exports = function createAuthorRoyalties({ admin, db, PRODUCTS, requireAd
         reversedRows.push(c);
       });
     }
-    for (const c of reversedRows) activityMail.emailEvent({ app: 'author', id: c.authorUid, kind: 'refund', params: { title: c.bookTitle, amount: c.amount, status: newStatus } });
-    if (notify) for (const c of reversedRows) notify({ uid: c.authorUid, app: 'author', kind: 'refund', title: `Sale ${newStatus}: ${c.bookTitle || 'a book'}`, body: `Your ${ngn(c.amount)} royalty on this order was reversed.`, link: '#sales' });
+    for (const c of reversedRows) activityMail.emailEvent({ app: 'author', id: c.authorUid, kind: 'refund', params: { title: c.bookTitle, amount: c.amount, status: newStatus, reason } });
+    if (notify) for (const c of reversedRows) notify({ uid: c.authorUid, app: 'author', kind: 'refund', title: `Sale ${newStatus}: ${c.bookTitle || 'a book'}`, body: `Your ${ngn(c.amount)} royalty on this order was reversed.${reason ? ' Reason: ' + reason : ''}`, link: '#sales' });
     for (const c of reversedRows) bump(c.authorUid, c.productId, { sales: -1, revenue: -(c.saleAmount || 0), royalty: -(c.amount || 0), affiliateCommission: -(c.affiliateCommission || 0) }, c.day);
     return { reversed };
   }
@@ -219,9 +219,9 @@ module.exports = function createAuthorRoyalties({ admin, db, PRODUCTS, requireAd
   if (requireAdminApi) {
     router.post('/api/admin/author/royalties/reverse', requireAdminApi, async (req, res) => {
       try {
-        const { reference, status, productId } = req.body || {};
+        const { reference, status, productId, reason } = req.body || {};
         if (!reference) return res.status(400).json({ error: 'reference is required' });
-        res.json({ ok: true, ...(await reverseRoyaltiesForOrder(String(reference), String(status || 'refunded'), productId || null)) });
+        res.json({ ok: true, ...(await reverseRoyaltiesForOrder(String(reference), String(status || 'refunded'), productId || null, reason ? String(reason).slice(0, 300) : undefined)) });
       } catch (e) { res.status(400).json({ error: e.message || 'Could not reverse royalty' }); }
     });
   }
