@@ -58,3 +58,12 @@
     }).catch(function () {});
   });
 })();
+
+/* Instant tap response on every page: no double-tap wait, and buttons/links dim the moment they're touched. */
+(function () {
+  if (window.__msbTap) return; window.__msbTap = 1;
+  var s = document.createElement('style');
+  s.textContent = ':where(a[href],button,[role="button"],[onclick],[data-action],summary,label){touch-action:manipulation;-webkit-tap-highlight-color:transparent}' +
+    ':where(a[href],button,[role="button"],[data-action],summary):active{opacity:.6}';
+  (document.head || document.documentElement).appendChild(s);
+})();

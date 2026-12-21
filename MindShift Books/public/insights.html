@@ -742,8 +742,9 @@ let _insState = 'idle'; // 'loading' | 'ok' | 'error'
 onAuthStateChanged(auth, async user => {
   if(!user){ window.location.href='/login'; return; }
   _insUid = user.uid;
-  await loadInsights(user.uid);
+  paintSaved(user.uid);
   loadFoundingCreatorRings(); // independent of the main load — its own small request, never blocks the rest of the page
+  await loadInsights(user.uid);
 });
 
 // Retry + automatic recovery (long-idle tab, network back).
@@ -761,6 +762,9 @@ window.addEventListener('online', ()=>{ if(_insState === 'error') retryInsights(
 async function loadInsights(uid){
   _insState = 'loading';
   try{
+
+    const userP = resilient(()=>getDoc(doc(db,'users',uid)), {tries:2}).then(snap=>({snap}), err=>({err}));
+    const countP = resilient(()=>getCountFromServer(query(collection(db,'follows'), where('followingId','==',uid))), {tries:2}).catch(()=>null);
 
     // ── Single parallel fetch ──
     // recentNotifs uses the existing recipientUid+createdAt index (no type filter needed)
@@ -801,7 +805,8 @@ async function loadInsights(uid){
     let totalViews = viewDocs.length;
     let userDocData = null;
     try{
-      const userSnap = await resilient(()=>getDoc(doc(db,'users',uid)), {tries:2});
+      const { snap: userSnap, err } = await userP;
+      if(err) throw err;
       if(userSnap.exists()){
         userDocData = userSnap.data();
         if(typeof userDocData.profileViewCount === 'number') totalViews = userDocData.profileViewCount;
@@ -819,11 +824,12 @@ async function loadInsights(uid){
     // ── Total followers: getCountFromServer with single-field where (uses auto-index) ──
     let totalFollowers = followDocs.length;
     try{
-      const fc = await resilient(()=>getCountFromServer(         // FIX: uses getCountFromServer for accuracy
-        query(collection(db,'follows'), where('followingId','==',uid))), {tries:2});
-      totalFollowers = fc.data().count;
+      const fc = await countP;
+      if(fc) totalFollowers = fc.data().count;
     }catch{}
     document.getElementById('prFollowers').textContent = `${totalFollowers.toLocaleString()} follower${totalFollowers===1?'':'s'}`;
+    saveNum('prFollowers');
+    saveNum('prName');
 
     // ── Profile views total + delta ──
     setNum('statViews', totalViews);
@@ -1449,9 +1455,23 @@ async function safeDocs(q, fallbackQ){
     return [];
   }
 }
+const SAVED_IDS = ['prName','prFollowers','statViews','statFollowers','statArticles','statPosts','statArticleViews','statEngagement'];
+function paintSaved(uid){
+  try{
+    const d = JSON.parse(localStorage.getItem('msb-studio-'+uid) || '{}');
+    SAVED_IDS.forEach(id=>{ const el=document.getElementById(id); if(el && d[id]) el.textContent=d[id]; });
+  }catch(_){}
+}
+function saveNum(id){
+  try{
+    const el=document.getElementById(id); if(!_insUid || !el || !SAVED_IDS.includes(id)) return;
+    const k='msb-studio-'+_insUid, d=JSON.parse(localStorage.getItem(k) || '{}');
+    d[id]=el.textContent; localStorage.setItem(k, JSON.stringify(d));
+  }catch(_){}
+}
 function setNum(id, val){
   const el = document.getElementById(id);
-  if(el) el.textContent = (val||0).toLocaleString();
+  if(el){ el.textContent = (val||0).toLocaleString(); saveNum(id); }
 }
 function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function nTrunc(s,n){ return s.length>n?s.slice(0,n)+'…':s; }
