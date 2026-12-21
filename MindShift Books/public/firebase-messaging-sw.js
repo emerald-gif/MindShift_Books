@@ -2,6 +2,7 @@
    Served from the site root (/firebase-messaging-sw.js) so it can cover every page. The server sends DATA-only pushes
    (see server/push.js); this file turns them into the system notification. When a MindShift tab is open and visible,
    Firebase hands the message to that page instead (it shows the in-app popup), so nobody gets both. */
+importScripts('/speed-sw.js');   // instant page loads
 importScripts('https://www.gstatic.com/firebasejs/10.11.0/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/10.11.0/firebase-messaging-compat.js');
 

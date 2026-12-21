@@ -35,3 +35,26 @@
     }, 90);
   }, { passive: true, capture: true });
 })();
+
+/* Instant loading: turn on the service worker for everyone, then quietly save the main pages (HTML only, no scripts run). */
+(function () {
+  if (!('serviceWorker' in navigator) || window.__msbSpeed) return; window.__msbSpeed = 1;
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/firebase-messaging-sw.js', { scope: '/' }).then(function () {
+      return navigator.serviceWorker.ready;
+    }).then(function () {
+      var c = navigator.connection;
+      if (c && (c.saveData || /2g/.test(c.effectiveType || ''))) return;   // don't spend people's data
+      setTimeout(function () {
+        if (!window.caches) return;
+        caches.open('msb-speed-v1-pages').then(function (cache) {
+          ['/', '/articles', '/books', '/library', '/messages', '/profile'].forEach(function (p) {
+            cache.match(p).then(function (hit) {
+              if (!hit) fetch(p).then(function (r) { if (r.ok && !r.redirected) cache.put(p, r); }).catch(function () {});
+            });
+          });
+        });
+      }, 2500);
+    }).catch(function () {});
+  });
+})();
