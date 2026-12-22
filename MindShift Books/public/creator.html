@@ -206,21 +206,28 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','SF Pro Text'
 </header>
 
 <div class="wrap" id="content" aria-busy="true" aria-label="Loading">
-  <!-- skeleton mirrors the real layout: hero, tiles, activities banner, goal card, list rows, academy cards -->
+  <!-- skeleton mirrors the real layout, in order: hero, Activities banner, goal card, Overview tiles, Ways to grow rows, Updates -->
   <div class="hero"><div class="hero-body">
     <div class="hero-id"><div class="skel" style="width:72px;height:72px;border-radius:50%;flex-shrink:0"></div><div style="flex:1"><div class="skel" style="height:20px;width:60%"></div><div class="skel" style="height:12px;width:45%;margin-top:9px"></div><div class="skel" style="height:22px;width:38%;border-radius:99px;margin-top:10px"></div></div></div>
       </div></div>
-  <div class="sk-tiles"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
-  <div class="sk-h"><div class="skel" style="height:20px;width:110px"></div><div class="skel" style="height:14px;width:52px"></div></div>
+  <div class="sk-h"><div class="skel" style="height:20px;width:100px"></div></div>
   <div class="skel sk-banner"></div>
   <div class="sk-dots"><i></i><i></i><i></i></div>
-  <div class="card"><div class="goal-top"><div class="skel" style="width:104px;height:104px;border-radius:50%;flex-shrink:0"></div><div style="flex:1"><div class="skel" style="height:16px;width:70%"></div><div class="skel" style="height:12px;width:95%;margin-top:10px"></div><div class="skel" style="height:12px;width:60%;margin-top:7px"></div></div></div></div>
-  <div class="sk-h"><div class="skel" style="height:20px;width:170px"></div></div>
+  <div class="card"><div class="goal-top"><div class="skel" style="width:104px;height:104px;border-radius:50%;flex-shrink:0"></div><div style="flex:1"><div class="skel" style="height:16px;width:70%"></div><div class="skel" style="height:12px;width:95%;margin-top:10px"></div><div class="skel" style="height:12px;width:60%;margin-top:7px"></div><div class="skel" style="height:22px;width:34%;border-radius:99px;margin-top:10px"></div></div></div>
+    <div class="reqs">
+      <div class="sk-row" style="padding:12px 0 0"><div class="skel"></div><div><div class="skel" style="height:13px;width:55%"></div><div class="skel" style="height:7px;width:100%;margin-top:9px;border-radius:99px"></div></div></div>
+      <div class="sk-row" style="padding:12px 0 0"><div class="skel"></div><div><div class="skel" style="height:13px;width:40%"></div><div class="skel" style="height:7px;width:100%;margin-top:9px;border-radius:99px"></div></div></div>
+      <div class="sk-row" style="padding:12px 0 0"><div class="skel"></div><div><div class="skel" style="height:13px;width:70%"></div><div class="skel" style="height:7px;width:100%;margin-top:9px;border-radius:99px"></div></div></div>
+    </div></div>
+  <div class="sec-h"><div class="skel" style="height:20px;width:90px"></div><div class="skel" style="height:30px;width:150px;border-radius:99px"></div></div>
+  <div class="kpis"><div class="skel" style="height:96px;border-radius:16px"></div><div class="skel" style="height:96px;border-radius:16px"></div><div class="skel" style="height:96px;border-radius:16px"></div><div class="skel" style="height:96px;border-radius:16px"></div><div class="skel" style="height:96px;border-radius:16px;grid-column:span 2"></div></div>
+  <div class="sk-h"><div class="skel" style="height:20px;width:150px"></div></div>
   <div class="sk-rows">
     <div class="sk-row"><div class="skel"></div><div><div class="skel" style="height:15px;width:45%"></div><div class="skel" style="height:12px;width:80%;margin-top:8px"></div></div></div>
     <div class="sk-row"><div class="skel"></div><div><div class="skel" style="height:15px;width:38%"></div><div class="skel" style="height:12px;width:70%;margin-top:8px"></div></div></div>
+    <div class="sk-row"><div class="skel"></div><div><div class="skel" style="height:15px;width:50%"></div><div class="skel" style="height:12px;width:75%;margin-top:8px"></div></div></div>
   </div>
-  <div class="sk-h"><div class="skel" style="height:20px;width:140px"></div></div>
+  <div class="sk-h"><div class="skel" style="height:20px;width:80px"></div><div class="skel" style="height:14px;width:52px"></div></div>
   <div class="sk-cards"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
 </div>
 
@@ -589,11 +596,18 @@ function render(data, user){
 
 onAuthStateChanged(auth, async (user) => {
   if (!user){ location.href = '/login'; return; }
+  // Last screen seen on this device appears at once; the fresh numbers replace it a moment later.
+  const CK = 'msb-creator-' + user.uid; let shown = null;
+  try{ const c = JSON.parse(localStorage.getItem(CK) || 'null'); if (c && c.data && c.who){ render(c.data, c.who); shown = JSON.stringify(c); } }catch(_){}
   try{
-    const idToken = await user.getIdToken();
-    const resp = await fetch('/api/founding-creator/status', { headers: { Authorization: `Bearer ${idToken}` } });
-    const data = await resp.json();
-    if (!resp.ok) throw new Error(data.error || 'Failed to load');
+    const statusP = (async () => {
+      const idToken = await user.getIdToken();
+      const resp = await fetch('/api/founding-creator/status', { headers: { Authorization: `Bearer ${idToken}` } });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || 'Failed to load');
+      return data;
+    })();
+    statusP.catch(() => {});   // handled below; stops a stray warning if the photo read fails first
     // Use the real profile picture/name (stored on the user doc as `photo`/`name`),
     // falling back to the sign-in account's own photo.
     let who = { displayName: user.displayName, photoURL: user.photoURL };
@@ -617,10 +631,13 @@ onAuthStateChanged(auth, async (user) => {
         _fields: Object.keys(vd).filter(k => /photo|pic|avatar|image|picture/i.test(k)).join(', ') || '(none)'
       };
     };
-    const us = await readUserDoc();
+    const userP = readUserDoc();   // asked for at the same time as the status, not after it
+    const data = await statusP;
+    const us = await userP;
     if (us && us.exists()) who = pick(us.data());
     else who._src = us ? 'google (user doc missing)' : 'google (user doc read failed)';
-    render(data, who);
+    const now = JSON.stringify({ data, who: { displayName: who.displayName, photoURL: who.photoURL, _src: who._src, _fields: who._fields } });
+    if (now !== shown){ render(data, who); try{ localStorage.setItem(CK, now); }catch(_){} }
     if (!us){
       setTimeout(async () => {
         const again = await readUserDoc();
@@ -639,7 +656,7 @@ onAuthStateChanged(auth, async (user) => {
     }
   }catch(e){
     console.error('creator status error:', e);
-    document.getElementById('content').innerHTML = `<div class="empty">Couldn't load your badge status — check your connection and try again.</div>`;
+    if (!shown) document.getElementById('content').innerHTML = `<div class="empty">Couldn't load your badge status — check your connection and try again.</div>`;
   }
 });
 </script>
