@@ -1,12 +1,12 @@
 /* MindShift Books — one-time "listen to this article" drawer on the article page. */
 (function(){
-  var KEY = 'msb_listen_promo_v3', ART = '/listen-promo.webp', shown = false;
+  var KEY = 'msb_listen_promo_v4', ART = '/listen-promo.webp?v=2', shown = false;
   var CSS = '.lp-ov{position:fixed;inset:0;z-index:9000;background:rgba(8,10,20,.48);display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .25s}'
   + '.lp-ov.on{opacity:1}'
-  + '.lp{position:relative;width:100%;max-width:440px;max-height:94vh;overflow-y:auto;border-radius:32px 32px 0 0;background:#f8faff;padding:26px 0 calc(22px + env(safe-area-inset-bottom,0px));transform:translateY(100%);transition:transform .38s cubic-bezier(.2,.8,.2,1)}'
+  + '.lp{position:relative;width:100%;max-width:440px;max-height:94vh;overflow-y:auto;border-radius:32px 32px 0 0;background:#fdfeff;padding:26px 0 calc(22px + env(safe-area-inset-bottom,0px));transform:translateY(100%);transition:transform .38s cubic-bezier(.2,.8,.2,1)}'
   + '.lp-ov.on .lp{transform:none}'
   + '.lp-grab{position:absolute;z-index:1;top:10px;left:50%;width:44px;height:5px;margin-left:-22px;border-radius:5px;background:#97a3c4}'
-  + '.lp-art img{display:block;width:100%;height:auto;aspect-ratio:4/3;-webkit-mask-image:linear-gradient(transparent,#000 16%,#000 80%,transparent);mask-image:linear-gradient(transparent,#000 16%,#000 80%,transparent)}'
+  + '.lp-art img{display:block;width:100%;height:auto;aspect-ratio:900/454}'
   + '.lp button{border:0;cursor:pointer;font:inherit;border-radius:999px}'
   + '.lp-x{position:absolute;z-index:1;top:18px;right:16px;width:40px;height:40px;display:grid;place-items:center;background:#d5e2fd;color:#04123f}'
   + '.lp-go{display:flex;align-items:center;justify-content:center;gap:10px;width:calc(100% - 40px);margin:8px 20px 0;padding:17px;font-weight:700!important;font-size:17px!important;background:#1747d6;color:#fff}'
