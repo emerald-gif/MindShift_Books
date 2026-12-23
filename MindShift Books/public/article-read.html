@@ -1083,6 +1083,7 @@ html[data-rd-font="mono"][data-rd-size="sm"] .art-body{font-size:14px}
 </script>
 <script src="/share-drawer.js?v=5"></script>
 <script src="/listen.js?v=6" defer></script>
+<script src="/listen-promo.js?v=2" defer></script>
 <script src="/mentions.js"></script>
 <script src="/image-viewer.js?v=3"></script>
 <script type="module">
@@ -1616,7 +1617,7 @@ async function renderArticle(){
   renderDownloadLockBadge();
   const manageBtn = document.getElementById('hdrManageBtn');
   if(manageBtn) manageBtn.style.display = '';
-  window.showMoreHint?.('msb_hint_article', currentUser && article.authorUid===currentUser.uid ? 'Listen, edit & more' : 'Listen, reading style & more');
+  if(!window.MSBListenPromo?.maybe(article)) window.showMoreHint?.('msb_hint_article', currentUser && article.authorUid===currentUser.uid ? 'Listen, edit & more' : 'Listen, reading style & more');
   const listenBtn = document.getElementById('hdrListenBtn');
   if(listenBtn && !!(document.querySelector('#artContent .art-body'))) listenBtn.style.display = '';
 
