@@ -21,6 +21,18 @@
       if (!me || !ids || ids.length > CAP) return;
       var d = load(me); d.m = {}; ids.forEach(function (id) { d.m[id] = 1; }); d.full = Date.now(); save(me, d);
     },
+    /* Another tab of this browser followed / unfollowed someone: cb(me, uid, nowFollowing). Free: it's the browser's own storage event. */
+    onChange: function (cb) {
+      window.addEventListener('storage', function (e) {
+        if (!e.key || e.key.indexOf('msb_fw_v1_') !== 0 || !e.newValue) return;
+        var me = e.key.slice('msb_fw_v1_'.length);
+        try {
+          var o = (e.oldValue ? JSON.parse(e.oldValue).m : null) || {}, n = JSON.parse(e.newValue).m || {};
+          Object.keys(n).forEach(function (u) { if (n[u] !== o[u]) cb(me, u, n[u] === 1); });
+          Object.keys(o).forEach(function (u) { if (!(u in n)) cb(me, u, false); });
+        } catch (_) {}
+      });
+    },
     followsMe: function (me, uid) { if (!me || !uid) return null; var d = load(me); return uid in d.fy ? d.fy[uid] === 1 : null; },
     setFollowsMe: function (me, uid, on) { if (!me || !uid) return; var d = load(me); d.fy[uid] = on ? 1 : 0; save(me, d); }
   };

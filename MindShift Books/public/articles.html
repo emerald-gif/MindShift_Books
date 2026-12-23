@@ -411,7 +411,7 @@ main{max-width:1100px;margin:0 auto;padding-bottom:calc(env(safe-area-inset-bott
 /* ── TIMELINES: the + sheet and a pinned timeline's header ── */
 .tl-back{position:fixed;inset:0;z-index:1400;background:rgba(15,23,42,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .22s}
 .tl-back.on{opacity:1;pointer-events:auto}
-.tl-sheet{position:fixed;left:0;right:0;bottom:0;z-index:1401;max-width:560px;margin:0 auto;height:52vh;height:52dvh;max-height:52vh;max-height:52dvh;min-height:340px;display:flex;flex-direction:column;background:var(--card);color:var(--txt);border-radius:20px 20px 0 0;transform:translateY(105%);transition:transform .32s cubic-bezier(.32,.72,0,1);box-shadow:0 -30px 70px -18px rgba(15,23,42,.42)}
+.tl-sheet{position:fixed;left:0;right:0;bottom:0;z-index:1401;max-width:560px;margin:0 auto;height:62.5vh;height:62.5dvh;max-height:62.5vh;max-height:62.5dvh;min-height:340px;display:flex;flex-direction:column;background:var(--card);color:var(--txt);border-radius:20px 20px 0 0;transform:translateY(105%);transition:transform .32s cubic-bezier(.32,.72,0,1);box-shadow:0 -30px 70px -18px rgba(15,23,42,.42)}
 .tl-sheet.on{transform:none}
 .tl-hd{position:relative;flex:none;display:flex;align-items:center;justify-content:center;padding:16px 56px 10px}
 .tl-hd h3{font-size:17px;font-weight:800;letter-spacing:-.01em}
@@ -981,7 +981,7 @@ html[data-theme="dark"] body.ds-glass header{background:var(--card)!important}
 <div id="sidebar-slot"></div>
 <script src="/sidebar-nav.js?v=5"></script>
 <script type="module" src="/messages-nav.js?v=4"></script>
-<script src="/follow-cache.js?v=1"></script>
+<script src="/follow-cache.js?v=2"></script>
 <script src="/muted.js?v=1"></script>
 <script src="/author-live.js?v=2"></script>
 <script src="/creator-badge.js?v=6" defer></script>
@@ -1289,6 +1289,23 @@ html[data-theme="dark"] body.ds-glass header{background:var(--card)!important}
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js';
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, updateDoc, increment, onSnapshot, collection, query, where, getDocs, getCountFromServer, orderBy, addDoc, serverTimestamp, writeBatch, limit, startAfter, enableNetwork, disableNetwork, runTransaction } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
+// A follow / unfollow that was already done somewhere else (another tab or device) is not an error. Firestore refuses to re-create an
+// existing follow or delete a missing one, so when a write is refused we look ONCE at the real state: if it is already what the person
+// asked for, that is success. Returns true when THIS call changed it (only then count it and notify), false when it was already so.
+// Also keeps this browser's follow note in step, so other tabs update themselves.
+async function followDo(follow, followId, data){
+  let changed = true;
+  try{ if(follow) await setDoc(doc(db,'follows',followId), data); else await deleteDoc(doc(db,'follows',followId)); }
+  catch(e){
+    let already = false;
+    try{ const s = await getDoc(doc(db,'follows',followId)); already = (s.exists() === !!follow); }catch(_){}
+    if(!already) throw e;
+    changed = false;
+  }
+  try{ if(window.MSBFollow && currentUser) MSBFollow.set(currentUser.uid, followId.slice(followId.indexOf('_') + 1), !!follow); }catch(_){}
+  return changed;
+}
+
 import { createResilient } from '/resilient.js';
 import { initNotificationUI } from '/notifications.js';
 import { initRepost } from '/repost.js?v=3';
@@ -2808,6 +2825,13 @@ async function whenAuthSettled(){
 }
 const _fwSet = (uid, on) => { try{ if(window.MSBFollow && currentUser) MSBFollow.set(currentUser.uid, uid, on); }catch(e){} };   // keeps this device's follow note current
 let _myFollowingCache = null; // Set|null — null means "not fetched yet"
+// Another tab of this browser followed / unfollowed someone: this feed follows along without a reload.
+if(window.MSBFollow) MSBFollow.onChange((me, uid, on) => {
+  if(!currentUser || me !== currentUser.uid) return;
+  if(_myFollowingCache){ if(on) _myFollowingCache.add(uid); else _myFollowingCache.delete(uid); }
+  try{ window.syncFollowPills && window.syncFollowPills(); }catch(e){}
+  document.querySelectorAll(`[data-follow-uid="${uid}"]`).forEach(b => { b.textContent = on ? 'Following' : 'Follow'; b.classList.toggle('following-btn', on); });
+});
 async function getMyFollowingUids(){
   if(!currentUser) return new Set();
   if(_myFollowingCache) return _myFollowingCache;
@@ -2873,14 +2897,18 @@ window.toggleSugFollow=async function(uid,name){
   const followId = `${currentUser.uid}_${uid}`;
   try{
     if(wasFollowing){
-      await deleteDoc(doc(db,'follows',followId));
-      updateDoc(doc(db,'users',uid),{followerCount:increment(-1)}).catch(()=>{});
-      updateDoc(doc(db,'users',currentUser.uid),{followingCount:increment(-1)}).catch(()=>{});
+      const __ch = await followDo(false, followId);
+      if(__ch){   // only if this call really changed it: no double count, no second notification
+        updateDoc(doc(db,'users',uid),{followerCount:increment(-1)}).catch(()=>{});
+        updateDoc(doc(db,'users',currentUser.uid),{followingCount:increment(-1)}).catch(()=>{});
+      }
     }else{
-      await setDoc(doc(db,'follows',followId),{followerId:currentUser.uid,followingId:uid,createdAt:serverTimestamp()});
-      updateDoc(doc(db,'users',uid),{followerCount:increment(1)}).catch(()=>{});
-      updateDoc(doc(db,'users',currentUser.uid),{followingCount:increment(1)}).catch(()=>{});
-      notif.notifyFollow(uid);
+      const __ch = await followDo(true, followId, {followerId:currentUser.uid,followingId:uid,createdAt:serverTimestamp()});
+      if(__ch){   // only if this call really changed it: no double count, no second notification
+        updateDoc(doc(db,'users',uid),{followerCount:increment(1)}).catch(()=>{});
+        updateDoc(doc(db,'users',currentUser.uid),{followingCount:increment(1)}).catch(()=>{});
+        notif.notifyFollow(uid);
+      }
     }
     toast(wasFollowing?`Unfollowed ${name}`:`Following ${name} ✅`);
     // Keep the cached follow set in sync so this uid can't resurface in
@@ -4616,10 +4644,12 @@ window.followFromHeader = async function(uid, name, ev){
   if(!btns.length || btns[0].dataset.busy) return;               // double-tap guard
   btns.forEach(b=>{ b.dataset.busy = '1'; b.classList.add('done'); b.textContent = 'Following'; });   // instant feedback
   try{
-    await setDoc(doc(db,'follows',`${currentUser.uid}_${uid}`),{followerId:currentUser.uid,followingId:uid,createdAt:serverTimestamp()});
-    updateDoc(doc(db,'users',uid),{followerCount:increment(1)}).catch(()=>{});
-    updateDoc(doc(db,'users',currentUser.uid),{followingCount:increment(1)}).catch(()=>{});
-    notif.notifyFollow(uid);
+    const __ch = await followDo(true, `${currentUser.uid}_${uid}`, {followerId:currentUser.uid,followingId:uid,createdAt:serverTimestamp()});
+    if(__ch){   // only if this call really changed it: no double count, no second notification
+      updateDoc(doc(db,'users',uid),{followerCount:increment(1)}).catch(()=>{});
+      updateDoc(doc(db,'users',currentUser.uid),{followingCount:increment(1)}).catch(()=>{});
+      notif.notifyFollow(uid);
+    }
     toast(`Following ${name||'author'} ✅`);
     // keep the suggestion lists in step, exactly like the suggestion Follow buttons do
     _dismissedUids.add(uid); _ptfDismissed.add(uid);
@@ -4711,14 +4741,18 @@ window.cardMenuToggleFollow = async function(uid, name, el){
   paintCmFollow(el, uid, name);
   try{
     if(wasFollowing){
-      await deleteDoc(doc(db,'follows',followId));
-      updateDoc(doc(db,'users',uid),{followerCount:increment(-1)}).catch(()=>{});
-      updateDoc(doc(db,'users',currentUser.uid),{followingCount:increment(-1)}).catch(()=>{});
+      const __ch = await followDo(false, followId);
+      if(__ch){   // only if this call really changed it: no double count, no second notification
+        updateDoc(doc(db,'users',uid),{followerCount:increment(-1)}).catch(()=>{});
+        updateDoc(doc(db,'users',currentUser.uid),{followingCount:increment(-1)}).catch(()=>{});
+      }
     }else{
-      await setDoc(doc(db,'follows',followId),{followerId:currentUser.uid,followingId:uid,createdAt:serverTimestamp()});
-      updateDoc(doc(db,'users',uid),{followerCount:increment(1)}).catch(()=>{});
-      updateDoc(doc(db,'users',currentUser.uid),{followingCount:increment(1)}).catch(()=>{});
-      notif.notifyFollow(uid);
+      const __ch = await followDo(true, followId, {followerId:currentUser.uid,followingId:uid,createdAt:serverTimestamp()});
+      if(__ch){   // only if this call really changed it: no double count, no second notification
+        updateDoc(doc(db,'users',uid),{followerCount:increment(1)}).catch(()=>{});
+        updateDoc(doc(db,'users',currentUser.uid),{followingCount:increment(1)}).catch(()=>{});
+        notif.notifyFollow(uid);
+      }
     }
     toast(wasFollowing ? `Unfollowed ${name}` : `Following ${name} ✅`);
     // keep the card pills and suggestion buttons in step

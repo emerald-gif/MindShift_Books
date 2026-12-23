@@ -778,6 +778,7 @@ html[data-rd-font="mono"][data-rd-size="sm"] .art-body{font-size:14px}
 <link rel="stylesheet" href="/verified-badge.css?v=1">
 <link rel="stylesheet" href="/ux.css?v=1">
 <script src="/ux.js?v=1" defer></script>
+<script src="/follow-cache.js?v=2"></script>
 </head>
 <body>
 
@@ -1089,6 +1090,24 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.11.0/fireba
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, updateDoc, increment, onSnapshot,
          collection, query, where, orderBy, limit, startAfter, addDoc, serverTimestamp, getDocs, getCountFromServer, writeBatch, runTransaction, enableNetwork, disableNetwork } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
+// A follow / unfollow that was already done somewhere else (another tab or device) is not an error. Firestore refuses to re-create an
+// existing follow or delete a missing one, so when a write is refused we look ONCE at the real state: if it is already what the person
+// asked for, that is success. Returns true when THIS call changed it (only then count it and notify), false when it was already so.
+// Also keeps this browser's follow note in step, so other tabs update themselves.
+async function followDo(follow, followId, data){
+  let changed = true;
+  try{ if(follow) await setDoc(doc(db,'follows',followId), data); else await deleteDoc(doc(db,'follows',followId)); }
+  catch(e){
+    let already = false;
+    try{ const s = await getDoc(doc(db,'follows',followId)); already = (s.exists() === !!follow); }catch(_){}
+    if(!already) throw e;
+    changed = false;
+  }
+  try{ if(window.MSBFollow && currentUser) MSBFollow.set(currentUser.uid, followId.slice(followId.indexOf('_') + 1), !!follow); }catch(_){}
+  return changed;
+}
+if(window.MSBFollow) MSBFollow.onChange((me, uid, on) => { try{ if(currentUser && me === currentUser.uid && uid === followTargetUid()){ isFollowing = on; syncFollowUI(); } }catch(e){} });
+
 import { createResilient } from '/resilient.js';
 import { initNotificationUI, sendMentionNotifications } from '/notifications.js';
 import { createMentionPicker } from '/mention-picker.js';
@@ -3218,12 +3237,16 @@ window.doFollow = async function(){
   try{
     const followId = `${currentUser.uid}_${target}`;
     if(wasFollowing){
-      await deleteDoc(doc(db,'follows',followId));
-      updateDoc(doc(db,'users',target),{followerCount:increment(-1)}).catch(()=>{});
+      const __ch = await followDo(false, followId);
+      if(__ch){   // only if this call really changed it: no double count, no second notification
+        updateDoc(doc(db,'users',target),{followerCount:increment(-1)}).catch(()=>{});
+      }
     }else{
-      await setDoc(doc(db,'follows',followId),{followerId:currentUser.uid,followingId:target,createdAt:serverTimestamp()});
-      updateDoc(doc(db,'users',target),{followerCount:increment(1)}).catch(()=>{});
-      notif.notifyFollow(target);
+      const __ch = await followDo(true, followId, {followerId:currentUser.uid,followingId:target,createdAt:serverTimestamp()});
+      if(__ch){   // only if this call really changed it: no double count, no second notification
+        updateDoc(doc(db,'users',target),{followerCount:increment(1)}).catch(()=>{});
+        notif.notifyFollow(target);
+      }
     }
     showToast(wasFollowing ? 'Unfollowed' : `Following ${article.author||'author'} ✅`);
   }catch(e){

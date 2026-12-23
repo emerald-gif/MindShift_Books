@@ -282,6 +282,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(
 <link rel="stylesheet" href="/verified-badge.css?v=1">
 <link rel="stylesheet" href="/ux.css?v=1">
 <script src="/ux.js?v=1" defer></script>
+<script src="/follow-cache.js?v=2"></script>
 </head>
 <body>
 
@@ -404,6 +405,23 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.11.0/fireba
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, updateDoc, addDoc, collection,
   query, where, getDocs, getCountFromServer, orderBy, serverTimestamp, onSnapshot, increment, limit, runTransaction, enableNetwork, disableNetwork } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
+
+// A follow / unfollow that was already done somewhere else (another tab or device) is not an error. Firestore refuses to re-create an
+// existing follow or delete a missing one, so when a write is refused we look ONCE at the real state: if it is already what the person
+// asked for, that is success. Returns true when THIS call changed it (only then count it and notify), false when it was already so.
+// Also keeps this browser's follow note in step, so other tabs update themselves.
+async function followDo(follow, followId, data){
+  let changed = true;
+  try{ if(follow) await setDoc(doc(db,'follows',followId), data); else await deleteDoc(doc(db,'follows',followId)); }
+  catch(e){
+    let already = false;
+    try{ const s = await getDoc(doc(db,'follows',followId)); already = (s.exists() === !!follow); }catch(_){}
+    if(!already) throw e;
+    changed = false;
+  }
+  try{ if(window.MSBFollow && currentUser) MSBFollow.set(currentUser.uid, followId.slice(followId.indexOf('_') + 1), !!follow); }catch(_){}
+  return changed;
+}
 import { createResilient } from '/resilient.js';
 import { initRepost } from '/repost.js?v=3';
 
@@ -1281,7 +1299,7 @@ window.quickFollowSheet = async function(uid, btn){
   if(!currentUser) return;
   const id = `${currentUser.uid}_${uid}`;
   try{
-    await setDoc(doc(db,'follows',id),{followerId:currentUser.uid,followingId:uid,createdAt:serverTimestamp()});
+    const __ch = await followDo(true, id, {followerId:currentUser.uid,followingId:uid,createdAt:serverTimestamp()});
     btn.textContent='Following'; btn.classList.add('ing'); btn.disabled=true;
   }catch{}
 };
