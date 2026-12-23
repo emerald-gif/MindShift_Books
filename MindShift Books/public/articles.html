@@ -922,7 +922,7 @@ main{max-width:1100px;margin:0 auto;padding-bottom:calc(env(safe-area-inset-bott
 /* ── Header + feed tabs read as ONE surface: same colour, no drop-shadow seam between them, a single hairline under the tabs ── */
 header{background:var(--card,#fff)!important;box-shadow:none!important;padding-bottom:8px!important;gap:4px!important}
 html[data-theme="dark"] body.ds-glass header{background:var(--card)!important}
-.feed-tabs{background:var(--card,#fff);border-bottom:1px solid var(--border)}
+.feed-tabs{background:var(--card,#fff);border-bottom:0!important;box-shadow:none}
 .ft-plus{background:var(--card,#fff)}
 </style>
 <script src="/article-categories.js"></script>
@@ -2630,6 +2630,7 @@ async function renderFollowingTab(fresh = false){
       limit(40)
     );
     const [artSnap, postSnap, repostSnap] = await Promise.all([getDocs(artQ), getDocs(postQ), getDocs(repostQ)]);
+    await rpFetch(repostSnap.docs.map(d=>d.data()));
 
     // Normalize the same way refreshForYou() does — raw Firestore field
     // names (e.g. `cover`) don't match what buildAcard/buildPostCardHtml
@@ -4005,6 +4006,17 @@ function buildRepostCardHtmlLegacy(r){
 // original's). Built from the snapshot saved with every repost, so reposts made before this change look the
 // same. A repost with no snapshot falls back to the previous layout.
 const RP_ICON = '<svg viewBox="0 0 24 24"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg>';
+/* Originals behind plain reposts, so a repost renders like the real thing (one read each, once). */
+const RP_ORIG = {};
+async function rpFetch(list){
+  await Promise.all(list.map(async r=>{
+    const id = r.targetId || r.targetSnapshot?.id;
+    if(!id || r.kind==='quote' || RP_ORIG[id]) return;
+    const isArt = (r.targetType || r.targetSnapshot?.type) === 'article';
+    if((isArt ? ARTICLES : POSTS).some(x=>x.id===id)) return;
+    try{ const d = await getDoc(doc(db, isArt?'articles':'posts', id)); if(d.exists()) RP_ORIG[id] = isArt ? mapArticleDoc(d) : mapPostDoc(d); }catch(e){ console.warn('repost original:', e.code||e.message); }
+  }));
+}
 function buildRepostCardHtml(r){
   const snap = r.targetSnapshot;
   const tid = r.targetId || snap?.id || '';
@@ -4020,6 +4032,13 @@ function buildRepostCardHtml(r){
   const when = r.publishedAt ? `<span class="rp-by-when">· ${fmtRel(r.publishedAt)}</span>` : '';
   const meUid = currentUser ? currentUser.uid : _engageUid();        // before sign-in resolves, the remembered account
   const byMe = !!(meUid && r.reposterUid && r.reposterUid === meUid);
+  const full = orig || RP_ORIG[tid];
+  if(full){
+    const label = `<div class="rp-by" ${byMe ? '' : `data-author-uid="${r.reposterUid||''}"`} onclick="event.stopPropagation();goAuthor('${r.reposterUid||''}',false)">${RP_ICON}<span><b ${byMe ? '' : 'data-author-name'}>${byMe ? 'You' : esc(r.reposterName||'Someone')}</b> reposted</span>${when}</div>`;
+    return (ttype==='article' ? buildArticleCardHtml(full) : buildPostCardHtml(full))
+      .replace('class="acard', `data-repost-id="${r.id}" class="rp-card acard`)
+      .replace('<div class="acard-body">', '<div class="acard-body">' + label);
+  }
   const img = snap.img || '';
   const body = ttype === 'article'
     ? `${snap.title ? `<div class="rp-title">${esc(snap.title)}</div>` : ''}
@@ -5015,6 +5034,7 @@ async function loadRecentReposts(){
       limit(REPOSTS_PAGE_SIZE)
     );
     const snap = (await takePrefetch('reposts')) || await rgetDocs(q, { tries: 2, timeoutMs: 7000 });
+    await rpFetch(snap.docs.map(d=>d.data()));
     REPOSTS = snap.docs
       .map(d=>({ id:d.id, ...d.data() }))
       .filter(x=>x.kind==='plain')
@@ -5044,6 +5064,7 @@ async function loadMoreReposts(opts){
     const onScreen = new Set(mergedFeedOrder.map(it => it.type==='repost' ? 'r:'+it.targetId : it.id));   // never show something twice
     const fresh = snap.docs.map(d=>({ id:d.id, ...d.data() })).filter(x=>x.kind==='plain' && !haveIds.has(x.id)).map(mapRepostDoc)
       .filter(r => !onScreen.has(r.targetId) && !onScreen.has('r:'+r.targetId));
+    await rpFetch(snap.docs.map(d=>d.data()));
     REPOSTS = REPOSTS.concat(snap.docs.map(d=>({ id:d.id, ...d.data() })).filter(x=>x.kind==='plain' && !haveIds.has(x.id)).map(mapRepostDoc));
     if(activeFilter==='all' && !searchQuery) mergedFeedOrder = mergedFeedOrder.concat(fresh);
     if(!(opts && opts.noRender)) renderGrid();

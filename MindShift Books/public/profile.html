@@ -2729,6 +2729,7 @@ async function loadReposts(){
   try{
     const snap = await getDocs(query(collection(db,'reposts'), where('reposterUid','==',uid)));
     const raw = snap.docs.map(d=>({...d.data(), id:d.id}));
+    await rpFetch(raw);
     const quoteIds = raw.filter(r=>r.kind==='quote' && r.quotePostId).map(r=>r.quotePostId);
     const quotePosts = {};
     if(quoteIds.length){
@@ -3052,6 +3053,15 @@ window.onPostScroll = function(id){
 // repost is a real post of the reposter's own, so it renders like any
 // other post card, with the quoted content embedded under the caption.
 const RP_ICON = '<svg viewBox="0 0 24 24"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg>';
+const RP_ORIG = {};
+async function rpFetch(list){
+  await Promise.all(list.map(async r=>{
+    const id = r.targetId || r.targetSnapshot?.id;
+    if(!id || r.kind!=='plain' || RP_ORIG[id]) return;
+    const col = (r.targetType || r.targetSnapshot?.type) === 'article' ? 'articles' : 'posts';
+    try{ const d = await getDoc(doc(db, col, id)); if(d.exists()) RP_ORIG[id] = { id, ...d.data() }; }catch(e){ console.warn('repost original:', e.code||e.message); }
+  }));
+}
 function renderRepostsSection(sec){
   if(_repostsLoading || (!_repostsLoaded && !allReposts.length)){
     sec.innerHTML = `<div class="empty-state"><p>Loading…</p></div>`;
@@ -3098,6 +3108,11 @@ function renderRepostsSection(sec){
         rpBody = ttype==='article'
           ? `${snap.title ? `<div class="rp-title">${esc(snap.title)}</div>` : ''}${img ? `<img class="rp-media" src="${img}" alt="" loading="lazy" onerror="this.style.display='none'">` : ''}`
           : `${snap.text ? `<div class="pcard-text">${esc(snap.text)}</div>` : ''}${img ? `<img class="rp-media" src="${img}" alt="" loading="lazy" onerror="this.style.display='none'">` : ''}`;
+        const full = RP_ORIG[tid];
+        if(full && ttype==='post'){
+          const media = full.videoUrl ? buildVideoTileHtml(full) : buildMediaGridHtml(full.images, tid);
+          rpBody = `${full.text ? `<div class="pcard-text">${window.msbLinkMentions ? msbLinkMentions(esc(full.text), full.mentions) : esc(full.text)}</div>` : ''}${media}${(!full.videoUrl && !(full.images && full.images.length) && full.linkPreview && window.msbLinkCard) ? msbLinkCard(full.linkPreview) : ''}${window.MSBPoll ? MSBPoll.html(full) : ''}`;
+        }
       } else {
         rpHead = `<div class="acard-author">
             <img class="acard-av" src="${profileData.photo||'logo.jpg'}" alt="${esc(profileData.name||'You')}" onerror="this.style.background='linear-gradient(135deg,#4f46e5,#06b6d4)'">
