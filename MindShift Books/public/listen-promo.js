@@ -1,6 +1,6 @@
 /* MindShift Books — one-time "listen to this article" drawer on the article page. */
 (function(){
-  var KEY = 'msb_listen_promo_v2', ART = '/listen-promo.jpg?v=3', shown = false;
+  var KEY = 'msb_listen_promo_v3', ART = '/listen-promo.webp', shown = false;
   var CSS = '.lp-ov{position:fixed;inset:0;z-index:9000;background:rgba(8,10,20,.48);display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .25s}'
   + '.lp-ov.on{opacity:1}'
   + '.lp{position:relative;width:100%;max-width:440px;max-height:94vh;overflow-y:auto;border-radius:32px 32px 0 0;background:#f8faff;padding:26px 0 calc(22px + env(safe-area-inset-bottom,0px));transform:translateY(100%);transition:transform .38s cubic-bezier(.2,.8,.2,1)}'
@@ -16,6 +16,8 @@
 
   function seen(){ try{ return !!(localStorage.getItem(KEY) || localStorage.getItem('msb_listen_promo_used_v2')); }catch(_){ return false; } }
   function mark(k){ try{ localStorage.setItem(k, '1'); }catch(_){} }
+
+  var pre = new Image(); if(!seen()) pre.src = ART;
 
   function open(){
     if(!window.MSBListen || MSBListen.isActive() || document.hidden) { shown = false; return; }
@@ -41,7 +43,7 @@
     ov.onclick = function(e){ if(e.target === ov) close(); };
     ov.querySelector('.lp-x').onclick = close;
     // Must start inside the tap itself, or iPhone blocks the sound.
-    ov.querySelector('.lp-go').onclick = function(){ window.startListen(); MSBListen.open(); close(); };
+    ov.querySelector('.lp-go').onclick = function(){ window.startListen(); MSBListen.open(true); close(); };
     var y0 = null;
     box.addEventListener('touchstart', function(e){ y0 = box.scrollTop <= 0 ? e.touches[0].clientY : null; }, {passive:true});
     box.addEventListener('touchend', function(e){ if(y0 !== null && e.changedTouches[0].clientY - y0 > 80) close(); }, {passive:true});
@@ -59,7 +61,7 @@
     if(shown) return true;
     if(!a || seen() || /[?&](comment|embed)=/.test(location.search) || !document.querySelector('#artContent .art-body')) return false;
     shown = true;
-    setTimeout(function(){ open(); }, 1200);
+    setTimeout(function(){ if(pre.complete) open(); else pre.onload = pre.onerror = open; }, 300);
     return true;
   } };
 })();

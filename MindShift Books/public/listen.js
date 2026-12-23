@@ -438,7 +438,7 @@
   }
   var SEEN = 'msbls-opened';
   function seenFull(){ try{ return localStorage.getItem(SEEN) === '1'; }catch(_){ return false; } }
-  function openFull(){ if(!built) return; S.full = true; el.mini.classList.remove('hinting'); try{ localStorage.setItem(SEEN, '1'); }catch(_){} el.full.classList.add('on'); document.documentElement.style.overflow = 'hidden'; setBar(S.tint || '#1b1520'); paint(); }
+  function openFull(auto){ if(!built) return; S.full = true; if(auto){ el.mini.classList.add('hinting'); } else { el.mini.classList.remove('hinting'); try{ localStorage.setItem(SEEN, '1'); }catch(_){} } el.full.classList.add('on'); document.documentElement.style.overflow = 'hidden'; setBar(S.tint || '#1b1520'); paint(); }
   function closeFull(){ S.full = false; el.full.classList.remove('on'); document.documentElement.style.overflow = ''; restoreBar(); }
   function toast(msg){
     var t = document.createElement('div'); t.className = 'msbls-toast'; t.textContent = msg;
@@ -486,5 +486,5 @@
     catch(_){ S.jingleDone = true; }
     lookup(o);                    // meanwhile: is a natural recording ready? (or can we make one?)
   }
-  window.MSBListen = { start: start, stop: stop, open: function(){ if(S.active){ build(); openFull(); } }, isActive: function(){ return S.active; }, _state: S };
+  window.MSBListen = { start: start, stop: stop, open: function(auto){ if(S.active){ build(); openFull(auto === true); } }, isActive: function(){ return S.active; }, _state: S };
 })();
