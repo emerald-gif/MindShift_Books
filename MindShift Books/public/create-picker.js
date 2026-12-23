@@ -112,3 +112,17 @@
   if (document.body) inject();
   else document.addEventListener('DOMContentLoaded', inject);
 })();
+
+/* Floating + button: slides away while scrolling down, returns on scroll up. */
+(function(){
+  var s = document.createElement('style');
+  s.textContent = '#cpk-fab{transition:transform .25s ease,opacity .25s ease}#cpk-fab.cpk-away{transform:translateY(160%);opacity:0;pointer-events:none}';
+  document.head.appendChild(s);
+  var last = window.scrollY;
+  window.addEventListener('scroll', function(){
+    var y = window.scrollY, fab = document.getElementById('cpk-fab');
+    if(Math.abs(y - last) < 8) return;   // ignore tiny finger wobbles
+    if(fab) fab.classList.toggle('cpk-away', y > last && y > 80);
+    last = y;
+  }, {passive:true});
+})();
