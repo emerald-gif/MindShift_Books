@@ -7,6 +7,7 @@
 <link rel="icon" href="/MINDSHIFT.jpg">
 
 <meta charset="UTF-8"/>
+<script>try{var _n=performance.getEntriesByType("navigation")[0];if(_n&&_n.type==="reload"){history.scrollRestoration="manual";window.__msbReload=true;}}catch(e){}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"/>
 <title>MindShift Books</title>
 <meta name="description" content="Discover articles, ideas, insights, and stories on mindset, money, productivity, relationships, wellness, career, purpose, and personal growth from the MindShift Books community."/>
@@ -1882,6 +1883,8 @@ let _feedKickedOff = false;
 const FEED_CACHE_KEY = 'msb_feed_cache_v1';
 let _feedKeepOrder = false;     // next fresh load should merge into the current order instead of reshuffling (silent background refresh)
 let _paintedFromCache = false;  // the screen is currently showing the saved copy; the first real load replaces it with a fresh feed
+let _gridInner = '';  // the card markup currently in the feed
+let _gridCount = 0;   // how many feed items that markup covers
 let _feedGen = 0;               // bumped by every manual refresh, so an older in-flight load can never overwrite a newer one
 function saveFeedCache(){
   try{
@@ -1933,7 +1936,7 @@ function feedRepostsDeduped(articles){
   });
   return [...out, ...strangers.values()];
 }
-function stableMergeOrder(oldOrder){
+function stableMergeOrder(oldOrder, appendEnd){
   const _arts = getFiltered().map(a=>({...a, type:'article'}));
   const fresh = [..._arts, ...POSTS, ...feedRepostsDeduped(_arts)];
   const byKey = new Map(fresh.map(x=>[x.type+':'+x.id, x]));
@@ -1943,11 +1946,12 @@ function stableMergeOrder(oldOrder){
     if(f){ kept.push(f); byKey.delete(k); }
   });
   const added = [...byKey.values()].sort((a,b)=>_feedItemTime(b)-_feedItemTime(a));
-  return window.scrollY > 200 ? [...kept, ...added] : [...added, ...kept];
+  return (appendEnd || window.scrollY > 200) ? [...kept, ...added] : [...added, ...kept];
 }
 function kickOffFeed(){
   if(_feedKickedOff) return;
   _feedKickedOff = true;
+  if(window.__msbReload){ window.scrollTo(0, 0); }   // a reload begins at the top of the feed, like opening it fresh
   if(!window.__msbPFok) restoreFeedFromCache();   // fresh data already in hand → go straight to it, no flash of the old copy
   loadFeedBatch([loadPublishedArticles, loadPublishedPosts, loadRecentReposts]);
 }
@@ -4222,16 +4226,40 @@ function renderGrid(){
   const grid = document.getElementById('grid');
   const noRes = document.getElementById('noRes');
   const list = getMergedFeed();
-  likeCountCache = {};
-  if(!list.length){ grid.innerHTML=''; noRes.style.display='block'; return; }
+  if(!list.length){ likeCountCache = {}; _gridInner = ''; _gridCount = 0; grid.innerHTML=''; noRes.style.display='block'; return; }
   noRes.style.display='none';
   const cardsHtml = list.map((a) => {
     if(a.type==='post') return buildPostCardHtml(a);
     if(a.type==='repost') return buildRepostCardHtml(a);
     return buildArticleCardHtml(a);
   });
-  grid.innerHTML = withBookPromoCard(withInviteCard(cardsHtml, currentUser ? currentUser.uid : null), currentUser ? currentUser.uid : null).join('')
-    + '<div id="feedEndSentinel" style="height:1px"></div>';
+  const _uid = currentUser ? currentUser.uid : null;
+  const inner = withBookPromoCard(withInviteCard(cardsHtml, _uid), _uid).join('');
+  const _sentinel = grid.querySelector('#feedEndSentinel');
+  if(_gridInner && _sentinel){
+    // Same cards in the same order: leave the screen alone (no blink, no image reload, no extra reads).
+    if(inner === _gridInner){ _gridCount = list.length; return; }
+    // Same cards, plus new ones at the end: add only the new ones. Nothing already on screen is touched, so nothing shakes.
+    if(inner.length > _gridInner.length && inner.startsWith(_gridInner)){
+      const fresh = list.slice(_gridCount);
+      _sentinel.insertAdjacentHTML('beforebegin', inner.slice(_gridInner.length));
+      _gridInner = inner; _gridCount = list.length;
+      window.MSBAuthorLive && window.MSBAuthorLive.refresh(db, { doc, getDoc }, grid);
+      observeFeedPostCards(); observeFeedVideos(); observeLoadMoreSentinel(); markTruncatedPostText(); syncEngagementState();
+      const refsNew = fresh.map(a => a.type==='repost'
+        ? { id:a.targetId, hideLikeCount:false, authorUid:a.targetSnapshot?.authorUid||null }
+        : { id:a.id, hideLikeCount:!!a.hideLikeCount, authorUid:a.authorUid });
+      if(refsNew.length){ fetchLikeCounts(refsNew); fetchRepostCounts(refsNew); }
+      const pidsNew = fresh.filter(a=>a.type==='post').map(a=>a.id);
+      if(pidsNew.length) fetchPostCommentCounts(pidsNew);
+      const cidsNew = collectArticleCommentIds(fresh);
+      if(cidsNew.length) fetchArticleCommentCounts(cidsNew);
+      return;
+    }
+  }
+  likeCountCache = {};
+  grid.innerHTML = inner + '<div id="feedEndSentinel" style="height:1px"></div>';
+  _gridInner = inner; _gridCount = list.length;
   // Splice the "People to follow" row after the 2nd card (skip entirely on very short feeds).
   if(list.length > 2){
     const anchor = grid.children[1];
@@ -5085,8 +5113,11 @@ async function loadFeedBatch(loaders){
     if(myGen !== _feedGen){ _paintedFromCache = false; _feedKeepOrder = false; saveFeedCache(); return out; }
     if(window.MSBMuted && MSBMuted.any() && currentUser){ try{ await getMyFollowingUids(); }catch(e){} }
     const canMerge = activeFilter==='all' && !searchQuery && mergedFeedOrder.length;
-    if(_paintedFromCache && window.scrollY < 150 || !canMerge){
-      // First real load after the saved copy was shown, reader still at the top: this IS the new feed.
+    if(_paintedFromCache && canMerge){
+      // The saved copy is on screen: keep exactly that order and add anything new at the END. Re-shuffling here is what made
+      // the whole feed swap and jump a second after it appeared.
+      mergedFeedOrder = stableMergeOrder(mergedFeedOrder, true);
+    } else if(!canMerge){
       rebuildMergedFeedOrder();
     } else if((_paintedFromCache || _feedKeepOrder) && canMerge){
       // Already scrolling, or a silent refresh on return — fold new items in, don't move what they're reading.
