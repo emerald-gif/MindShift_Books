@@ -6807,9 +6807,7 @@ if (db) setTimeout(() => { runLiveNoticeEmail(); }, 30 * 1000);
 // Does nothing until PUBLISHING_LINK is filled in (here or as env PUBLISHING_EMAIL_LINK).
 const PUBLISHING_LINK = process.env.PUBLISHING_EMAIL_LINK || 'https://publish.mindshiftbooks.shop';
 const PUBLISHING_ID = 'publishing-launch-2026-12-v3';   // new id = goes to everyone once more
-// TEST: only this address gets it. To send to EVERYBODY, make it '' and redeploy.
-const PUBLISHING_TEST_EMAIL = 'ayotomiwaodusanya56@gmail.com';
-const PUBLISHING_SEND_ALL = !PUBLISHING_TEST_EMAIL;
+const PUBLISHING_SEND_ALL = true;   // everyone who hasn't had it yet
 async function runPublishingEmail() {
   if (!db || !BREVO_API_KEY || MAINTENANCE_MODE) return;
   if (!PUBLISHING_LINK) { console.log('[publishing-mail] no link set, not sending'); return; }
@@ -6821,8 +6819,7 @@ async function runPublishingEmail() {
     for (;;) {
       let q = db.collection('users').orderBy(admin.firestore.FieldPath.documentId()).limit(200);
       if (last) q = q.startAfter(last);
-      const snap = PUBLISHING_SEND_ALL ? await q.get()
-        : { empty: false, size: 1, docs: [{ id: 'test', data: () => ({ email: PUBLISHING_TEST_EMAIL }) }] };
+      const snap = await q.get();
       if (snap.empty) break;
       for (const doc of snap.docs) {
         const u = doc.data();
@@ -6830,6 +6827,9 @@ async function runPublishingEmail() {
         const email = String(u.email).trim().toLowerCase();
         // Claimed by EMAIL, so two accounts on one address still get one email.
         const claim = db.collection('emailSends').doc(`${PUBLISHING_ID}_${Buffer.from(email).toString('base64url')}`);
+        // Already had any version of this email (first send, resend or test)? Never send twice.
+        const had = await db.collection('emailSends').where('email', '==', email).get();
+        if (had.docs.some(d => d.id.startsWith('publishing-launch-2026-12'))) continue;
         try { await claim.create({ uid: doc.id, email, at: admin.firestore.Timestamp.now() }); } catch (e) { continue; }
         const unsub = guestUnsubLink(email);
         const res = await fetch('https://api.brevo.com/v3/smtp/email', {
@@ -6843,7 +6843,8 @@ async function runPublishingEmail() {
             tags: ['publishing-launch'],
             headers: { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
             params: {
-              is_user_notice: true,   // the former Template 12 layout
+              is_publishing: true,    // publishing design, if the combined template is in Brevo
+              is_user_notice: true,   // former layout with the picture, if the original is in Brevo
               blocks_html: `<img src="${PUBLIC_SITE_URL}/email-publishing.jpg" width="536" alt="MindShift Publishing" style="display:block;width:100%;height:auto;border-radius:12px;margin-top:14px;"><p style="font-size:12px;color:#94a3b8;margin:14px 0 0;"><a href="${unsub}" style="color:#94a3b8;">Unsubscribe</a></p>`,
               first_name: String(u.name || u.displayName || 'there').trim().split(/\s+/)[0] || 'there',
               preview_text: 'Publish your story. Reach readers. Build your audience.',
@@ -6860,7 +6861,7 @@ async function runPublishingEmail() {
         await new Promise(r => setTimeout(r, 250));
       }
       last = snap.docs[snap.docs.length - 1];
-      if (!PUBLISHING_SEND_ALL || snap.size < 200) break;
+      if (snap.size < 200) break;
     }
     if (PUBLISHING_SEND_ALL && !failed) await stateRef.set({ done: true, doneAt: admin.firestore.Timestamp.now(), sent }, { merge: true });
     console.log('[publishing-mail]', { sent, failed });
