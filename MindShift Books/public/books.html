@@ -234,6 +234,14 @@
 <link rel="stylesheet" href="/bookstore.css?v=1">
 <link rel="stylesheet" href="/ux.css?v=1">
 <script src="/ux.js?v=1" defer></script>
+<style>
+/* Header and page are one surface: no band, line or shadow between them. */
+html body, html body header { background: #f7f9fc !important; }
+html[data-theme="dark"] body, html[data-theme="dark"] body header { background: #0b0d11 !important; }
+html body header { border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html body header::after, html body header::before { display: none !important; }
+main, main > :first-child { background: transparent !important; border-top: 0 !important; box-shadow: none !important; }
+</style>
 </head>
 <body class="ds-glass">
 
@@ -884,16 +892,15 @@ adjustMainPadding();
   const HIDE_AFTER = 80; // px scrolled down before hiding kicks in at all
 
   function onScroll() {
-    const y = window.scrollY;
-    if (y <= HIDE_AFTER) {
-      header.classList.remove('msb-header-hidden');
-    } else if (y > lastY) {
-      header.classList.add('msb-header-hidden');    // scrolling down
-    } else if (y < lastY) {
-      header.classList.remove('msb-header-hidden');  // scrolling up
-    }
-    lastY = y;
+    // Clamp: the iPhone rubber-band bounce at the top/bottom must not count as scrolling.
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const y = Math.max(0, Math.min(window.scrollY, max));
     ticking = false;
+    if (y <= HIDE_AFTER) { header.classList.remove('msb-header-hidden'); lastY = y; return; }
+    const moved = y - lastY;
+    if (Math.abs(moved) < 14) return;               // ignore small finger wobbles
+    header.classList.toggle('msb-header-hidden', moved > 0);
+    lastY = y;
   }
 
   window.addEventListener('scroll', () => {
