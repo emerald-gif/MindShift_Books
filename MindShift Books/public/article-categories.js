@@ -59,3 +59,20 @@ window.MSB_CAT_ICON_SVG = {
 window.msbCatIconSvg = function (code) {
   return window.MSB_CAT_ICON_SVG[code] || '';
 };
+
+/* One icon set everywhere: bold rounded lines. These replace the thinner ones above. */
+window.MSB_CAT_PATHS = {
+  MINDSET:'<path d="M12 5.500C12 3.500 8 2.500 7 5.500C4 5.500 3 9 5 11C3 13 4 17 7 17.500C7 21 12 21.500 12 18.500ZM12 5.500C12 3.500 16 2.500 17 5.500C20 5.500 21 9 19 11C21 13 20 17 17 17.500C17 21 12 21.500 12 18.500"/>',
+  MONEY:'<rect x="3" y="6" width="18" height="12" rx="3"/><circle cx="12" cy="12" r="2.500"/><path d="M6.500 12h.01M17.500 12h.01"/>',
+  PRODUCTIVITY:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.500"/><path d="M12 12h.01"/>',
+  RELATIONSHIPS:'<path d="M12 20C5 15.500 3 12 3 8.800C3 6 5 4 7.500 4C9.500 4 11 5 12 6.800C13 5 14.500 4 16.500 4C19 4 21 6 21 8.800C21 12 19 15.500 12 20Z"/>',
+  HEALTH:'<path d="M5 19C3 10 9 4 20 4C20.500 14 15 20 5 19ZM5 19L14 10"/>',
+  CAREER:'<rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8.500 7V5.500Q8.500 4 10 4H14Q15.500 4 15.500 5.500V7M3 12Q3 14 6 14H18Q21 14 21 12M12 13v2.500"/>',
+  EDUCATION:'<path d="M2.500 9L12 4.500L21.500 9L12 13.500ZM6.500 11.500V16Q12 20.500 17.500 16V11.500M21.500 9v5"/>',
+  PURPOSE:'<circle cx="12" cy="12" r="9"/><path d="M15.500 8.500L13.500 13.500L8.500 15.500L10.500 10.500Z"/>',
+  REFLECTIVE:'<path d="M4 20L5 15.500L15.500 5Q17 3.500 18.500 5L19 5.500Q20.500 7 19 8.500L8.500 19ZM13.500 7L17 10.500"/>',
+  FICTION:'<path d="M12 6.500C10 4.500 6.500 4 3 5V19C6.500 18 10 18.500 12 20C14 18.500 17.500 18 21 19V5C17.500 4 14 4.500 12 6.500ZM12 6.500V20"/>'
+};
+Object.keys(window.MSB_CAT_PATHS).forEach(function (k) {
+  window.MSB_CAT_ICON_SVG[k] = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + window.MSB_CAT_PATHS[k] + '</svg>';
+});

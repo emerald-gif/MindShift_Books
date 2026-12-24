@@ -736,7 +736,7 @@ body.editing-profile .sticky-header-stack, body.follow-screen-open .sticky-heade
 .btn-follow.fb-wait{background:linear-gradient(90deg,var(--c-surface,#eef2f7) 25%,rgba(148,163,184,.28) 50%,var(--c-surface,#eef2f7) 75%);background-size:220% 100%;animation:fbWait 1.3s ease-in-out infinite;color:transparent;box-shadow:none;border:0;pointer-events:none}
 @keyframes fbWait{0%{background-position:120% 0}100%{background-position:-120% 0}}
 </style>
-<script src="/article-categories.js"></script>
+<script src="/article-categories.js?v=2"></script>
 <script src="/currency.js?v=5"></script>
 <link rel="stylesheet" href="/design.css?v=2">
 <link rel="stylesheet" href="/feed-wow.css?v=2">
@@ -4045,7 +4045,7 @@ function renderECategoryPills(preselected){
   wrap.innerHTML = window.MSB_CATEGORIES.map(c => {
     const sel = selectedCategories.includes(c.code);
     return `<button type="button" class="interest-card${sel?' sel':''}" data-cat="${c.code}" onclick="toggleECategory(this)">
-      <span class="interest-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${INTEREST_ICONS[c.code]||''}</svg></span>
+      <span class="interest-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${(window.MSB_CAT_PATHS||INTEREST_ICONS)[c.code]||''}</svg></span>
       <span class="interest-label">${c.label}</span>
       <span class="interest-check"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
     </button>`;
