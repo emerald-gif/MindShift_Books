@@ -4918,6 +4918,7 @@ async function handleGuestUnsubscribe(req, res) {
     const email = verifyUnsub((req.query && req.query.e) || (req.body && req.body.e), (req.query && req.query.t) || (req.body && req.body.t));
     if (!email) return res.status(400).json({ error: 'This unsubscribe link is not valid.' });
     if (db) await db.collection('guests').doc(email).set({ unsubscribed: true, unsubscribedAt: admin.firestore.Timestamp.now(), nextReminderAt: admin.firestore.FieldValue.delete() }, { merge: true });
+    if (db) { const us = await db.collection('users').where('email', '==', email).get(); await Promise.all(us.docs.map(d => d.ref.set({ marketingOptOut: true }, { merge: true }))); }
     return res.json({ ok: true });
   } catch (err) {
     console.error('unsubscribe error', err);
@@ -6800,6 +6801,66 @@ async function runLiveNoticeEmail() {
   }
 }
 if (db) setTimeout(() => { runLiveNoticeEmail(); }, 30 * 1000);
+
+
+// ── MindShift Publishing announcement (Template 12, params.is_publishing). Sends ONCE. ──
+// Does nothing until PUBLISHING_LINK is filled in (here or as env PUBLISHING_EMAIL_LINK).
+const PUBLISHING_LINK = process.env.PUBLISHING_EMAIL_LINK || '';
+const PUBLISHING_ID = 'publishing-launch-2026-12';
+async function runPublishingEmail() {
+  if (!db || !BREVO_API_KEY || MAINTENANCE_MODE) return;
+  if (!PUBLISHING_LINK) { console.log('[publishing-mail] no link set, not sending'); return; }
+  const stateRef = db.collection('meta').doc(`emailBroadcast_${PUBLISHING_ID}`);
+  try {
+    const state = await stateRef.get();
+    if (state.exists && state.data().done) return;
+    let sent = 0, failed = 0, last = null;
+    for (;;) {
+      let q = db.collection('users').orderBy(admin.firestore.FieldPath.documentId()).limit(200);
+      if (last) q = q.startAfter(last);
+      const snap = await q.get();
+      if (snap.empty) break;
+      for (const doc of snap.docs) {
+        const u = doc.data();
+        if (!u.email || u.marketingOptOut) continue;
+        const email = String(u.email).toLowerCase();
+        const claim = db.collection('emailSends').doc(`${PUBLISHING_ID}_${doc.id}`);
+        try { await claim.create({ uid: doc.id, email, at: admin.firestore.Timestamp.now() }); } catch (e) { continue; }
+        const unsub = guestUnsubLink(email);
+        const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+          method: 'POST',
+          headers: { accept: 'application/json', 'api-key': BREVO_API_KEY, 'content-type': 'application/json' },
+          body: JSON.stringify({
+            sender: { name: BREVO_SENDER_NAME, email: BREVO_SENDER_EMAIL },
+            to: [{ email: u.email }],
+            subject: "Your book shouldn't stay on your laptop forever",
+            templateId: BREVO_GUEST_TEMPLATE_ID,
+            tags: ['publishing-launch'],
+            headers: { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+            params: {
+              is_publishing: true,
+              first_name: String(u.name || u.displayName || 'there').trim().split(/\s+/)[0] || 'there',
+              preview_text: 'Publish your story. Reach readers. Build your audience.',
+              headline: 'Introducing MindShift Publishing',
+              intro: "Got a book sitting on your laptop? MindShift Publishing is here to help you publish your story, reach readers and build your audience.",
+              cta_label: 'Publish my book',
+              cta_link: PUBLISHING_LINK,
+              unsubscribe_link: unsub
+            }
+          })
+        }).catch(() => null);
+        if (res && res.ok) sent++;
+        else { failed++; console.error('[publishing-mail] send failed', doc.id, res && res.status); await claim.delete().catch(() => null); }
+        await new Promise(r => setTimeout(r, 250));
+      }
+      last = snap.docs[snap.docs.length - 1];
+      if (snap.size < 200) break;
+    }
+    if (!failed) await stateRef.set({ done: true, doneAt: admin.firestore.Timestamp.now(), sent }, { merge: true });
+    console.log('[publishing-mail]', { sent, failed });
+  } catch (err) { console.error('[publishing-mail] run failed', err); }
+}
+if (db) setTimeout(() => { runPublishingEmail(); }, 30 * 1000);
 
 
 // ── One-time in-app announcements (auto-send on deploy) ─────────────────────
