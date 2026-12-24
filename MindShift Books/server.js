@@ -6805,7 +6805,7 @@ if (db) setTimeout(() => { runLiveNoticeEmail(); }, 30 * 1000);
 
 // ── MindShift Publishing announcement (Template 12, params.is_publishing). Sends ONCE. ──
 // Does nothing until PUBLISHING_LINK is filled in (here or as env PUBLISHING_EMAIL_LINK).
-const PUBLISHING_LINK = process.env.PUBLISHING_EMAIL_LINK || '';
+const PUBLISHING_LINK = process.env.PUBLISHING_EMAIL_LINK || 'https://publish.mindshiftbooks.shop';
 const PUBLISHING_ID = 'publishing-launch-2026-12';
 async function runPublishingEmail() {
   if (!db || !BREVO_API_KEY || MAINTENANCE_MODE) return;
