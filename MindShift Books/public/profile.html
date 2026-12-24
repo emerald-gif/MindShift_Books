@@ -1075,6 +1075,7 @@ body.editing-profile .sticky-header-stack, body.follow-screen-open .sticky-heade
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--p)" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 11-6.3-8.6"/></svg>
         </div>
       </div>
+      <button type="button" id="btnRemovePhoto" onclick="removePhoto('photo')" hidden style="margin:8px 0 0;padding:6px 2px;background:none;border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:700;color:#ef4444">Remove profile photo</button>
       <input type="hidden" id="ePhoto">
     </div>
     <div class="field">
@@ -1091,6 +1092,7 @@ body.editing-profile .sticky-header-stack, body.follow-screen-open .sticky-heade
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--p)" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 11-6.3-8.6"/></svg>
         </div>
       </div>
+      <button type="button" id="btnRemoveCover" onclick="removePhoto('cover')" hidden style="margin:8px 0 0;padding:6px 2px;background:none;border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:700;color:#ef4444">Remove cover photo</button>
       <input type="hidden" id="eCover">
     </div>
     <div class="field">
@@ -3988,7 +3990,7 @@ function initPickerHandlers() {
       onStart: function() { if (label0) label0.textContent = 'Uploading…'; },
       onError: function(msg) { if (label0) label0.textContent = prevLabel; alert(msg); },
       onSuccess: function(url) {
-        document.getElementById('ePhoto').value = url;
+        document.getElementById('ePhoto').value = url; document.getElementById('btnRemovePhoto').hidden = false;
         const thumb = document.getElementById('photoPickerThumb');
         const label = document.getElementById('photoPickerLabel');
         thumb.innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;
@@ -4010,7 +4012,7 @@ function initPickerHandlers() {
       onStart: function() { if (label0) label0.textContent = 'Uploading…'; },
       onError: function(msg) { if (label0) label0.textContent = prevLabel; alert(msg); },
       onSuccess: function(url) {
-        document.getElementById('eCover').value = url;
+        document.getElementById('eCover').value = url; document.getElementById('btnRemoveCover').hidden = false;
         const thumb = document.getElementById('coverPickerThumb');
         const label = document.getElementById('coverPickerLabel');
         thumb.innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover;border-radius:6px">`;
@@ -4075,6 +4077,9 @@ window.openEditSheet = function(){
   document.getElementById('eContactVisible').checked = !!profileData.contactVisible;
   document.getElementById('ePhoto').value = profileData.photo||'';
   document.getElementById('eCover').value = profileData.cover||'';
+  window._photoRemoved = false;
+  document.getElementById('btnRemovePhoto').hidden = !(profileData.photo || currentUser?.photoURL);
+  document.getElementById('btnRemoveCover').hidden = !profileData.cover;
 
   // Pre-populate photo picker thumbnail if photo already set
   const photoThumb = document.getElementById('photoPickerThumb');
@@ -4178,6 +4183,17 @@ window.confirmSaveFromDiscard = async function(){
   hideDiscardModal();
   await saveProfile(); // saveProfile() itself calls closeEditSheet() once it succeeds
 };
+// Clears the picker only; the removal is applied when they tap Save.
+window.removePhoto = function(kind){
+  const isPhoto = kind === 'photo';
+  document.getElementById(isPhoto ? 'ePhoto' : 'eCover').value = '';
+  document.getElementById(isPhoto ? 'photoPickerThumb' : 'coverPickerThumb').innerHTML = '';
+  document.getElementById(isPhoto ? 'photoPickerLabel' : 'coverPickerLabel').textContent = isPhoto ? 'Tap to upload profile photo' : 'Tap to upload cover photo';
+  document.getElementById(isPhoto ? 'photoPickerZone' : 'coverPickerZone').style.borderStyle = 'dashed';
+  document.getElementById(isPhoto ? 'btnRemovePhoto' : 'btnRemoveCover').hidden = true;
+  if(isPhoto) window._photoRemoved = true;
+};
+
 window.saveProfile = async function(){
   if(!currentUser) return;
   if(window._savingProfile) return; // ignore double taps while a save is running
@@ -4278,6 +4294,11 @@ window.saveProfile = async function(){
     if(data.name && data.name !== currentUser.displayName){
       try{ await updateProfile(currentUser, { displayName: data.name }); }
       catch(e){ console.warn('Auth displayName sync failed:',e.message); }
+    }
+
+    if(window._photoRemoved && !data.photo && currentUser.photoURL){
+      try{ await updateProfile(currentUser, { photoURL: '' }); }
+      catch(e){ console.warn('Auth photo clear failed:',e.message); }
     }
 
     // ── 4. Propagate the new name/photo/username to every post, article, and
