@@ -589,46 +589,58 @@ window.MSBRepaint = function () {
 /* ── Christmas 2026: a hat on the header logo and gentle snow. Switches itself off after January 1. ── */
 (function(){
   if (Date.now() >= new Date(2027, 0, 2).getTime()) return;
-  var HAT = '<svg viewBox="0 0 40 32" width="100%" height="100%"><path d="M6 24C8 10 18 2 28 5c5 2 7 7 8 12l-6-4c0 4 1 8 2 11z" fill="#dc2626"/><rect x="3" y="21" width="32" height="8" rx="4" fill="#fff" stroke="#cbd5e1" stroke-width=".8"/><circle cx="35" cy="18" r="4.5" fill="#fff" stroke="#cbd5e1" stroke-width=".8"/></svg>';
+  var HAT = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="160" viewBox="0 0 40 32"><path d="M6 24C8 10 18 2 28 5c5 2 7 7 8 12l-6-4c0 4 1 8 2 11z" fill="#dc2626"/><rect x="3" y="21" width="32" height="8" rx="4" fill="#fff" stroke="#94a3b8" stroke-width="1"/><circle cx="35" cy="18" r="4.5" fill="#fff" stroke="#94a3b8" stroke-width="1"/></svg>');
+  var hat = new Image(); hat.src = HAT;
+
+  // The hat is painted INTO the logo picture, so no box around the logo can cut it off.
+  function wear(img){
+    if (!hat.complete || !img.complete || !img.naturalWidth) { hat.addEventListener('load', hats); img.addEventListener('load', hats, { once: true }); return; }
+    var c = document.createElement('canvas'), x = c.getContext('2d');
+    c.width = c.height = 240;
+    x.fillStyle = '#fff'; x.fillRect(0, 0, 240, 240);
+    x.drawImage(img, 30, 48, 190, 190);
+    x.save(); x.translate(82, 62); x.rotate(-0.24); x.drawImage(hat, -68, -54, 136, 109); x.restore();
+    try { img.src = c.toDataURL('image/png'); img.dataset.xmas = '1'; } catch (_) {}
+  }
 
   function hats(){
     document.querySelectorAll('img[src*="MINDSHIFT"], img[src*="logo.jpg"]').forEach(function(img){
       if (img.dataset.xmas || !img.closest('header, nav, aside, [class*="brand"], [class*="topbar"], [class*="sidebar"]') || img.closest('.acard, footer')) return;
-      var w = img.offsetWidth;
-      if (w < 18 || w > 90) return;               // hidden right now, or not a logo-sized image
-      var host = img.parentElement;
-      while (host.parentElement && getComputedStyle(host).overflow !== 'visible') host = host.parentElement;
-      if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
-      var i = img.getBoundingClientRect(), h = host.getBoundingClientRect(), hat = document.createElement('span');
-      hat.setAttribute('aria-hidden', 'true');
-      hat.style.cssText = 'position:absolute;pointer-events:none;z-index:2;transform:rotate(-14deg);width:' + (w * .82) + 'px;height:' + (w * .66) + 'px;left:' + (i.left - h.left - w * .2) + 'px;top:' + (i.top - h.top - w * .34) + 'px';
-      hat.innerHTML = HAT;
-      host.appendChild(hat);
-      img.dataset.xmas = '1';
+      wear(img);
     });
   }
 
   function snow(){
-    try { if (sessionStorage.getItem('msb_snow')) return; sessionStorage.setItem('msb_snow', '1'); } catch (_) {}
+    try { if (sessionStorage.getItem('msb_snow2')) return; sessionStorage.setItem('msb_snow2', '1'); } catch (_) {}
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     var c = document.createElement('canvas'), x = c.getContext('2d'), W = innerWidth, H = innerHeight, d = Math.min(devicePixelRatio || 1, 2), start = null;
     c.width = W * d; c.height = H * d; x.scale(d, d);
     c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147483000';
     document.body.appendChild(c);
     var dark = document.documentElement.getAttribute('data-theme') === 'dark';
-    var f = Array.from({ length: 45 }, function(){ return { x: Math.random() * W, y: -Math.random() * H, r: 1.5 + Math.random() * 2.5, v: 45 + Math.random() * 55, p: Math.random() * 6 }; });
+    // One six-armed snowflake, drawn once and reused.
+    var flake = document.createElement('canvas'), k = flake.getContext('2d');
+    flake.width = flake.height = 64;
+    k.translate(32, 32); k.strokeStyle = dark ? '#fff' : '#6b9cf0'; k.lineWidth = 3.5; k.lineCap = 'round';
+    for (var n = 0; n < 6; n++) {
+      k.beginPath(); k.moveTo(0, 0); k.lineTo(0, -28);
+      k.moveTo(0, -17); k.lineTo(-8, -25); k.moveTo(0, -17); k.lineTo(8, -25);
+      k.stroke(); k.rotate(Math.PI / 3);
+    }
+    var f = Array.from({ length: 34 }, function(){ var z = 9 + Math.random() * 13; return { x: Math.random() * W, y: -Math.random() * H, z: z, v: 25 + z * 3, p: Math.random() * 6, s: Math.random() - .5 }; });
     var last;
     requestAnimationFrame(function step(t){
       if (start === null) start = last = t;
       var age = (t - start) / 1000, dt = Math.min((t - last) / 1000, .05); last = t;
       if (age > 12) return c.remove();
       x.clearRect(0, 0, W, H);
-      x.globalAlpha = Math.min(1, (12 - age) / 3) * .85;
-      x.fillStyle = dark ? '#fff' : '#93b4f5';
-      f.forEach(function(s){
-        s.y += s.v * dt;
-        if (s.y > H && age < 8) s.y = -8;
-        x.beginPath(); x.arc(s.x + Math.sin(age + s.p) * 14, s.y, s.r, 0, 7); x.fill();
+      var fade = Math.min(1, (12 - age) / 3);
+      f.forEach(function(o){
+        o.y += o.v * dt;
+        if (o.y > H + 20 && age < 8) o.y = -20;
+        x.save(); x.globalAlpha = fade * (.35 + o.z / 40);
+        x.translate(o.x + Math.sin(age + o.p) * 18, o.y); x.rotate(age * o.s + o.p);
+        x.drawImage(flake, -o.z / 2, -o.z / 2, o.z, o.z); x.restore();
       });
       requestAnimationFrame(step);
     });
