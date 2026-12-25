@@ -611,8 +611,7 @@ window.MSBRepaint = function () {
   }
 
   function snow(){
-    try { if (sessionStorage.getItem('msb_snow2')) return; sessionStorage.setItem('msb_snow2', '1'); } catch (_) {}
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     var c = document.createElement('canvas'), x = c.getContext('2d'), W = innerWidth, H = innerHeight, d = Math.min(devicePixelRatio || 1, 2), start = null;
     c.width = W * d; c.height = H * d; x.scale(d, d);
     c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147483000';
@@ -627,17 +626,19 @@ window.MSBRepaint = function () {
       k.moveTo(0, -17); k.lineTo(-8, -25); k.moveTo(0, -17); k.lineTo(8, -25);
       k.stroke(); k.rotate(Math.PI / 3);
     }
-    var f = Array.from({ length: 34 }, function(){ var z = 9 + Math.random() * 13; return { x: Math.random() * W, y: -Math.random() * H, z: z, v: 25 + z * 3, p: Math.random() * 6, s: Math.random() - .5 }; });
+    var f = Array.from({ length: 24 }, function(){ var z = 9 + Math.random() * 13; return { x: Math.random() * W, y: -Math.random() * H, z: z, v: 25 + z * 3, p: Math.random() * 6, s: Math.random() - .5 }; });
     var last;
     requestAnimationFrame(function step(t){
       if (start === null) start = last = t;
       var age = (t - start) / 1000, dt = Math.min((t - last) / 1000, .05); last = t;
-      if (age > 12) return c.remove();
+      if (innerWidth !== W || Math.abs(innerHeight - H) > 120) {   // rotated or resized
+        W = innerWidth; H = innerHeight; c.width = W * d; c.height = H * d; x.setTransform(d, 0, 0, d, 0, 0);
+      }
       x.clearRect(0, 0, W, H);
-      var fade = Math.min(1, (12 - age) / 3);
+      var fade = .85;
       f.forEach(function(o){
         o.y += o.v * dt;
-        if (o.y > H + 20 && age < 8) o.y = -20;
+        if (o.y > H + 20) { o.y = -20; o.x = Math.random() * W; }
         x.save(); x.globalAlpha = fade * (.35 + o.z / 40);
         x.translate(o.x + Math.sin(age + o.p) * 18, o.y); x.rotate(age * o.s + o.p);
         x.drawImage(flake, -o.z / 2, -o.z / 2, o.z, o.z); x.restore();
