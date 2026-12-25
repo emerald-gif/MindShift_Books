@@ -6870,6 +6870,64 @@ async function runPublishingEmail() {
 if (db) setTimeout(() => { runPublishingEmail(); }, 30 * 1000);
 
 
+// ── Christmas 2026 greeting (Template 12, former layout). Once per email address. ──
+const XMAS_ID = 'christmas-2026';
+const XMAS_STOP = Date.parse('2026-12-27T00:00:00+01:00');   // never send a late greeting
+async function runChristmasEmail() {
+  if (!db || !BREVO_API_KEY || MAINTENANCE_MODE || Date.now() >= XMAS_STOP) return;
+  const stateRef = db.collection('meta').doc(`emailBroadcast_${XMAS_ID}`);
+  try {
+    const state = await stateRef.get();
+    if (state.exists && state.data().done) return;
+    let sent = 0, failed = 0, last = null;
+    for (;;) {
+      let q = db.collection('users').orderBy(admin.firestore.FieldPath.documentId()).limit(200);
+      if (last) q = q.startAfter(last);
+      const snap = await q.get();
+      if (snap.empty) break;
+      for (const doc of snap.docs) {
+        const u = doc.data();
+        if (!u.email || u.marketingOptOut) continue;
+        const email = String(u.email).trim().toLowerCase();
+        const claim = db.collection('emailSends').doc(`${XMAS_ID}_${Buffer.from(email).toString('base64url')}`);
+        try { await claim.create({ uid: doc.id, email, at: admin.firestore.Timestamp.now() }); } catch (e) { continue; }
+        const name = (String(u.name || u.displayName || '').trim().split(/\s+/)[0] || 'friend').replace(/[<>&"']/g, '');
+        const unsub = guestUnsubLink(email);
+        const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+          method: 'POST',
+          headers: { accept: 'application/json', 'api-key': BREVO_API_KEY, 'content-type': 'application/json' },
+          body: JSON.stringify({
+            sender: { name: BREVO_SENDER_NAME, email: BREVO_SENDER_EMAIL },
+            to: [{ email: u.email }],
+            subject: `Merry Christmas, ${name} 🎄`,
+            templateId: BREVO_GUEST_TEMPLATE_ID,
+            tags: ['christmas-2026'],
+            headers: { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+            params: {
+              is_user_notice: true,
+              preview_text: 'A little thank you from all of us at MindShift Books.',
+              headline: `Merry Christmas, ${name}`,
+              intro: "Thank you for reading, writing and growing with us this year. Every article you opened, every thought you shared and every book you picked up helped make MindShift Books what it is.",
+              blocks_html: `<div style="margin-top:20px;padding:34px 24px;border-radius:18px;background-color:#0f2a5c;text-align:center;"><div style="font-size:40px;line-height:1;">🎄</div><div style="color:#ffffff;font-size:23px;font-weight:800;line-height:1.35;padding-top:14px;">May your Christmas be full of joy, peace and good company.</div><div style="color:#fbbf24;font-size:14px;font-weight:700;padding-top:14px;">With love, the MindShift Books family</div></div><p style="font-size:15px;line-height:1.7;color:#334155;margin:18px 0 0;">This season is a good time to slow down, breathe and be grateful for how far you have come. Maybe this year went the way you planned. Maybe it tested you. Either way, you are still here, still learning and still trying, and that is worth celebrating.</p><div style="font-size:18px;font-weight:800;color:#0f172a;margin:28px 0 14px;">A little of what grew this year</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:0 0 10px;"><div style="padding:16px 18px;border-radius:14px;background-color:#f1f5fd;font-size:14px;line-height:1.55;color:#475569;"><strong style="color:#0f172a;font-size:15px;">🎧 Audio articles</strong><br>Listen to articles while you work, travel or relax.</div></td></tr><tr><td style="padding:0 0 10px;"><div style="padding:16px 18px;border-radius:14px;background-color:#f1f5fd;font-size:14px;line-height:1.55;color:#475569;"><strong style="color:#0f172a;font-size:15px;">✍️ MindShift Publishing</strong><br>A home for writers who are ready to put their book out.</div></td></tr><tr><td style="padding:0 0 10px;"><div style="padding:16px 18px;border-radius:14px;background-color:#f1f5fd;font-size:14px;line-height:1.55;color:#475569;"><strong style="color:#0f172a;font-size:15px;">💬 A growing community</strong><br>Readers and writers sharing lessons, stories and encouragement.</div></td></tr></table><div style="font-size:18px;font-weight:800;color:#0f172a;margin:28px 0 14px;">Our wish for you in 2027</div><p style="font-size:15px;line-height:1.7;color:#334155;margin:18px 0 0;">Clarity for your decisions, courage for the things you keep postponing, peace in your home and progress you can see. May you finish what you start and enjoy the journey while you are at it.</p><p style="font-size:15px;line-height:1.7;color:#334155;margin:18px 0 0;">Take time to rest and be with the people you love. Merry Christmas, and a happy New Year in advance. 💙</p><p style="font-size:12px;margin:18px 0 0;"><a href="${unsub}" style="color:#94a3b8;">Unsubscribe</a></p>`,
+              cta_label: 'Visit MindShift Books',
+              cta_link: PUBLIC_SITE_URL
+            }
+          })
+        }).catch(() => null);
+        if (res && res.ok) sent++;
+        else { failed++; console.error('[christmas-mail] send failed', doc.id, res && res.status); await claim.delete().catch(() => null); }
+        await new Promise(r => setTimeout(r, 250));
+      }
+      last = snap.docs[snap.docs.length - 1];
+      if (snap.size < 200) break;
+    }
+    if (!failed) await stateRef.set({ done: true, doneAt: admin.firestore.Timestamp.now(), sent }, { merge: true });
+    console.log('[christmas-mail]', { sent, failed });
+  } catch (err) { console.error('[christmas-mail] run failed', err); }
+}
+if (db) setTimeout(() => { runChristmasEmail(); }, 45 * 1000);
+
+
 // ── One-time in-app announcements (auto-send on deploy) ─────────────────────
 // Add an entry to ANNOUNCEMENTS and redeploy: on boot the server drops one
 // in-app notification (the same docs the bell reads) into EVERY user's
