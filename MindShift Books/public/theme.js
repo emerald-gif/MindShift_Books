@@ -585,3 +585,59 @@ window.MSBRepaint = function () {
   /* first in <head>, so every page\'s own styles still win */
   var h = document.head; h.insertBefore(st, h.firstChild);
 })();
+
+/* ── Christmas 2026: a hat on the header logo and gentle snow. Switches itself off after January 1. ── */
+(function(){
+  if (Date.now() >= new Date(2027, 0, 2).getTime()) return;
+  var HAT = '<svg viewBox="0 0 40 32" width="100%" height="100%"><path d="M6 24C8 10 18 2 28 5c5 2 7 7 8 12l-6-4c0 4 1 8 2 11z" fill="#dc2626"/><rect x="3" y="21" width="32" height="8" rx="4" fill="#fff" stroke="#cbd5e1" stroke-width=".8"/><circle cx="35" cy="18" r="4.5" fill="#fff" stroke="#cbd5e1" stroke-width=".8"/></svg>';
+
+  function hats(){
+    document.querySelectorAll('img[src*="MINDSHIFT"], img[src*="logo.jpg"]').forEach(function(img){
+      if (img.dataset.xmas || !img.closest('header, nav, aside, [class*="brand"], [class*="topbar"], [class*="sidebar"]') || img.closest('.acard, footer')) return;
+      var w = img.offsetWidth;
+      if (w < 18 || w > 90) return;               // hidden right now, or not a logo-sized image
+      var host = img.parentElement;
+      while (host.parentElement && getComputedStyle(host).overflow !== 'visible') host = host.parentElement;
+      if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+      var i = img.getBoundingClientRect(), h = host.getBoundingClientRect(), hat = document.createElement('span');
+      hat.setAttribute('aria-hidden', 'true');
+      hat.style.cssText = 'position:absolute;pointer-events:none;z-index:2;transform:rotate(-14deg);width:' + (w * .82) + 'px;height:' + (w * .66) + 'px;left:' + (i.left - h.left - w * .2) + 'px;top:' + (i.top - h.top - w * .34) + 'px';
+      hat.innerHTML = HAT;
+      host.appendChild(hat);
+      img.dataset.xmas = '1';
+    });
+  }
+
+  function snow(){
+    try { if (sessionStorage.getItem('msb_snow')) return; sessionStorage.setItem('msb_snow', '1'); } catch (_) {}
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var c = document.createElement('canvas'), x = c.getContext('2d'), W = innerWidth, H = innerHeight, d = Math.min(devicePixelRatio || 1, 2), start = null;
+    c.width = W * d; c.height = H * d; x.scale(d, d);
+    c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147483000';
+    document.body.appendChild(c);
+    var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    var f = Array.from({ length: 45 }, function(){ return { x: Math.random() * W, y: -Math.random() * H, r: 1.5 + Math.random() * 2.5, v: 45 + Math.random() * 55, p: Math.random() * 6 }; });
+    var last;
+    requestAnimationFrame(function step(t){
+      if (start === null) start = last = t;
+      var age = (t - start) / 1000, dt = Math.min((t - last) / 1000, .05); last = t;
+      if (age > 12) return c.remove();
+      x.clearRect(0, 0, W, H);
+      x.globalAlpha = Math.min(1, (12 - age) / 3) * .85;
+      x.fillStyle = dark ? '#fff' : '#93b4f5';
+      f.forEach(function(s){
+        s.y += s.v * dt;
+        if (s.y > H && age < 8) s.y = -8;
+        x.beginPath(); x.arc(s.x + Math.sin(age + s.p) * 14, s.y, s.r, 0, 7); x.fill();
+      });
+      requestAnimationFrame(step);
+    });
+  }
+
+  function start(){
+    hats(); snow();
+    var wait; new MutationObserver(function(){ clearTimeout(wait); wait = setTimeout(hats, 250); }).observe(document.body, { childList: true, subtree: true });
+    addEventListener('load', hats);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
