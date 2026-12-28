@@ -928,6 +928,20 @@ body, body * { -webkit-user-select: none !important; user-select: none !importan
 /* Typing boxes and the "Select text" sheet still work. */
 body input, body textarea, body [contenteditable="true"], body .sel-text, body .sel-text * { -webkit-user-select: text !important; user-select: text !important; -webkit-touch-callout: default !important; }
 </style>
+<style>
+/* Shared media: segmented tabs, month headings, softer tiles */
+.in-tabs{gap:0;padding:4px;margin:2px 0 6px;border-radius:99px;background:var(--c-surface,#f1f4f9)}
+.in-tabs button{border:0;background:transparent;padding:10px 0}
+.in-tabs button.on{background:var(--bg);color:var(--txt);box-shadow:0 2px 8px rgba(0,0,0,.14)}
+.in-tabs em{font-style:normal;font-weight:600;opacity:.55;margin-left:4px}
+.in-month{margin:18px 4px 9px;font-size:14px;font-weight:800;color:var(--txt)}
+.in-grid{gap:4px;border-radius:0;overflow:visible}
+.in-tile{border-radius:12px}
+.in-tile:active{opacity:.75}
+.in-empty b{display:block;margin:14px 0 6px;font-size:17px;color:var(--txt)}
+.in-eico{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:22px;background:var(--c-surface,#f1f4f9)}
+.in-eico svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
 </head>
 <body>
 
@@ -4286,6 +4300,17 @@ function visMsgs(){
 function infoMedia(){
   return visMsgs().filter(m => isMedia(m) && !m.deleted && !m.uploading && !m.failed).sort(byNew);
 }
+function infoMonths(list){                              // newest first, one heading per month
+  const out = [], now = new Date();
+  list.forEach(m => {
+    const d = new Date(m.ts || Date.now());
+    const label = d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear() ? 'This month'
+      : d.toLocaleDateString('en-GB', d.getFullYear() === now.getFullYear() ? { month:'long' } : { month:'long', year:'numeric' });
+    if(!out.length || out[out.length - 1].label !== label) out.push({ label, items:[] });
+    out[out.length - 1].items.push(m);
+  });
+  return out;
+}
 function infoLinks(){                                   // every link written in the chat + shared posts / articles
   const out = [], host = u => { try{ return new URL(u).hostname.replace(/^www\./, ''); }catch(_){ return u; } };
   visMsgs().filter(m => !m.deleted).sort(byNew).forEach(m => {
@@ -4315,18 +4340,18 @@ function drawInfoBody(){
   }
   if(INFO.mode === 'media'){
     title.textContent = 'Shared media';
-    const tabs = `<div class="in-tabs"><button data-act="tab" data-tab="media" class="${INFO.tab === 'media' ? 'on' : ''}">Media</button><button data-act="tab" data-tab="links" class="${INFO.tab === 'links' ? 'on' : ''}">Links</button></div>`;
+    const tabs = `<div class="in-tabs"><button data-act="tab" data-tab="media" class="${INFO.tab === 'media' ? 'on' : ''}">Media <em>${infoMedia().length || ''}</em></button><button data-act="tab" data-tab="links" class="${INFO.tab === 'links' ? 'on' : ''}">Links <em>${infoLinks().length || ''}</em></button></div>`;
     if(INFO.tab === 'links'){
       const L = infoLinks();
       body.innerHTML = tabs + (L.length
         ? `<div class="in-card in-links">${L.map(x => `<a class="in-link" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer nofollow"><span class="in-li">${ico('link')}</span><span class="in-lt"><b>${esc(x.title)}</b><i>${esc(x.sub)}</i></span><span class="in-ld">${x.ts ? esc(fmtDay(x.ts)) : ''}</span></a>`).join('')}</div>`
-        : `<div class="in-empty">No links in this chat yet</div>`);
+        : `<div class="in-empty"><span class="in-eico">${ico('link')}</span><b>No links yet</b>Links, posts and articles you share will be saved here.</div>`);
     } else {
       const list = infoMedia();
       body.innerHTML = tabs + (list.length
-        ? `<div class="in-grid">${list.map(m => { const src = mediaThumb(m);
-            return `<button class="in-tile${INFO.sel.has(m.id) ? ' sel' : ''}" data-id="${esc(m.id)}" aria-label="${m.type === 'video' ? 'Video' : 'Photo'}"><span class="in-ck"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async">` : ''}${m.type === 'video' ? `<span class="in-vid"><svg viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 001.5.86l10.5-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z"/></svg>${m.duration ? fmtDur(m.duration) : ''}</span>` : ''}</button>`; }).join('')}</div>`
-        : `<div class="in-empty">No photos or videos in this chat yet</div>`);
+        ? infoMonths(list).map(g => `<h3 class="in-month">${g.label}</h3><div class="in-grid">${g.items.map(m => { const src = mediaThumb(m);
+            return `<button class="in-tile${INFO.sel.has(m.id) ? ' sel' : ''}" data-id="${esc(m.id)}" aria-label="${m.type === 'video' ? 'Video' : 'Photo'}"><span class="in-ck"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async">` : ''}${m.type === 'video' ? `<span class="in-vid"><svg viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 001.5.86l10.5-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z"/></svg>${m.duration ? fmtDur(m.duration) : ''}</span>` : ''}</button>`; }).join('')}</div>`).join('')
+        : `<div class="in-empty"><span class="in-eico">${ico('media')}</span><b>No media yet</b>Photos and videos you share here will show up in this space.</div>`);
     }
     if(chat.hasMore) body.insertAdjacentHTML('beforeend', `<button class="in-more" data-act="older">Load earlier messages</button>`);
     return;
