@@ -943,10 +943,20 @@ body input, body textarea, body [contenteditable="true"], body .sel-text, body .
 .in-eico svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 </style>
 <style>
-.stk-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-height:45vh;overflow-y:auto;padding:4px}
-.stk-grid button{aspect-ratio:1;border-radius:16px;background:var(--c-bg,#fff);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--p);padding:6px}
+.composer textarea{padding-right:50px}
+.stk-btn{width:44px;height:46px;margin-left:-52px;flex:none;position:relative;z-index:2;display:flex;align-items:center;justify-content:center;background:none;border:0;color:var(--sub)}
+.stk-btn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.composer.recording > .stk-btn,.composer.holding > .stk-btn{display:none}
+#stkPanel{height:40vh;flex:none;display:flex;flex-direction:column;background:var(--c-bg,#fff)}
+.stk-grid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(4,1fr);align-content:start;gap:10px;padding:12px}
+.stk-grid button{aspect-ratio:1;border:0;border-radius:14px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--txt);padding:2px}
+.stk-grid button:first-child{background:var(--c-surface,#f1f4f9)}
 .stk-grid b{font-size:28px;line-height:1}
 .stk-grid img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+.stk-tabs{display:flex;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--border)}
+.stk-tabs button{width:44px;height:40px;border:0;border-radius:12px;background:none;color:var(--sub);display:grid;place-items:center}
+.stk-tabs button.on{background:var(--c-surface,#f1f4f9);color:var(--txt)}
+.stk-tabs svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* a sticker sits on the chat by itself, without a bubble */
 .msg:has(img[src*="#sticker"]){background:transparent !important;box-shadow:none !important;border:0 !important;padding:0 !important}
 .msg img[src*="#sticker"]{width:150px !important;height:150px !important;object-fit:contain !important;background:transparent !important}
@@ -1031,6 +1041,7 @@ body input, body textarea, body [contenteditable="true"], body .sel-text, body .
   <div class="composer" id="composer">
     <button class="attach" id="attachBtn" aria-label="Send a photo or video"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
     <textarea id="input" rows="1" placeholder="Message…" maxlength="2000" aria-label="Type a message"></textarea>
+    <button type="button" class="stk-btn" id="stkBtn" aria-label="Stickers"><svg viewBox="0 0 24 24"><path d="M14 3H8a5 5 0 00-5 5v8a5 5 0 005 5h8a5 5 0 005-5v-6zM21 10h-3a4 4 0 01-4-4V3"/></svg></button>
     <button class="mic" id="micBtn" aria-label="Record a voice message"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button>
     <button class="send" id="sendBtn" disabled aria-label="Send"><svg viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg></button>
     <div class="rec-hold" id="recHold"><i class="rec-dot"></i><span class="rec-time" id="holdTime">0:00</span><span class="slide-cancel" id="slideCancel"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Slide to cancel</span></div>
@@ -3219,7 +3230,7 @@ async function runMedia(c, temp){
       const up = await uploadChat(c, temp);
       if(temp.deleted) return;
       temp.mediaUrl = up.secure_url + (temp.sticker ? '#sticker' : '');
-      if(temp.sticker) stkSave(temp.mediaUrl);
+      if(temp.sticker){ stkSave(temp.mediaUrl); stkUsed(temp.mediaUrl); drawStickers(); }
       if(!temp.w && up.width){ temp.w = up.width; temp.h = up.height; }
       if(temp.type === 'video' && !temp.duration && up.duration) temp.duration = Math.round(up.duration);
     }
@@ -3306,24 +3317,50 @@ async function stkMake(file){
   }
   cv.toBlob(blob => { if(blob) stkSend({ blob, localUrl:URL.createObjectURL(blob) + '#sticker' }); URL.revokeObjectURL(url); }, 'image/png');
 }
+const STK_ICON = '<svg viewBox="0 0 24 24"><path d="M14 3H8a5 5 0 00-5 5v8a5 5 0 005 5h8a5 5 0 005-5v-6zM21 10h-3a4 4 0 01-4-4V3"/></svg>', KB_ICON = '<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="3"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8"/></svg>';
+const STK = { tab:'recent' };
+const recKey = () => 'msb_stickers_recent_' + me.uid;
+function stkRecent(){ try{ return JSON.parse(localStorage.getItem(recKey())) || []; }catch(_){ return []; } }
+function stkUsed(url){ try{ localStorage.setItem(recKey(), JSON.stringify([url, ...stkRecent().filter(u => u !== url)].slice(0, 24))); }catch(_){} }
+function closeStickers(){ const p = $('stkPanel'); if(p) p.remove(); $('stkBtn').innerHTML = STK_ICON; }
+function drawStickers(){
+  const p = $('stkPanel'); if(!p) return;
+  p.innerHTML = '<div class="stk-grid"></div><div class="stk-tabs"></div>';
+  const grid = p.firstChild, tabs = p.lastChild;
+  const tile = (html, label) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', label); b.innerHTML = html; grid.appendChild(b); return b; };
+  tile('<b>+</b>Create sticker', 'Create a sticker').onclick = () => {
+    const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*';
+    f.onchange = () => { closeStickers(); if(f.files[0]) stkMake(f.files[0]); }; f.click();
+  };
+  const list = STK.tab === 'recent' ? stkRecent() : stkList();
+  list.forEach(u => {
+    const b = tile(`<img src="${esc(u)}" alt="">`, 'Send sticker'); let hold = 0, held = false;
+    b.onpointerdown = () => { held = false; hold = setTimeout(() => {
+      held = true; stkSave(u, true);
+      try{ localStorage.setItem(recKey(), JSON.stringify(stkRecent().filter(x => x !== u))); }catch(_){}
+      toast('Sticker removed'); drawStickers();
+    }, 650); };
+    b.onpointerup = b.onpointerleave = b.onpointercancel = () => clearTimeout(hold);
+    b.onclick = () => { if(held) return; stkUsed(u); stkSend({ mediaUrl:u }); };
+  });
+  [['recent', 'Recent', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'], ['saved', 'My stickers', '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.800l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/>']].forEach(t => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = STK.tab === t[0] ? 'on' : ''; b.setAttribute('aria-label', t[1]);
+    b.innerHTML = `<svg viewBox="0 0 24 24">${t[2]}</svg>`; b.onclick = () => { STK.tab = t[0]; drawStickers(); }; tabs.appendChild(b);
+  });
+}
 function openStickers(){
   if(!chat || !me) return;
-  openSheet('My stickers', []);
-  const grid = document.createElement('div'); grid.className = 'stk-grid';
-  const tile = (html, label) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', label); b.innerHTML = html; grid.appendChild(b); return b; };
-  tile('<b>+</b>New', 'Create a sticker').onclick = () => {
-    const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*';
-    f.onchange = () => { closeSheet(); if(f.files[0]) stkMake(f.files[0]); }; f.click();
-  };
-  stkList().forEach(u => {
-    const b = tile(`<img src="${esc(u)}" alt="">`, 'Send sticker'); let hold = 0, held = false;
-    b.onpointerdown = () => { held = false; hold = setTimeout(() => { held = true; stkSave(u, true); b.remove(); toast('Sticker removed'); }, 650); };
-    b.onpointerup = b.onpointerleave = b.onpointercancel = () => clearTimeout(hold);
-    b.onclick = () => { if(held) return; closeSheet(); stkSend({ mediaUrl:u }); };
-  });
-  const hint = document.createElement('div'); hint.className = 'sheet-hint'; hint.textContent = 'Tap to send. Press and hold to remove.';
-  $('sheetBody').append(grid, hint);
+  if(chat.blocked){ toast('Unblock this user to send messages'); return; }
+  closeStickers(); input.blur();
+  const bar = $('stkBtn').closest('.composer'), p = document.createElement('div'); p.id = 'stkPanel';
+  bar.after(p); $('stkBtn').innerHTML = KB_ICON;
+  if(!stkRecent().length) STK.tab = 'saved';
+  drawStickers();
+  const view = $('chatView');
+  new MutationObserver((_, o) => { if(!view.classList.contains('on')){ closeStickers(); o.disconnect(); } }).observe(view, { attributes:true, attributeFilter:['class'] });
 }
+$('stkBtn').onclick = () => { if($('stkPanel')){ closeStickers(); input.focus(); } else openStickers(); };
+input.addEventListener('focus', closeStickers);
 
 /* ── preview + caption screen ── */
 const MS = { items:[], sel:0, n:0 };
@@ -3780,7 +3817,6 @@ $('attachBtn').onclick = () => {
   if(chat.editing){ toast('Finish editing first'); return; }
   const touch = window.matchMedia && matchMedia('(pointer:coarse)').matches;
   openTileSheet('Share', [
-    { label:'Stickers', icon:'image', tone:'cyan', run:() => setTimeout(openStickers, 60) },
     { label:'Library', icon:'image', tone:'indigo', run:() => { $('fileLib').value = ''; $('fileLib').click(); } },
     touch ? { label:'Camera', icon:'camera', tone:'cyan', run:() => { $('fileCam').value = ''; $('fileCam').click(); } } : null
   ], 'Photos & videos · up to ' + MEDIA_MAX_FILES + ' at a time · videos up to ' + MEDIA_VIDEO_MAX_MB + ' MB');
