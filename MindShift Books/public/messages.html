@@ -957,11 +957,15 @@ body input, body textarea, body [contenteditable="true"], body .sel-text, body .
 .stk-tabs button{width:44px;height:40px;border:0;border-radius:12px;background:none;color:var(--sub);display:grid;place-items:center}
 .stk-tabs button.on{background:var(--c-surface,#f1f4f9);color:var(--txt)}
 .stk-tabs svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-/* a sticker sits on the chat by itself, without a bubble */
-.msg:has(img[src*="#sticker"]){background:transparent !important;box-shadow:none !important;border:0 !important;padding:0 !important}
-.msg img[src*="#sticker"]{width:150px !important;height:150px !important;object-fit:contain !important;background:transparent !important}
-.msg :has(> img[src*="#sticker"]){width:150px !important;height:150px !important;background:transparent !important}
-.msg:has(img[src*="#sticker"]) > :last-child{color:var(--mute) !important}
+/* a sticker sits on the chat by itself: snug, on its sender's side, time in a small pill underneath */
+.msg.media:has(img[src*="#sticker"]){width:150px !important;max-width:150px !important;padding:0 !important;background:transparent !important;box-shadow:none !important;border:0 !important;margin-top:4px}
+.msg.media:has(img[src*="#sticker"]) .mb{width:150px !important;height:150px !important;min-height:0 !important;padding:0 !important;background:transparent !important;border-radius:0 !important}
+.msg.media:has(img[src*="#sticker"]) .mb::after{display:none !important}
+.msg.media:has(img[src*="#sticker"]) .mb img{position:absolute;inset:0;width:100% !important;height:100% !important;object-fit:contain !important;background:transparent !important}
+.msg.media:has(img[src*="#sticker"]) .mb img:not(img[src*="#sticker"]){display:none}
+.msg.media:has(img[src*="#sticker"]) .t{position:static !important;display:block !important;width:max-content;margin:4px 0 0 auto !important;padding:3px 9px !important;border-radius:99px;background:var(--c-surface,#eef0f4) !important;color:var(--sub) !important;text-shadow:none !important;opacity:1 !important;font-size:11px}
+.msg.media.them:has(img[src*="#sticker"]) .t{margin-left:0 !important}
+.stk-view{display:block;width:220px;height:220px;object-fit:contain;margin:6px auto 16px}
 </style>
 </head>
 <body>
@@ -3311,9 +3315,9 @@ async function stkMake(file){
   const k = 480 / Math.max(img.width, img.height), w = img.width * k, h = img.height * k, l = (512 - w) / 2, t = (512 - h) / 2;
   x.drawImage(img, l, t, w, h);
   if(x.getImageData(Math.ceil(l) + 1, Math.ceil(t) + 1, 1, 1).data[3] > 250){   // a normal photo: round it and give it a white edge
-    const path = () => { x.beginPath(); if(x.roundRect) x.roundRect(l, t, w, h, 56); else x.rect(l, t, w, h); };
+    const path = () => { x.beginPath(); if(x.roundRect) x.roundRect(l, t, w, h, 24); else x.rect(l, t, w, h); };
     x.clearRect(0, 0, 512, 512); x.save(); path(); x.clip(); x.drawImage(img, l, t, w, h); x.restore();
-    path(); x.lineWidth = 16; x.strokeStyle = '#fff'; x.stroke();
+    path(); x.lineWidth = 7; x.strokeStyle = '#fff'; x.stroke();
   }
   cv.toBlob(blob => { if(blob) stkSend({ blob, localUrl:URL.createObjectURL(blob) + '#sticker' }); URL.revokeObjectURL(url); }, 'image/png');
 }
@@ -3361,6 +3365,26 @@ function openStickers(){
 }
 $('stkBtn').onclick = () => { if($('stkPanel')){ closeStickers(); input.focus(); } else openStickers(); };
 input.addEventListener('focus', closeStickers);
+
+/* tapping a sticker in the chat opens it in a sheet, not the photo viewer */
+function stkView(url){
+  const saved = stkList().includes(url);
+  openSheet('', [
+    { label:saved ? 'Remove from my stickers' : 'Add to my stickers', run:() => { stkSave(url, saved); toast(saved ? 'Sticker removed' : 'Saved to your stickers'); drawStickers(); } },
+    { label:'Create your own', run:openStickers }
+  ]);
+  const img = document.createElement('img'); img.className = 'stk-view'; img.alt = 'Sticker'; img.src = url;
+  $('sheetBody').prepend(img);
+}
+$('msgs').addEventListener('click', e => {
+  const row = e.target.closest('.msg[data-mid]'); if(!row) return;
+  const img = row.querySelector('.mb img[src*="#sticker"]'); if(!img) return;
+  const r = img.getBoundingClientRect();
+  if(e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+  const m = (chat && chat.msgs.get(row.dataset.mid)) || pendingOf(row.dataset.mid);
+  if(!m || !m.mediaUrl || m.uploading || m.failed) return;
+  e.stopPropagation(); e.preventDefault(); stkView(m.mediaUrl);
+}, true);
 
 /* ── preview + caption screen ── */
 const MS = { items:[], sel:0, n:0 };
