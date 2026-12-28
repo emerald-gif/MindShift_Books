@@ -942,6 +942,17 @@ body input, body textarea, body [contenteditable="true"], body .sel-text, body .
 .in-eico{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:22px;background:var(--c-surface,#f1f4f9)}
 .in-eico svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 </style>
+<style>
+.stk-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-height:45vh;overflow-y:auto;padding:4px}
+.stk-grid button{aspect-ratio:1;border-radius:16px;background:var(--c-bg,#fff);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--p);padding:6px}
+.stk-grid b{font-size:28px;line-height:1}
+.stk-grid img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+/* a sticker sits on the chat by itself, without a bubble */
+.msg:has(img[src*="#sticker"]){background:transparent !important;box-shadow:none !important;border:0 !important;padding:0 !important}
+.msg img[src*="#sticker"]{width:150px !important;height:150px !important;object-fit:contain !important;background:transparent !important}
+.msg :has(> img[src*="#sticker"]){width:150px !important;height:150px !important;background:transparent !important}
+.msg:has(img[src*="#sticker"]) > :last-child{color:var(--mute) !important}
+</style>
 </head>
 <body>
 
@@ -1975,6 +1986,7 @@ function openMsgMenu(el){
   if(interactive) add(ICON_REPLY, 'Reply', () => setReply(m));
   // Edit / Edit caption / Add caption only exist for the first 15 minutes — after that the option is simply not in the menu.
   if(interactive && mine && (!m.type || (isMedia(m) && !m.uploading)) && m.ts && Date.now() - m.ts < EDIT_WINDOW_MS) add(ICON_EDIT, isMedia(m) ? (m.cap ? 'Edit caption' : 'Add caption') : 'Edit', () => { if(Date.now() - m.ts < EDIT_WINDOW_MS) startEdit(m); else toast('Time’s up — this message can no longer be edited'); });
+  if(m.type === 'image' && !del && String(m.mediaUrl).includes('#sticker')) add(ICON_SELECT, 'Add to my stickers', () => { stkSave(m.mediaUrl); toast('Saved to your stickers'); });
   if(!m.type && !del){
     add(ICON_COPY, 'Copy', () => copyText(m.text));
     add(ICON_SELECT, 'Select text', () => openSelectText(m));
@@ -3206,14 +3218,15 @@ async function runMedia(c, temp){
       temp.stage = 'up'; temp.progress = 0; paint();
       const up = await uploadChat(c, temp);
       if(temp.deleted) return;
-      temp.mediaUrl = up.secure_url;
+      temp.mediaUrl = up.secure_url + (temp.sticker ? '#sticker' : '');
+      if(temp.sticker) stkSave(temp.mediaUrl);
       if(!temp.w && up.width){ temp.w = up.width; temp.h = up.height; }
       if(temp.type === 'video' && !temp.duration && up.duration) temp.duration = Math.round(up.duration);
     }
     temp.uploading = false; temp.stage = '';
     if(temp.once && !temp.onceReg){ await onceRegister(c, temp.id, temp.type, temp.mediaUrl); temp.onceReg = true; }   // the link goes to the server, never into the message
     const payload = temp.once ? { senderUid:me.uid, type:temp.type, text:'View once', once:true, createdAt:serverTimestamp() }
-                  : { senderUid:me.uid, type:temp.type, text:temp.cap || (temp.type === 'image' ? '📷 Photo' : '🎥 Video'), mediaUrl:temp.mediaUrl,
+                  : { senderUid:me.uid, type:temp.type, text:temp.sticker ? 'Sticker' : temp.cap || (temp.type === 'image' ? '📷 Photo' : '🎥 Video'), mediaUrl:temp.mediaUrl,
                       w:Math.round(temp.w || 0), h:Math.round(temp.h || 0), ph:okPh(temp.ph) ? temp.ph : '', createdAt:serverTimestamp() };
     if(temp.cap) payload.cap = temp.cap;
     if(temp.gid){ payload.gid = temp.gid; payload.gi = temp.gi || 0; }          // sent together: the chat draws these as one grid
@@ -3265,6 +3278,51 @@ function queueMediaItem(c, it, idx, gid, ord){
   c.pending.push(temp);
   if(o === 0){ c.reply = null; hideReplyBar(); }
   enqueueMedia(c, temp);
+}
+
+/* ── stickers: saved on this phone (links only), sent as images marked #sticker ── */
+const stkKey = () => 'msb_stickers_' + me.uid;
+function stkList(){ try{ return JSON.parse(localStorage.getItem(stkKey())) || []; }catch(_){ return []; } }
+function stkSave(url, remove){
+  const list = stkList().filter(u => u !== url); if(!remove) list.unshift(url);
+  try{ localStorage.setItem(stkKey(), JSON.stringify(list.slice(0, 60))); }catch(_){}
+}
+function stkSend(extra){
+  const c = chat; if(!c) return;
+  const temp = Object.assign({ id:doc(collection(db, 'conversations', c.cid, 'messages')).id, senderUid:me.uid, type:'image', sticker:true, text:'Sticker', cap:'',
+    replyTo:c.reply || null, ts:Date.now(), pendingLocal:true, w:512, h:512, ph:'', gid:'', gi:0, blob:null, mediaUrl:'', uploading:true, stage:'wait', progress:0 }, extra);
+  c.pending.push(temp); c.reply = null; hideReplyBar(); renderMsgs(false); enqueueMedia(c, temp);
+}
+async function stkMake(file){
+  const url = URL.createObjectURL(file), img = new Image(); img.src = url;
+  try{ await img.decode(); }catch(_){ toast('Couldn’t read that picture'); return; }
+  const cv = document.createElement('canvas'), x = cv.getContext('2d'); cv.width = cv.height = 512;
+  const k = 480 / Math.max(img.width, img.height), w = img.width * k, h = img.height * k, l = (512 - w) / 2, t = (512 - h) / 2;
+  x.drawImage(img, l, t, w, h);
+  if(x.getImageData(Math.ceil(l) + 1, Math.ceil(t) + 1, 1, 1).data[3] > 250){   // a normal photo: round it and give it a white edge
+    const path = () => { x.beginPath(); if(x.roundRect) x.roundRect(l, t, w, h, 56); else x.rect(l, t, w, h); };
+    x.clearRect(0, 0, 512, 512); x.save(); path(); x.clip(); x.drawImage(img, l, t, w, h); x.restore();
+    path(); x.lineWidth = 16; x.strokeStyle = '#fff'; x.stroke();
+  }
+  cv.toBlob(blob => { if(blob) stkSend({ blob, localUrl:URL.createObjectURL(blob) + '#sticker' }); URL.revokeObjectURL(url); }, 'image/png');
+}
+function openStickers(){
+  if(!chat || !me) return;
+  openSheet('My stickers', []);
+  const grid = document.createElement('div'); grid.className = 'stk-grid';
+  const tile = (html, label) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', label); b.innerHTML = html; grid.appendChild(b); return b; };
+  tile('<b>+</b>New', 'Create a sticker').onclick = () => {
+    const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*';
+    f.onchange = () => { closeSheet(); if(f.files[0]) stkMake(f.files[0]); }; f.click();
+  };
+  stkList().forEach(u => {
+    const b = tile(`<img src="${esc(u)}" alt="">`, 'Send sticker'); let hold = 0, held = false;
+    b.onpointerdown = () => { held = false; hold = setTimeout(() => { held = true; stkSave(u, true); b.remove(); toast('Sticker removed'); }, 650); };
+    b.onpointerup = b.onpointerleave = b.onpointercancel = () => clearTimeout(hold);
+    b.onclick = () => { if(held) return; closeSheet(); stkSend({ mediaUrl:u }); };
+  });
+  const hint = document.createElement('div'); hint.className = 'sheet-hint'; hint.textContent = 'Tap to send. Press and hold to remove.';
+  $('sheetBody').append(grid, hint);
 }
 
 /* ── preview + caption screen ── */
@@ -3722,6 +3780,7 @@ $('attachBtn').onclick = () => {
   if(chat.editing){ toast('Finish editing first'); return; }
   const touch = window.matchMedia && matchMedia('(pointer:coarse)').matches;
   openTileSheet('Share', [
+    { label:'Stickers', icon:'image', tone:'cyan', run:() => setTimeout(openStickers, 60) },
     { label:'Library', icon:'image', tone:'indigo', run:() => { $('fileLib').value = ''; $('fileLib').click(); } },
     touch ? { label:'Camera', icon:'camera', tone:'cyan', run:() => { $('fileCam').value = ''; $('fileCam').click(); } } : null
   ], 'Photos & videos · up to ' + MEDIA_MAX_FILES + ' at a time · videos up to ' + MEDIA_VIDEO_MAX_MB + ' MB');
@@ -4298,7 +4357,7 @@ function visMsgs(){
   return [...chat.msgs.values()].filter(m => !hidden.has(m.id));
 }
 function infoMedia(){
-  return visMsgs().filter(m => isMedia(m) && !m.deleted && !m.uploading && !m.failed).sort(byNew);
+  return visMsgs().filter(m => isMedia(m) && !m.deleted && !m.uploading && !m.failed && !String(m.mediaUrl).includes('#sticker')).sort(byNew);
 }
 function infoMonths(list){                              // newest first, one heading per month
   const out = [], now = new Date();
