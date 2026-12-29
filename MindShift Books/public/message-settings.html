@@ -92,6 +92,13 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
       </div>
       <button class="sw" id="swRecording" role="switch" aria-checked="true" aria-label="Recording indicator"></button>
     </div>
+    <div class="item">
+      <div class="txt">
+        <div class="name">Chat sounds</div>
+        <div class="desc">Play a short sound when you send a message and when one arrives in the open chat. Saved on this device.</div>
+      </div>
+      <button class="sw" id="swSounds" role="switch" aria-checked="true" aria-label="Chat sounds"></button>
+    </div>
   </div>
 
   <div class="card">
@@ -168,6 +175,11 @@ function flip(key){
 $('swReceipts').onclick = () => flip('readReceipts');
 $('swActivity').onclick = () => flip('showActivity');
 $('swTyping').onclick = () => flip('showTyping');
+{
+  const paintSounds = () => $('swSounds').setAttribute('aria-checked', String(localStorage.getItem('msb_chat_sounds') !== 'off'));
+  $('swSounds').onclick = () => { localStorage.setItem('msb_chat_sounds', localStorage.getItem('msb_chat_sounds') === 'off' ? 'on' : 'off'); paintSounds(); };
+  paintSounds();
+}
 $('swRecording').onclick = () => flip('showRecording');
 
 // load Firebase after the page has painted
