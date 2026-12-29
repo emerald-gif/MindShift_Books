@@ -3842,6 +3842,10 @@ if(window.visualViewport){ visualViewport.addEventListener('resize', edFit); vis
   const settle = () => { schedule(); [120, 350, 700, 1200].forEach(ms => setTimeout(schedule, ms)); };
   v.addEventListener('resize', schedule); v.addEventListener('scroll', schedule);
   document.addEventListener('focusin', settle); document.addEventListener('focusout', settle);
+  // Newer iPhones can change the visible height without telling the page (their bars resize after the keyboard is up),
+  // which leaves an empty band under the message box. So while someone is typing, keep checking.
+  document.addEventListener('input', settle);
+  setInterval(() => { if(editing() && !document.hidden) schedule(); }, 400);
   fit();
 })();
 if(window.ResizeObserver) new ResizeObserver(() => { if(ED.open) edLayout(); }).observe($('edStage'));
