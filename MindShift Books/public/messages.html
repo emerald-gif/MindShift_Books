@@ -1438,7 +1438,8 @@ const PV_ICONS = {
   '①':'<circle cx="12" cy="12" r="9.2" stroke-dasharray="3.2 2.8"/><path d="M10.3 9.6l1.9-1.3v7.4"/>',
   '🎤':'<rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5"/>'
 };
-const pvIcons = h => String(h).replace(/^(📷|🎥|🎤|🔗|①)\uFE0F?\s?/, (m, e) => '<svg class="pv-ic" viewBox="0 0 24 24" aria-hidden="true">' + PV_ICONS[e] + '</svg>');
+const pvIcons = h => String(h).replace(/^(📷|🎥|🎤|🔗|①|💟)\uFE0F?\s?/, (m, e) => '<svg class="pv-ic" viewBox="0 0 24 24" aria-hidden="true">' + PV_ICONS[e] + '</svg>');
+PV_ICONS['💟'] = '<path d="M14 3H8a5 5 0 00-5 5v8a5 5 0 005 5h8a5 5 0 005-5v-6zM21 10h-3a4 4 0 01-4-4V3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>';
 function previewOf(t){ return (t && t.clearedAt && ms(t.lastAt) <= ms(t.clearedAt)) ? '' : String((t && t.lastText) || ''); }
 const threadMatches = (t, q) => (String(t.name || 'MindShift Books User') + ' ' + previewOf(t)).toLowerCase().includes(q);
 function bindReqRow(){ const b = $('reqRow'); if(b) b.onclick = () => showRequests(true); }
@@ -1895,7 +1896,7 @@ async function markRead(){
 /* ───────── reply to a specific message (swipe right on it) ───────── */
 function setReply(m){
   if(!chat) return;
-  chat.reply = { id:m.id, senderUid:m.senderUid, text:m.once ? '① View once' : m.type === 'voice' ? VOICE_LABEL + ' (' + fmtDur(m.duration) + ')' : isMedia(m) ? ((m.type === 'image' ? '📷 ' : '🎥 ') + (m.cap || (m.type === 'image' ? 'Photo' : 'Video'))).slice(0, 140) : m.type === 'share' ? ('🔗 ' + (m.st || 'Shared ' + m.sk)).slice(0, 140) : String(m.text || '').slice(0, 140) };
+  chat.reply = { id:m.id, senderUid:m.senderUid, text:m.once ? '① View once' : m.type === 'voice' ? VOICE_LABEL + ' (' + fmtDur(m.duration) + ')' : isMedia(m) && String(m.mediaUrl).includes('#sticker') ? 'Sticker' : isMedia(m) ? ((m.type === 'image' ? '📷 ' : '🎥 ') + (m.cap || (m.type === 'image' ? 'Photo' : 'Video'))).slice(0, 140) : m.type === 'share' ? ('🔗 ' + (m.st || 'Shared ' + m.sk)).slice(0, 140) : String(m.text || '').slice(0, 140) };
   $('rbName').textContent = m.senderUid === me.uid ? 'Replying to yourself' : 'Replying to ' + chat.other.name;
   $('rbText').textContent = chat.reply.text;
   $('replyBar').hidden = false;
@@ -3260,7 +3261,7 @@ async function runMedia(c, temp){
     if(temp.gid){ payload.gid = temp.gid; payload.gi = temp.gi || 0; }          // sent together: the chat draws these as one grid
     if(temp.type === 'video' && temp.duration && !temp.once) payload.duration = Math.round(temp.duration);
     if(temp.replyTo) payload.replyTo = temp.replyTo;
-    const last = temp.once ? '① ' + (temp.type === 'image' ? 'Photo' : 'Video') : temp.cap ? (temp.type === 'image' ? '📷 ' : '🎥 ') + temp.cap.slice(0, 100)
+    const last = temp.sticker ? '💟 Sticker' : temp.once ? '① ' + (temp.type === 'image' ? 'Photo' : 'Video') : temp.cap ? (temp.type === 'image' ? '📷 ' : '🎥 ') + temp.cap.slice(0, 100)
                : temp.type === 'image' ? '📷 Photo' : '🎥 Video' + (temp.duration ? ' · ' + fmtDur(temp.duration) : '');
     const batch = writeBatch(db);
     batch.set(msgRef, payload);
@@ -3371,7 +3372,7 @@ async function stkCutout(img){
 /* the editor: pick the original or the cut-out, then send */
 async function stkMake(file){
   const url = URL.createObjectURL(file), img = new Image(); img.src = url;
-  try{ await img.decode(); }catch(_){ toast('Couldn’t read that picture'); return; }
+  try{ await new Promise((ok, no) => { if(img.complete && img.naturalWidth) return ok(); img.onload = ok; img.onerror = no; }); }catch(_){ toast('Couldn’t read that picture'); return; }
   const ed = document.createElement('div'); ed.className = 'stk-ed';
   ed.innerHTML = '<button type="button" class="stk-x" aria-label="Close">✕</button><div class="stk-stage"></div><div class="stk-note">Removing background…</div><div class="stk-picks"></div><button type="button" class="stk-send">Send sticker</button>';
   document.body.appendChild(ed);
@@ -3403,15 +3404,23 @@ const recKey = () => 'msb_stickers_recent_' + me.uid;
 function stkRecent(){ try{ return JSON.parse(localStorage.getItem(recKey())) || []; }catch(_){ return []; } }
 function stkUsed(url){ try{ localStorage.setItem(recKey(), JSON.stringify([url, ...stkRecent().filter(u => u !== url)].slice(0, 24))); }catch(_){} }
 function closeStickers(){ const p = $('stkPanel'); if(p) p.remove(); $('stkBtn').innerHTML = STK_ICON; }
+/* One file box that STAYS in the page. iPhone can drop a temporary one while the photo library is open,
+   and then the chosen picture never arrives. */
+const stkFile = Object.assign(document.createElement('input'), { type:'file', accept:'image/*' });
+stkFile.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';
+document.body.appendChild(stkFile);
+stkFile.addEventListener('change', () => {
+  const file = stkFile.files && stkFile.files[0];
+  if(file){ closeStickers(); stkMake(file); }
+});
+function stkPick(){ stkFile.value = ''; stkFile.click(); }   // cleared, so the same photo can be picked again
+
 function drawStickers(){
   const p = $('stkPanel'); if(!p) return;
   p.innerHTML = '<div class="stk-grid"></div><div class="stk-tabs"></div>';
   const grid = p.firstChild, tabs = p.lastChild;
   const tile = (html, label) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', label); b.innerHTML = html; grid.appendChild(b); return b; };
-  tile('<b>+</b>Create sticker', 'Create a sticker').onclick = () => {
-    const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*';
-    f.onchange = () => { closeStickers(); if(f.files[0]) stkMake(f.files[0]); }; f.click();
-  };
+  tile('<b>+</b>Create sticker', 'Create a sticker').onclick = stkPick;
   const list = STK.tab === 'recent' ? stkRecent() : stkList();
   list.forEach(u => {
     const b = tile(`<img src="${esc(u)}" alt="">`, 'Send sticker'); let hold = 0, held = false;
