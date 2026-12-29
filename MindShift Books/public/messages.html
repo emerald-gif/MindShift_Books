@@ -3833,7 +3833,7 @@ if(window.visualViewport){ visualViewport.addEventListener('resize', edFit); vis
     // keyboard closed and left an empty band under the message box.
     // Newer iPhone Safari scrolls the page up AND reports a height that is short by the same amount, which left an empty
     // band under the box. It shows as: scrollY = offsetTop, and the page height = visible height + offsetTop. Add it back.
-    const lost = top > 0 && Math.abs(window.scrollY - top) <= 2 && Math.abs(root.clientHeight - (h + top)) <= 2 ? top : 0;
+    const lost = /[?&]kb=1/.test(location.search) && top > 0 && Math.abs(window.scrollY - top) <= 2 && Math.abs(root.clientHeight - (h + top)) <= 2 ? top : 0;
     const useH = editing() ? h + lost : -1;
     if(useH !== appliedH){ if(useH < 0) root.style.removeProperty('--vvh'); else root.style.setProperty('--vvh', useH + 'px'); appliedH = useH; }
     if(top !== appliedT){ root.style.setProperty('--vvt', top + 'px'); appliedT = top; }
