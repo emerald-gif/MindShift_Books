@@ -3483,6 +3483,10 @@ function openStickers(){
 }
 $('stkBtn').onclick = () => { if($('stkPanel')){ closeStickers(); input.focus(); } else openStickers(); };
 input.addEventListener('focus', closeStickers);
+/* A tap anywhere in the chat above the tray puts it away. "click", so scrolling the messages doesn't close it. */
+$('chatView').addEventListener('click', e => {
+  if($('stkPanel') && !e.target.closest('#stkPanel, .composer')) closeStickers();
+});
 
 /* tapping a sticker in the chat opens it in a sheet, not the photo viewer */
 function stkView(url){
@@ -3849,6 +3853,20 @@ if(window.visualViewport){ visualViewport.addEventListener('resize', edFit); vis
   fit();
 })();
 if(window.ResizeObserver) new ResizeObserver(() => { if(ED.open) edLayout(); }).observe($('edStage'));
+/* TEMPORARY keyboard readout: only shows on /messages?kb=1. Remove once the gap is fixed. */
+if(/[?&]kb=1/.test(location.search) && window.visualViewport){
+  const o = document.createElement('div');
+  o.style.cssText = 'position:fixed;left:8px;top:120px;z-index:99999;padding:8px 10px;border-radius:8px;background:#000c;color:#4ade80;font:12px/1.5 monospace;white-space:pre;pointer-events:none';
+  document.body.appendChild(o);
+  setInterval(() => {
+    const v = visualViewport, n = x => Math.round(x);
+    const r = el => { const b = el && el.getBoundingClientRect(); return b ? n(b.top) + ' to ' + n(b.bottom) : '-'; };
+    o.textContent = ['vv height ' + n(v.height), 'vv offsetTop ' + n(v.offsetTop), 'vv pageTop ' + n(v.pageTop), 'innerHeight ' + innerHeight,
+      'docHeight ' + document.documentElement.clientHeight, 'screen ' + screen.height, 'scrollY ' + n(scrollY),
+      'chat ' + r(document.getElementById('chatView')), 'box ' + r(document.querySelector('#chatView .composer'))].join('\n');
+  }, 300);
+}
+
 /* sub-bar controls */
 $('edSub').addEventListener('click', e => {
   const r = e.target.closest('[data-r]');
