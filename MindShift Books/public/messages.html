@@ -967,6 +967,19 @@ body input, body textarea, body [contenteditable="true"], body .sel-text, body .
 .msg.media.them:has(img[src*="#sticker"]) .t{margin-left:0 !important}
 .stk-view{display:block;width:220px;height:220px;object-fit:contain;margin:6px auto 16px}
 </style>
+<style>
+.stk-ed{position:fixed;inset:0;z-index:5000;display:flex;flex-direction:column;align-items:center;gap:14px;padding:calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));box-sizing:border-box;color:#fff;background:#1b1b1d repeating-conic-gradient(#252527 0 25%,transparent 0 50%) 0 0/18px 18px}
+.stk-ed button{border:0;cursor:pointer;font:inherit;color:#fff}
+.stk-x{align-self:flex-start;width:44px;height:44px;border-radius:50%;background:#2c2c2e}
+.stk-stage{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+.stk-stage canvas{max-width:100%;max-height:100%}
+.stk-note{font-size:13px;opacity:.75;min-height:18px;text-align:center}
+.stk-picks{display:flex;gap:18px}
+.stk-picks button{width:68px;height:68px;padding:3px;border-radius:10px;background:none;opacity:.5}
+.stk-picks button.on{opacity:1;box-shadow:0 0 0 2px #fff}
+.stk-picks img{width:100%;height:100%;object-fit:contain}
+.stk-send{width:100%;max-width:340px;padding:15px;border-radius:99px;font-weight:800;background:#1d4ed8 !important}
+</style>
 </head>
 <body>
 
@@ -3308,19 +3321,82 @@ function stkSend(extra){
     replyTo:c.reply || null, ts:Date.now(), pendingLocal:true, w:512, h:512, ph:'', gid:'', gi:0, blob:null, mediaUrl:'', uploading:true, stage:'wait', progress:0 }, extra);
   c.pending.push(temp); c.reply = null; hideReplyBar(); renderMsgs(false); enqueueMedia(c, temp);
 }
+/* Background removal runs on the phone (MediaPipe, finds PEOPLE). Loaded only when someone makes a sticker. */
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+let segPromise = null;
+function segmenter(){
+  return segPromise || (segPromise = (async () => {
+    const v = await import(MP + '/vision_bundle.mjs');
+    const files = await v.FilesetResolver.forVisionTasks(MP + '/wasm');
+    return v.ImageSegmenter.createFromOptions(files, {
+      baseOptions:{ modelAssetPath:'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite' },
+      runningMode:'IMAGE', outputConfidenceMasks:true, outputCategoryMask:false });
+  })().catch(e => { segPromise = null; throw e; }));
+}
+const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width:w, height:h });
+/* any picture, centred in a 512 square */
+function fit512(src){
+  const cv = canvas(512, 512), k = 488 / Math.max(src.width, src.height), w = src.width * k, h = src.height * k;
+  cv.getContext('2d').drawImage(src, (512 - w) / 2, (512 - h) / 2, w, h); return cv;
+}
+function stkPlain(img){
+  const k = 488 / Math.max(img.width, img.height), w = img.width * k, h = img.height * k, l = (512 - w) / 2, t = (512 - h) / 2;
+  const cv = canvas(512, 512), x = cv.getContext('2d');
+  const path = () => { x.beginPath(); if(x.roundRect) x.roundRect(l, t, w, h, 24); else x.rect(l, t, w, h); };
+  x.save(); path(); x.clip(); x.drawImage(img, l, t, w, h); x.restore();
+  path(); x.lineWidth = 7; x.strokeStyle = '#fff'; x.stroke(); return cv;
+}
+async function stkCutout(img){
+  const seg = await segmenter();
+  const k = Math.min(1, 900 / Math.max(img.width, img.height)), W = Math.round(img.width * k), H = Math.round(img.height * k);
+  const base = canvas(W, H); base.getContext('2d').drawImage(img, 0, 0, W, H);
+  const res = seg.segment(base), mask = res.confidenceMasks[res.confidenceMasks.length - 1];
+  const mw = mask.width, mh = mask.height, a = mask.getAsFloat32Array();
+  const small = canvas(mw, mh), sx = small.getContext('2d'), px = sx.createImageData(mw, mh);
+  for(let i = 0; i < a.length; i++) px.data[i * 4 + 3] = Math.max(0, Math.min(255, (a[i] - .35) / .3 * 255));
+  sx.putImageData(px, 0, 0); res.close();
+  const cut = canvas(W, H), c = cut.getContext('2d', { willReadFrequently:true });
+  c.drawImage(small, 0, 0, W, H); c.globalCompositeOperation = 'source-in'; c.drawImage(base, 0, 0);
+  const d = c.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = 0, y1 = 0, n = 0;
+  for(let y = 0; y < H; y += 2) for(let x = 0; x < W; x += 2) if(d[(y * W + x) * 4 + 3] > 128){ n++; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  if(n < W * H / 4 * .03) return null;                                   // no person found
+  const r = Math.max(4, Math.round(Math.max(x1 - x0, y1 - y0) / 70)), bw = x1 - x0 + r * 2, bh = y1 - y0 + r * 2;
+  const white = canvas(W, H), wx = white.getContext('2d');
+  wx.drawImage(cut, 0, 0); wx.globalCompositeOperation = 'source-in'; wx.fillStyle = '#fff'; wx.fillRect(0, 0, W, H);
+  const out = canvas(bw, bh), o = out.getContext('2d'), dx = r - x0, dy = r - y0;
+  for(let i = 0; i < 24; i++) o.drawImage(white, dx + Math.cos(i * Math.PI / 12) * r, dy + Math.sin(i * Math.PI / 12) * r);
+  o.drawImage(cut, dx, dy);
+  return fit512(out);
+}
+/* the editor: pick the original or the cut-out, then send */
 async function stkMake(file){
   const url = URL.createObjectURL(file), img = new Image(); img.src = url;
   try{ await img.decode(); }catch(_){ toast('Couldn’t read that picture'); return; }
-  const cv = document.createElement('canvas'), x = cv.getContext('2d'); cv.width = cv.height = 512;
-  const k = 480 / Math.max(img.width, img.height), w = img.width * k, h = img.height * k, l = (512 - w) / 2, t = (512 - h) / 2;
-  x.drawImage(img, l, t, w, h);
-  if(x.getImageData(Math.ceil(l) + 1, Math.ceil(t) + 1, 1, 1).data[3] > 250){   // a normal photo: round it and give it a white edge
-    const path = () => { x.beginPath(); if(x.roundRect) x.roundRect(l, t, w, h, 24); else x.rect(l, t, w, h); };
-    x.clearRect(0, 0, 512, 512); x.save(); path(); x.clip(); x.drawImage(img, l, t, w, h); x.restore();
-    path(); x.lineWidth = 7; x.strokeStyle = '#fff'; x.stroke();
-  }
-  cv.toBlob(blob => { if(blob) stkSend({ blob, localUrl:URL.createObjectURL(blob) + '#sticker' }); URL.revokeObjectURL(url); }, 'image/png');
+  const ed = document.createElement('div'); ed.className = 'stk-ed';
+  ed.innerHTML = '<button type="button" class="stk-x" aria-label="Close">✕</button><div class="stk-stage"></div><div class="stk-note">Removing background…</div><div class="stk-picks"></div><button type="button" class="stk-send">Send sticker</button>';
+  document.body.appendChild(ed);
+  const stage = ed.querySelector('.stk-stage'), picks = ed.querySelector('.stk-picks'), note = ed.querySelector('.stk-note');
+  let chosen = null;
+  const add = (cv, label) => {
+    const b = document.createElement('button'), t = new Image(); b.type = 'button'; b.setAttribute('aria-label', label); t.src = cv.toDataURL(); b.appendChild(t); picks.appendChild(b);
+    b.onclick = () => { chosen = cv; stage.replaceChildren(cv); [...picks.children].forEach(x => x.classList.toggle('on', x === b)); };
+    return b;
+  };
+  const close = () => { ed.remove(); URL.revokeObjectURL(url); };
+  ed.querySelector('.stk-x').onclick = close;
+  ed.querySelector('.stk-send').onclick = () => {
+    const cv = chosen; close();
+    cv.toBlob(blob => { if(blob) stkSend({ blob, localUrl:URL.createObjectURL(blob) + '#sticker' }); }, 'image/png');
+  };
+  add(stkPlain(img), 'Original').click();
+  try{
+    const cut = await stkCutout(img);
+    if(!ed.isConnected) return;
+    if(cut){ add(cut, 'Background removed').click(); note.textContent = ''; }
+    else note.textContent = 'No person found, so the background stays';
+  }catch(e){ console.warn('cutout:', e); note.textContent = 'Couldn’t remove the background. Check your connection.'; }
 }
+
 const STK_ICON = '<svg viewBox="0 0 24 24"><path d="M14 3H8a5 5 0 00-5 5v8a5 5 0 005 5h8a5 5 0 005-5v-6zM21 10h-3a4 4 0 01-4-4V3"/></svg>', KB_ICON = '<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="3"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8"/></svg>';
 const STK = { tab:'recent' };
 const recKey = () => 'msb_stickers_recent_' + me.uid;
