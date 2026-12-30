@@ -96,6 +96,19 @@ module.exports = function createAdminPublishing({ admin, db, requireAdminApi, au
     await authorCatalog.streamManuscript(m.publicId, res, (String(snap.data().title).replace(/[^A-Za-z0-9 _-]+/g, '').trim().replace(/\s+/g, '_') || 'book') + '.pdf', 'inline');
   }, 'Could not open the file.'));
 
+  // Rule-based book check. Saved on the book, so each uploaded file is only read once.
+  router.post('/api/admin/publishing/books/:id/check', wrap(async (req, res) => {
+    const ref = db.collection('authorBooks').doc(String(req.params.id || ''));
+    const snap = await ref.get();
+    const b = snap.exists ? snap.data() : null;
+    if (!b || !b.manuscript || !b.manuscript.publicId) return res.status(404).json({ error: 'No PDF uploaded.' });
+    const file = b.manuscript.publicId + '|' + (b.manuscript.bytes || 0) + '|' + b.title;
+    if (b.bookCheck && b.bookCheck.file === file) return res.json(b.bookCheck);
+    const result = { ...(await require('./book-check').checkBook(await authorCatalog.manuscriptBuffer(b.manuscript.publicId), b.title)), file };
+    await ref.update({ bookCheck: result });
+    res.json(result);
+  }, 'Could not check that book.'));
+
   // ── Authors ──
   router.get('/api/admin/publishing/authors', wrap(async (req, res) => {
     const snap = await db.collection('authors').limit(500).get();

@@ -227,6 +227,13 @@ module.exports = function createAuthorCatalog({ admin, db, PRODUCTS, validateDow
   }
 
   // Streams a private manuscript to `res` (used for buyer downloads and the admin's review preview).
+  async function manuscriptBuffer(publicId) {
+    if (!CLOUD || !API_KEY || !API_SECRET) throw new Error('File storage is not configured.');
+    const upstream = await fetch(signedDownloadUrl(publicId));
+    if (!upstream.ok) throw new Error('Cloudinary download failed ' + upstream.status);
+    return upstream.buffer ? upstream.buffer() : Buffer.from(await upstream.arrayBuffer());
+  }
+
   async function streamManuscript(publicId, res, filename, disposition) {
     if (!CLOUD || !API_KEY || !API_SECRET) return res.status(500).type('text/plain').send('File storage is not configured.');
     const upstream = await fetch(signedDownloadUrl(publicId));
@@ -296,5 +303,5 @@ module.exports = function createAuthorCatalog({ admin, db, PRODUCTS, validateDow
     next();
   });
 
-  return { router, ensure, sync, startSyncJob, streamManuscript, resolveCode, codeFor };
+  return { router, ensure, sync, startSyncJob, streamManuscript, manuscriptBuffer, resolveCode, codeFor };
 };
