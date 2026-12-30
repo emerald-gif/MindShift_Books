@@ -4668,7 +4668,7 @@ ${ctaBlock}${captionBlock}${assetsBlock}${affiliateLinkBlock}
       <div style="color:#667085;font-size:.8rem;margin-bottom:10px;">by ${pubEsc(b.authorName)} · <span class="aff-badge ${PUB_BADGE[b.status] || 'owed'}">${PUB_LABEL[b.status] || b.status}</span></div>
       ${b.coverUrl ? `<img src="${pubEsc(b.coverUrl)}" alt="" style="width:96px;border-radius:8px;margin-bottom:8px;">` : ''}
       ${row('Category', pubEsc(b.category) + (b.subcategories.length ? ' · ' + b.subcategories.map(pubEsc).join(', ') : ''))}
-      ${row('Price', fmtNgn(b.priceNGN))}
+      ${row('Price', b.discountPercent && (!b.discountEndsAt || new Date(b.discountEndsAt) > new Date()) ? `<b>${fmtNgn(Math.round(b.priceNGN * (100 - b.discountPercent) / 100))}</b> <s style="color:#98a2b3;margin-left:6px;">${fmtNgn(b.priceNGN)}</s>` : fmtNgn(b.priceNGN))}
       ${row('Discount', b.discountPercent ? `${b.discountPercent}% off · ${b.discountEndsAt ? 'ends ' + new Date(b.discountEndsAt).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' }) : 'no end date'}` : '—')}
       ${row('Language', pubEsc(b.language))}
       ${row('Keywords', b.keywords.length ? b.keywords.map(pubEsc).join(', ') : '—')}
