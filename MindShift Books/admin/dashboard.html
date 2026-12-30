@@ -610,6 +610,13 @@
   .af-toast { position:fixed; bottom:22px; left:50%; transform:translateX(-50%); background:#0f172a; color:#fff; padding:10px 18px; border-radius:999px; font-size:.84rem; font-weight:600; z-index:950; }
   .af-note { font-size:.74rem; color:#b45309; display:block; margin-top:3px; }
 </style>
+<style>
+/* Publishing book details: a full screen of its own, not a popup */
+#pubModal.af-modal{position:fixed;inset:0;z-index:4000;padding:0;background:var(--card,#fff);align-items:stretch;justify-content:stretch;overflow-y:auto;overscroll-behavior:contain}
+#pubModal .af-modal-card{width:100%;max-width:680px;margin:0 auto;max-height:none;min-height:100%;overflow:visible;border-radius:0;box-shadow:none;box-sizing:border-box;padding:0 20px calc(32px + env(safe-area-inset-bottom))}
+#pubModal .af-modal-x{position:sticky;top:0;right:auto;left:auto;z-index:2;display:flex;align-items:center;gap:8px;width:100%;height:auto;margin:0 0 10px;padding:calc(14px + env(safe-area-inset-top)) 0 12px;background:var(--card,#fff);border:0;border-bottom:1px solid #eef0f4;border-radius:0;font-size:15px;font-weight:700;line-height:1.2;color:inherit;justify-content:flex-start}
+#pubModalBody img{width:150px !important}
+</style>
 </head>
 <body>
 
@@ -982,7 +989,7 @@
       </div>
     </div>
 
-    <div id="pubModal" class="af-modal" style="display:none;"><div class="af-modal-card"><button type="button" class="af-modal-x" id="pubModalX" aria-label="Close">×</button><div id="pubModalBody"></div></div></div>
+    <div id="pubModal" class="af-modal" style="display:none;"><div class="af-modal-card"><button type="button" class="af-modal-x" id="pubModalX" aria-label="Back to books"><span aria-hidden="true" style="font-size:22px">‹</span> Back</button><div id="pubModalBody"></div></div></div>
   </div>
 
   <div id="payoutsPage" style="display:none;">
@@ -4654,6 +4661,7 @@ ${ctaBlock}${captionBlock}${assetsBlock}${affiliateLinkBlock}
   document.getElementById('pubBookStatus').addEventListener('change', loadPubBooks);
 
   const pubModal = document.getElementById('pubModal');
+  document.body.appendChild(pubModal);   // out of the page wrapper, so it can cover the whole screen
   document.getElementById('pubModalX').addEventListener('click', () => { pubModal.style.display = 'none'; });
   document.getElementById('pubBooksBody').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-act="open"]'); if (!btn) return;
@@ -4667,6 +4675,7 @@ ${ctaBlock}${captionBlock}${assetsBlock}${affiliateLinkBlock}
       <h3 style="margin:0 0 4px;">${pubEsc(b.title)}</h3>
       <div style="color:#667085;font-size:.8rem;margin-bottom:10px;">by ${pubEsc(b.authorName)} · <span class="aff-badge ${PUB_BADGE[b.status] || 'owed'}">${PUB_LABEL[b.status] || b.status}</span></div>
       ${b.coverUrl ? `<img src="${pubEsc(b.coverUrl)}" alt="" style="width:96px;border-radius:8px;margin-bottom:8px;">` : ''}
+      <div id="pubCheck" style="margin:4px 0 14px;padding:16px;border-radius:14px;background:rgba(127,127,150,.1);font-size:.84rem;"></div>
       ${row('Category', pubEsc(b.category) + (b.subcategories.length ? ' · ' + b.subcategories.map(pubEsc).join(', ') : ''))}
       ${row('Price', b.discountPercent && (!b.discountEndsAt || new Date(b.discountEndsAt) > new Date()) ? `<b>${fmtNgn(Math.round(b.priceNGN * (100 - b.discountPercent) / 100))}</b> <s style="color:#98a2b3;margin-left:6px;">${fmtNgn(b.priceNGN)}</s>` : fmtNgn(b.priceNGN))}
       ${row('Discount', b.discountPercent ? `${b.discountPercent}% off · ${b.discountEndsAt ? 'ends ' + new Date(b.discountEndsAt).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' }) : 'no end date'}` : '—')}
@@ -4685,7 +4694,19 @@ ${ctaBlock}${captionBlock}${assetsBlock}${affiliateLinkBlock}
         ${b.status === 'review' ? '<button type="button" class="af-mini" data-pubact="draft">Send back to author</button>' : ''}
       </div>
       <span id="pubActMsg" class="af-msg"></span>`;
-    pubModal.style.display = 'flex';
+    pubModal.style.display = 'flex'; pubModal.scrollTop = 0;
+    (async () => {
+      const box = document.getElementById('pubCheck');
+      if (!b.hasPdf) { box.textContent = 'Book check: no PDF uploaded yet.'; return; }
+      box.textContent = 'Reading the PDF…';
+      try {
+        const r = await pubPost('/api/admin/publishing/books/' + encodeURIComponent(b.id) + '/check', {});
+        const tone = r.score >= 80 ? ['#067647', 'Looks ready'] : r.score >= 50 ? ['#b54708', 'Check before approving'] : ['#b42318', 'Has serious problems'];
+        box.innerHTML = `<div style="font-size:2rem;font-weight:800;color:${tone[0]};">${Number(r.score)}<span style="font-size:1rem;">/100</span></div><b style="color:${tone[0]};">${tone[1]}</b>`
+          + r.items.map(i => `<div style="display:flex;gap:10px;margin-top:10px;"><span>${i.got === i.max ? '✅' : i.got ? '⚠️' : '❌'}</span><span><b>${pubEsc(i.label)}</b><br>${pubEsc(i.note)}</span></div>`).join('')
+          + '<p style="margin:12px 0 0;opacity:.7;">A basic check only. Read the book yourself for quality, safety and copyright.</p>';
+      } catch (e) { box.textContent = 'Book check: ' + e.message; }
+    })();
     document.getElementById('pubModalBody').querySelectorAll('[data-pubact]').forEach(btn => btn.addEventListener('click', async () => {
       const status = btn.dataset.pubact, msg = document.getElementById('pubActMsg');
       if (status === 'unpublished' && !confirm('Take this book off sale? Past buyers keep their access.')) return;
