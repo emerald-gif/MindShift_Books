@@ -747,12 +747,19 @@ const OUR_BOOKS_SWIPER_ORDER_2 = [
 // One swiper per category (the general MindShift categories), holding every book that maps to it — yours, featured
 // and authors' — trending first. The "New Releases" row = your curated new titles, then authors' books published in the
 // last 30 days, then the top 3 trending books overall, so a hot older book also shows up there.
-function buildNewReleases(curated) {
+// Authors and MindShift take turns, authors first, so neither one pushes the other off the end of a row.
+function msbTakeTurns(authors, ours) {
   const seen = new Set(), out = [];
   const add = p => { if (p && !seen.has(p.id)) { seen.add(p.id); out.push(p); } };
-  curated.forEach(add);
-  PRODUCTS.filter(p => p.source === 'author' && p.isNew).sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0)).forEach(add);
-  return out.slice(0, 12);
+  for (let i = 0; i < Math.max(authors.length, ours.length); i++) { add(authors[i]); add(ours[i]); }
+  return out;
+}
+const msbNewAuthorBooks = () => PRODUCTS.filter(p => p.source === 'author' && p.isNew).sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0));
+
+// New Releases: authors' newest books lead, then your curated titles.
+function buildNewReleases(curated) {
+  const fresh = msbNewAuthorBooks();
+  return msbTakeTurns(fresh.slice(0, 6), []).concat(msbTakeTurns(fresh.slice(6), curated)).slice(0, 12);
 }
 
 // Trending first, then newest, then your own titles, then A-Z.
@@ -767,8 +774,13 @@ function msbBookList(view, cat) {
   const ours = {}; PRODUCTS.filter(p => p.category === 'ours').forEach(p => { ours[p.id] = p; });
   const pick = ids => ids.map(id => ours[id]).filter(Boolean);
   if (view === 'new') return buildNewReleases(pick(OUR_BOOKS_SWIPER_ORDER));
-  if (view === 'recommended') return pick(OUR_BOOKS_SWIPER_ORDER_2);
-  if (view === 'trending') return PRODUCTS.filter(p => (p.trendingScore || 0) > 0).sort((a, b) => (a.trendingRank || 999) - (b.trendingRank || 999) || msbByTrend(a, b));
+  if (view === 'recommended') return msbTakeTurns(PRODUCTS.filter(p => p.source === 'author').sort(msbByTrend), pick(OUR_BOOKS_SWIPER_ORDER_2));
+  if (view === 'trending') {
+    const hot = PRODUCTS.filter(p => (p.trendingScore || 0) > 0).sort((a, b) => (a.trendingRank || 999) - (b.trendingRank || 999) || msbByTrend(a, b));
+    const theirs = hot.filter(p => p.source === 'author');
+    msbNewAuthorBooks().forEach(p => { if (!theirs.includes(p)) theirs.push(p); });   // brand-new books get a turn too
+    return msbTakeTurns(theirs, hot.filter(p => p.source !== 'author'));
+  }
   let list = PRODUCTS.slice();
   if (cat && cat !== 'ALL') list = list.filter(p => (genreToMsbCat(p.genre) || 'OTHER') === cat);
   return list.sort(msbByTrend);
@@ -854,7 +866,7 @@ function renderProducts() {
   }
 
   if (ourSection2) ourSection2.style.display = ourSwiperBooks2.length ? '' : 'none';
-  renderGrid(ourGrid2, ourSwiperBooks2, 'No books yet — check back soon.');
+  renderGrid(ourGrid2, shelvesEl ? msbBookList('recommended').slice(0, 12) : ourSwiperBooks2, 'No books yet — check back soon.');
 
   if (shelvesEl) {
     renderCategoryShelves(shelvesEl);                       // category shelves replace the three generic featured rows
