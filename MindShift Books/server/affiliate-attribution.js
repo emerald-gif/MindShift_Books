@@ -95,6 +95,12 @@ module.exports = function createAffiliateAttribution({ admin, db, PRODUCTS, getE
   }
   // Books published by authors (authorBooks/{id}). Their commission is set by the AUTHOR (no platform default),
   // and an author can also invite one specific affiliate on special terms (affiliateInvites).
+  // What a buyer pays for an author's book right now (same rule as the store: an active discount applies).
+  function sellingPrice(b) {
+    const list = Math.round(Number(b.priceNGN) || 0), pct = Number(b.discountPercent) || 0;
+    const ends = b.discountEndsAt && b.discountEndsAt.toMillis ? b.discountEndsAt.toMillis() : null;
+    return list && pct > 0 && pct < 100 && !(ends && Date.now() >= ends) ? Math.max(100, Math.round(list * (100 - pct) / 100)) : list;
+  }
   async function getAuthorProductConfig(productId) {
     if (!/^[A-Za-z0-9_-]{6,60}$/.test(String(productId || ''))) return null;
     const snap = await db.collection('authorBooks').doc(productId).get();
@@ -104,7 +110,7 @@ module.exports = function createAffiliateAttribution({ admin, db, PRODUCTS, getE
     const rate = num(b.affiliateRate, 0.01, 0.9, 0);
     return {
       source: 'author', authorUid: b.authorUid,
-      product: { id: productId, title: b.title, author: b.authorName || 'MindShift Publishing', genre: b.categoryLabel || 'Books', priceNGN: b.priceNGN, coverPath: null, coverUrl: b.coverUrl || null },
+      product: { id: productId, title: b.title, author: b.authorName || 'MindShift Publishing', genre: b.categoryLabel || 'Books', priceNGN: sellingPrice(b), coverPath: null, coverUrl: b.coverUrl || null },
       enabled: b.affiliateEnabled === true && rate > 0,
       rate
     };
@@ -157,6 +163,7 @@ module.exports = function createAffiliateAttribution({ admin, db, PRODUCTS, getE
       const all = req.query.all === '1';   // admin view: include books switched off
       const out = [];
       for (const id of Object.keys(PRODUCTS)) {
+        if (!all && PRODUCTS[id].source === 'author') continue;   // listed once, from the query below
         const cfg = await getProductConfig(id);
         if (!cfg || (!cfg.enabled && !all)) continue;
         const p = cfg.product;
@@ -180,7 +187,7 @@ module.exports = function createAffiliateAttribution({ admin, db, PRODUCTS, getE
         const ab = await db.collection('authorBooks').where('status', '==', 'published').where('affiliateEnabled', '==', true).limit(300).get();
         ab.forEach(d => {
           const b = d.data();
-          const rate = num(b.affiliateRate, 0.01, 0.9, 0), price = Math.round(Number(b.priceNGN) || 0);
+          const rate = num(b.affiliateRate, 0.01, 0.9, 0), price = sellingPrice(b);
           if (!rate || !price) return;
           out.push({
             id: d.id, title: b.title, author: b.authorName || 'MindShift Publishing', category: b.categoryLabel || 'Books',
