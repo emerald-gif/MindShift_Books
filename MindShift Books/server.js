@@ -6934,7 +6934,7 @@ if (db) setTimeout(() => { runChristmasEmail(); }, 45 * 1000);
 // NEWYEAR_SEND_ALL = true: on boot, every registered user gets it, once per email.
 const NEWYEAR_SEND_ALL = false;
 const NEWYEAR_TEST_EMAIL = 'ayotomiwaodusanya56@gmail.com';
-const NEWYEAR_TEST_VERSION = 2;
+const NEWYEAR_TEST_VERSION = 3;
 const NEWYEAR_ID = 'new-year-2027';
 const NEWYEAR_STOP = Date.parse('2027-01-10T00:00:00+01:00');   // never send a late greeting
 
