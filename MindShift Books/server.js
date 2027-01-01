@@ -6934,7 +6934,7 @@ if (db) setTimeout(() => { runChristmasEmail(); }, 45 * 1000);
 // NEWYEAR_SEND_ALL = true: on boot, every registered user gets it, once per email.
 const NEWYEAR_SEND_ALL = false;
 const NEWYEAR_TEST_EMAIL = 'ayotomiwaodusanya56@gmail.com';
-const NEWYEAR_TEST_VERSION = 1;
+const NEWYEAR_TEST_VERSION = 2;
 const NEWYEAR_ID = 'new-year-2027';
 const NEWYEAR_STOP = Date.parse('2027-01-10T00:00:00+01:00');   // never send a late greeting
 
@@ -6956,7 +6956,7 @@ async function sendNewYearEmail(email, rawName) {
       params: {
         is_user_notice: true,
         is_new_year: true,
-        banner_url: `${PUBLIC_SITE_URL}/newyear-2027.jpg`,
+        banner_url: `${PUBLIC_SITE_URL}/mindshift-new-year-2027.png`,
         preview_text: 'A short note from us as the year begins.',
         headline: `Happy New Year, ${name}`,
         intro: 'Welcome to 2027. Before the year gets busy, we wanted to say thank you for being part of MindShift Books.',
