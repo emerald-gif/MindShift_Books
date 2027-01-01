@@ -6932,7 +6932,7 @@ if (db) setTimeout(() => { runChristmasEmail(); }, 45 * 1000);
 // NEWYEAR_SEND_ALL = false: on boot, ONE test goes to NEWYEAR_TEST_EMAIL only.
 //   Changed something and want a fresh test? Bump NEWYEAR_TEST_VERSION.
 // NEWYEAR_SEND_ALL = true: on boot, every registered user gets it, once per email.
-const NEWYEAR_SEND_ALL = false;
+const NEWYEAR_SEND_ALL = true;
 const NEWYEAR_TEST_EMAIL = 'ayotomiwaodusanya56@gmail.com';
 const NEWYEAR_TEST_VERSION = 3;
 const NEWYEAR_ID = 'new-year-2027';
@@ -6966,9 +6966,10 @@ async function sendNewYearEmail(email, rawName) {
         unsubscribe_link: unsub
       }
     })
-  }).catch(e => ({ ok: false, status: e.message }));
+  }).catch(e => ({ ok: false, unknown: true, status: e.message }));
   if (!res.ok) console.error('[new-year] send failed', res.status, res.text ? await res.text().catch(() => '') : '');
-  return res.ok;
+  // null = no answer from Brevo, so it may have gone out: never retry that one.
+  return res.unknown ? null : res.ok;
 }
 
 async function runNewYearEmail() {
@@ -7003,8 +7004,9 @@ async function runNewYearEmail() {
         if (g.exists && g.data().unsubscribed) continue;
         const claim = sends.doc(`${NEWYEAR_ID}_${Buffer.from(email).toString('base64url')}`);
         try { await claim.create({ uid: doc.id, email, at: admin.firestore.Timestamp.now() }); } catch (e) { continue; }
-        if (await sendNewYearEmail(email, u.name || u.displayName)) sent++;
-        else { failed++; await claim.delete().catch(() => null); }
+        const result = await sendNewYearEmail(email, u.name || u.displayName);
+        if (result !== false) sent++;   // unknown keeps its claim, so no second copy
+        else { failed++; await claim.delete().catch(() => null); }   // Brevo refused: safe to retry
         await new Promise(r => setTimeout(r, 250));
       }
       last = snap.docs[snap.docs.length - 1];
