@@ -6928,6 +6928,95 @@ async function runChristmasEmail() {
 if (db) setTimeout(() => { runChristmasEmail(); }, 45 * 1000);
 
 
+// ── New Year 2027 greeting (Template 12 with banner) ──────────────────────
+// NEWYEAR_SEND_ALL = false: on boot, ONE test goes to NEWYEAR_TEST_EMAIL only.
+//   Changed something and want a fresh test? Bump NEWYEAR_TEST_VERSION.
+// NEWYEAR_SEND_ALL = true: on boot, every registered user gets it, once per email.
+const NEWYEAR_SEND_ALL = false;
+const NEWYEAR_TEST_EMAIL = 'ayotomiwaodusanya56@gmail.com';
+const NEWYEAR_TEST_VERSION = 1;
+const NEWYEAR_ID = 'new-year-2027';
+const NEWYEAR_STOP = Date.parse('2027-01-10T00:00:00+01:00');   // never send a late greeting
+
+async function sendNewYearEmail(email, rawName) {
+  const name = (String(rawName || '').trim().split(/\s+/)[0] || 'friend').replace(/[<>&"']/g, '');
+  const unsub = guestUnsubLink(email);
+  const p = 'style="font-size:15px;line-height:1.75;color:#334155;margin:16px 0 0;"';
+  const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: { accept: 'application/json', 'api-key': BREVO_API_KEY, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      sender: { name: BREVO_SENDER_NAME, email: BREVO_SENDER_EMAIL },
+      replyTo: { email: BREVO_SENDER_EMAIL, name: BREVO_SENDER_NAME },
+      to: [{ email }],
+      subject: `${name}, happy new year`,
+      templateId: BREVO_GUEST_TEMPLATE_ID,
+      tags: [NEWYEAR_ID],
+      headers: { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+      params: {
+        is_user_notice: true,
+        is_new_year: true,
+        banner_url: `${PUBLIC_SITE_URL}/newyear-2027.jpg`,
+        preview_text: 'A short note from us as the year begins.',
+        headline: `Happy New Year, ${name}`,
+        intro: 'Welcome to 2027. Before the year gets busy, we wanted to say thank you for being part of MindShift Books.',
+        blocks_html: `<p ${p}>A new year does not change everything overnight. What you do on ordinary days does. So pick one thing that matters to you, make it small enough to start this week, and keep showing up for it.</p><p ${p}>We hope 2027 brings you clear thinking, good health, peace at home and progress you can see.</p><p ${p}>What is the one thing you want to get done this year? Just reply to this email and tell us. We would love to hear it.</p><p ${p}>With warm wishes,<br>The MindShift Books team</p>`,
+        cta_label: 'Visit MindShift Books',
+        cta_link: PUBLIC_SITE_URL,
+        unsubscribe_link: unsub
+      }
+    })
+  }).catch(e => ({ ok: false, status: e.message }));
+  if (!res.ok) console.error('[new-year] send failed', res.status, res.text ? await res.text().catch(() => '') : '');
+  return res.ok;
+}
+
+async function runNewYearEmail() {
+  if (!db || !BREVO_API_KEY || MAINTENANCE_MODE || Date.now() >= NEWYEAR_STOP) return;
+  const sends = db.collection('emailSends');
+  try {
+    if (!NEWYEAR_SEND_ALL) {
+      const claim = sends.doc(`${NEWYEAR_ID}_test_${NEWYEAR_TEST_VERSION}`);
+      try { await claim.create({ at: admin.firestore.Timestamp.now() }); } catch (e) { return console.log('[new-year] test already sent'); }
+      const found = await db.collection('users').where('email', '==', NEWYEAR_TEST_EMAIL).limit(1).get();
+      const u = found.empty ? {} : found.docs[0].data();
+      if (await sendNewYearEmail(NEWYEAR_TEST_EMAIL, u.name || u.displayName || 'Tomiwa')) console.log('[new-year] test sent');
+      else await claim.delete();
+      return;
+    }
+    const stateRef = db.collection('meta').doc(`emailBroadcast_${NEWYEAR_ID}`);
+    const state = await stateRef.get();
+    if (state.exists && state.data().done) return;
+    let sent = 0, failed = 0, last = null;
+    for (;;) {
+      let q = db.collection('users').orderBy(admin.firestore.FieldPath.documentId()).limit(200);
+      if (last) q = q.startAfter(last);
+      const snap = await q.get();
+      if (snap.empty) break;
+      for (const doc of snap.docs) {
+        const u = doc.data();
+        if (!u.email || u.marketingOptOut) continue;
+        const email = String(u.email).trim().toLowerCase();
+        if (email === NEWYEAR_TEST_EMAIL) continue;   // already has the test copy
+        // The unsubscribe link saves to guests/<email>, so check there too.
+        const g = await db.collection('guests').doc(email).get();
+        if (g.exists && g.data().unsubscribed) continue;
+        const claim = sends.doc(`${NEWYEAR_ID}_${Buffer.from(email).toString('base64url')}`);
+        try { await claim.create({ uid: doc.id, email, at: admin.firestore.Timestamp.now() }); } catch (e) { continue; }
+        if (await sendNewYearEmail(email, u.name || u.displayName)) sent++;
+        else { failed++; await claim.delete().catch(() => null); }
+        await new Promise(r => setTimeout(r, 250));
+      }
+      last = snap.docs[snap.docs.length - 1];
+      if (snap.size < 200) break;
+    }
+    if (!failed) await stateRef.set({ done: true, doneAt: admin.firestore.Timestamp.now(), sent }, { merge: true });
+    console.log('[new-year]', { sent, failed });
+  } catch (err) { console.error('[new-year] run failed', err); }
+}
+if (db) setTimeout(() => { runNewYearEmail(); }, 60 * 1000);
+
+
 // ── One-time in-app announcements (auto-send on deploy) ─────────────────────
 // Add an entry to ANNOUNCEMENTS and redeploy: on boot the server drops one
 // in-app notification (the same docs the bell reads) into EVERY user's
