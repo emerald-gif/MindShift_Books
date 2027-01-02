@@ -390,13 +390,15 @@ function registerSeo(app, { publicDir }) {
     try {
       if (Date.now() - wtfCache.at > 5 * 60 * 1000 || !wtfCache.list.length) {
         const { db } = getShared();
-        const snap = await db.collection('users').orderBy('followerCount', 'desc').limit(30).get();
+        const snap = await db.collection('users').orderBy('followerCount', 'desc').limit(60).get();
         const list = [];
         snap.forEach((d) => {
           const x = d.data() || {};
           const name = String(x.name || '').trim();
+          const pic = String(x.photo || x.photoURL || '');
           if (!name || name === 'MindShift Books User' || !x.username) return;
-          list.push({ uid: d.id, name: name.slice(0, 60), username: String(x.username).slice(0, 40), photo: safeUrl(x.photo),
+          if (!pic || /googleusercontent\.com\/a\/default-user|ui-avatars\.com\/api/i.test(pic)) return;   // real pictures only
+          list.push({ uid: d.id, name: name.slice(0, 60), username: String(x.username).slice(0, 40), photo: safeUrl(pic),
                       followers: Number(x.followerCount) || 0, bio: toPlain(x.bio || x.jobTitle || '').slice(0, 70) });
         });
         wtfCache = { at: Date.now(), list: list.slice(0, 16) };
