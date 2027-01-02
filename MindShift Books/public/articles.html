@@ -2868,16 +2868,16 @@ async function loadSugList(excludeUids=[]){
     if(!list.isConnected) return;
     const myFollowing = await getMyFollowingUids();
     let q; const cat=userCategories[0];
-    if(cat){ q=query(collection(db,'users'),where('categories','array-contains',cat),limit(10)); }
-    else    { q=query(collection(db,'users'),limit(10)); }
+    if(cat){ q=query(collection(db,'users'),where('categories','array-contains',cat),limit(40)); }
+    else    { q=query(collection(db,'users'),limit(40)); }
     const snap=await rgetDocs(q);
     let users=snap.docs.map(d=>({uid:d.id,...d.data()}))
       .filter(u=>u.uid!==currentUser?.uid && !_dismissedUids.has(u.uid) && !excludeUids.includes(u.uid) && !myFollowing.has(u.uid) && !(window.MSBMuted && MSBMuted.hides(u.uid)));
     if(!users.length && cat){
-      const fb=await rgetDocs(query(collection(db,'users'),limit(10)));
+      const fb=await rgetDocs(query(collection(db,'users'),limit(60)));
       users=fb.docs.map(d=>({uid:d.id,...d.data()})).filter(u=>u.uid!==currentUser?.uid && !_dismissedUids.has(u.uid) && !myFollowing.has(u.uid) && !(window.MSBMuted && MSBMuted.hides(u.uid)));
     }
-    renderSugList(users.filter(hasRealPhoto), list);
+    renderSugList(users.filter(isGoodAccount), list);
   }catch(e){ if(list) list.innerHTML=`<div style="padding:16px;text-align:center;color:var(--c-mute,#9ca3af);font-size:13px">Couldn't load suggestions right now.</div>`; }
 }
 
@@ -2975,12 +2975,18 @@ function hasRealPhoto(u){
   const p = String(u.photo || u.photoURL || '').trim();
   return !!p && !/googleusercontent\.com\/a\/default-user|ui-avatars\.com\/api/i.test(p);
 }
+// Worth suggesting: a real picture and a username, PLUS a bio, a cover photo or at least one follower.
+// (Topics don't count here: nearly everyone picks them at signup.)
+function isGoodAccount(u){
+  return hasRealPhoto(u) && !!u.username
+    && (!!String(u.bio || '').trim() || !!u.cover || Number(u.followerCount) > 0);
+}
 function profileScore(u){
   return ((u.photo||u.photoURL)?1:0) + (u.cover?1:0) + ((u.bio && String(u.bio).trim())?1:0)
        + ((Array.isArray(u.categories) && u.categories.length)?1:0) + (u.username?1:0);
 }
 function rankPeople(list, minScore){
-  return list.filter(u=>hasRealPhoto(u) && u.username && profileScore(u) >= minScore)
+  return list.filter(u=>isGoodAccount(u) && profileScore(u) >= minScore)
     .sort((a,b)=> profileScore(b)-profileScore(a) || (b.followerCount||0)-(a.followerCount||0));
 }
 let _ptfRawCache = null;   // { key, users, at } — candidate people fetched recently (saves re-reading on every re-render)
@@ -3012,10 +3018,10 @@ async function loadPtfRow(idSuffix, excludeUids=[]){
     const keep = u => u.uid!==currentUser?.uid && !_ptfDismissed.has(u.uid) && !excludeUids.includes(u.uid) && !myFollowing.has(u.uid) && !(window.MSBMuted && MSBMuted.hides(u.uid));
     let users = rankPeople(raw.filter(keep), 2);
     if(!users.length) users = rankPeople(raw.filter(keep), 1);          // sparse data: relax a little rather than show nothing
-    if(users.length < 5){   // too few with a photo: top up from the wider community
-      const fb=await rgetDocs(query(collection(db,'users'),limit(60)));
+    if(users.length < 10){   // look much wider (up to 200 accounts, the same cached list Search uses)
       const have = new Set(users.map(u=>u.uid));
-      users = users.concat(rankPeople(fb.docs.map(d=>({uid:d.id,...d.data()})).filter(u=>!have.has(u.uid) && keep(u)), 1));
+      const more = rankPeople((await ensureUsersCache()).filter(u=>!have.has(u.uid) && keep(u)), 1);
+      users = users.concat(shuffleArray(more));   // a different mix each time
     }
     if(!scroll.isConnected) return;
     if(!users.length){ if(wrap) wrap.style.display='none'; return; }
@@ -5195,12 +5201,12 @@ function ensureUsersCache(){
   _usersCachePromise = (async () => {
     try{
       // 200 reads is a lot to repeat on every visit: keep the (trimmed) list for 15 minutes in this tab
-      try{ const c = JSON.parse(sessionStorage.getItem('msb_users_v1')); if(c && Array.isArray(c.u) && c.u.length && Date.now() - c.t < 15 * 60000){ _allUsersCache = c.u; return _allUsersCache; } }catch(e){}
+      try{ const c = JSON.parse(sessionStorage.getItem('msb_users_v2')); if(c && Array.isArray(c.u) && c.u.length && Date.now() - c.t < 15 * 60000){ _allUsersCache = c.u; return _allUsersCache; } }catch(e){}
       const snap = await rgetDocs(query(collection(db,'users'), limit(200)));
       _allUsersCache = snap.docs.map(d=>({uid:d.id,...d.data()}));
       try{
-        const slim = _allUsersCache.map(u => ({ uid:u.uid, name:u.name || '', displayName:u.displayName || '', username:u.username || '', jobTitle:u.jobTitle || '', category:u.category || '', isMindshift:!!u.isMindshift, photo:u.photo || '', photoURL:u.photoURL || '' }));
-        sessionStorage.setItem('msb_users_v1', JSON.stringify({ t:Date.now(), u:slim }));
+        const slim = _allUsersCache.map(u => ({ uid:u.uid, name:u.name || '', displayName:u.displayName || '', username:u.username || '', jobTitle:u.jobTitle || '', category:u.category || '', isMindshift:!!u.isMindshift, photo:u.photo || '', photoURL:u.photoURL || '', cover:u.cover || '', bio:u.bio || '', categories:u.categories || [], followerCount:u.followerCount || 0 }));
+        sessionStorage.setItem('msb_users_v2', JSON.stringify({ t:Date.now(), u:slim }));
       }catch(e){}
     }catch(e){ _allUsersCache = []; }
     return _allUsersCache;
