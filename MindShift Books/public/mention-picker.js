@@ -38,6 +38,16 @@ function injectCssOnce() {
 .msb-muser{font-size:13px;color:var(--c-sub2,#64748b);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .msb-mflw{flex-shrink:0;font-size:11px;font-weight:700;color:var(--c-ind,#4f46e5);background:var(--c-tonal,#eef2ff);padding:3px 9px;border-radius:99px}
 .msb-mempty{padding:18px 16px;font-size:14px;color:var(--c-sub2,#64748b);text-align:center}
+/* full-width list under the box, down to the keyboard (used by the repost composer) */
+.msb-mpop.panel{z-index:100007;max-width:none;border:none;border-top:1px solid var(--c-line,#eef1f6);border-radius:0;box-shadow:none}
+.panel .msb-mhint,.panel .msb-mgrab{display:none!important}
+.panel .msb-mrow{margin:0;border-radius:0;padding:11px 14px;min-height:72px;gap:12px}
+.panel .msb-mrow.active{background:transparent}
+.panel .msb-mrow:active{background:var(--c-tonal,#e9edff)}
+.panel .msb-mav{width:48px;height:48px;box-shadow:none}
+.panel .msb-mname{font-size:16px}
+.panel .msb-muser{font-size:15px}
+@media (min-width:700px){.msb-mpop.panel{max-width:600px}}
 @media (prefers-reduced-motion:reduce){.msb-mpop.in{animation:none}}
 /* coloured @handles while typing: the textarea's own text is made invisible and this layer draws the same
    text on top (identical font/padding), with @handles in colour. The caret and selection still belong to the textarea. */
@@ -53,7 +63,7 @@ function withTimeout(p, ms) {
   return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
 }
 
-export function createMentionPicker({ db, getCurrentUser, highlight = true }) {
+export function createMentionPicker({ db, getCurrentUser, highlight = true, panel = false }) {
   injectCssOnce();
   const attached = new WeakSet();
   const picked = new Map();            // username -> uid, for handles chosen from the list (or seeded)
@@ -122,6 +132,14 @@ export function createMentionPicker({ db, getCurrentUser, highlight = true }) {
     const vTop = vv ? vv.offsetTop : 0, vLeft = vv ? vv.offsetLeft : 0;
     const vH = vv ? vv.height : window.innerHeight, vW = vv ? vv.width : window.innerWidth;
     const GAP = 6, EDGE = 8, MAXH = 324;
+    if (panel) {
+      pop.classList.add('panel');
+      const box = activeTa.getBoundingClientRect(), end = vTop + vH;
+      const top = box.bottom + Math.min(140, Math.max(8, end - box.bottom - 280));   // leave a peek of the quoted card if there's room
+      const w = Math.min(vW, matchMedia('(min-width:700px)').matches ? 600 : vW);
+      Object.assign(pop.style, { left: (vLeft + (vW - w) / 2) + 'px', right: 'auto', width: w + 'px', top: top + 'px', bottom: '', height: Math.max(120, end - top) + 'px', maxHeight: 'none' });
+      return;
+    }
     const phone = matchMedia('(pointer:coarse)').matches;
     const bar = phone ? fixedBarOf(activeTa) : null;
     const r = (bar || activeTa).getBoundingClientRect();        // the box the list attaches to

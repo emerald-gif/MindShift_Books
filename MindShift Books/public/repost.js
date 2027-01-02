@@ -189,7 +189,7 @@ export function initRepost({ db, fs, getCurrentUser, getMyProfile, notif, openAu
   let _target = null; // { targetType, targetId, snapshot, recipientUid, onSuccess }
 
   // @mentions in the caption of a repost-with-caption: suggestion list while typing, verified on post.
-  const mentionPicker = createMentionPicker({ db, getCurrentUser });
+  const mentionPicker = createMentionPicker({ db, getCurrentUser, panel: true });
   mentionPicker.attach(document.getElementById('rpCaptionInput'));
 
   function plainId(uid, targetType, targetId) { return `plain_${uid}_${targetType}_${targetId}`; }
@@ -201,6 +201,7 @@ export function initRepost({ db, fs, getCurrentUser, getMyProfile, notif, openAu
     document.body.style.overflow = 'hidden';
   }
   function closeSheet() {
+    mentionPicker.hide();
     document.getElementById('rpOverlay').classList.remove('on');
     document.getElementById('rpSheet').classList.remove('on');
     document.body.style.overflow = '';
