@@ -119,6 +119,10 @@ function injectStylesOnce() {
 .rp-full .rp-embed-img,.rp-full .rp-embed-img img{max-height:320px}
 .rp-full .rp-embed-img img{object-fit:contain}
 body:has(.rp-sheet.on) .toast{z-index:100006!important}
+/* a plain full screen, not a drawer: undo the shared drawer look (drawer-wow.css) */
+.rp-sheet.rp-full,.rp-sheet.rp-full.on{border-radius:0!important;border:0!important;box-shadow:none!important;background-image:none!important;transition:none!important;animation:rpFade .16s ease-out}
+@keyframes rpFade{from{opacity:0}to{opacity:1}}
+.rp-overlay.on:has(+ .rp-full){background:var(--c-bg,#fff);transition:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 .act-repost.reposted{color:var(--c-ok-txt,#059669)}
 .act-repost.reposted svg{fill:#059669;stroke:#059669}
 `;
