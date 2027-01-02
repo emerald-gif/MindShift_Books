@@ -274,6 +274,7 @@ async function loadMore(){
     // an early page even when exhausted is still false (more raw docs
     // exist, just none qualified yet) — the "Load more" button below
     // still appears in that case so the next raw batch gets a chance.
+    users = users.filter(u => { const p = String(u.photo || u.photoURL || ''); return p && !/googleusercontent\.com\/a\/default-user|ui-avatars\.com\/api/i.test(p); });   // real pictures only
     if(qualityMode) users = users.filter(u => profileCompleteness(u) >= 0.70);
 
     if(btn) btn.remove();
