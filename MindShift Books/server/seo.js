@@ -398,6 +398,7 @@ function registerSeo(app, { publicDir }) {
           const pic = String(x.photo || x.photoURL || '');
           if (!name || name === 'MindShift Books User' || !x.username) return;
           if (!pic || /googleusercontent\.com\/a\/default-user|ui-avatars\.com\/api/i.test(pic)) return;   // real pictures only
+          if (!String(x.bio || '').trim() && !x.cover && !(Number(x.followerCount) > 0)) return;   // and something more than a picture
           list.push({ uid: d.id, name: name.slice(0, 60), username: String(x.username).slice(0, 40), photo: safeUrl(pic),
                       followers: Number(x.followerCount) || 0, bio: toPlain(x.bio || x.jobTitle || '').slice(0, 70) });
         });
