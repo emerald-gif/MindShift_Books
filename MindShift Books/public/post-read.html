@@ -993,30 +993,25 @@ let _articleRendered = false; // true once the real content (not the skeleton) i
 let _authKnown = false, _renderedUid = undefined, _authWaitTimer = null; // render once, after auth is known (no gated→full flip)
 
 /* ── INIT ── */
-// Show article skeleton immediately
+// Show a post-shaped skeleton immediately: author, a few lines, media, actions
 document.getElementById('artContent').innerHTML = `
-  <div class="skel-art-wrap">
-    <div class="skel" style="height:12px;width:70px;border-radius:99px"></div>
-    <div class="skel" style="height:26px;width:90%"></div>
-    <div class="skel" style="height:22px;width:65%"></div>
+  <div class="skel-art-wrap" aria-hidden="true">
     <div class="skel-author-row">
       <div class="skel skel-av"></div>
       <div style="display:flex;flex-direction:column;gap:6px;flex:1">
-        <div class="skel" style="height:13px;width:120px"></div>
+        <div class="skel" style="height:13px;width:130px"></div>
         <div class="skel" style="height:11px;width:80px"></div>
       </div>
     </div>
-    <div class="skel skel-hero"></div>
-    <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px">
-      <div class="skel skel-body-line"></div>
-      <div class="skel skel-body-line med"></div>
-      <div class="skel skel-body-line"></div>
-      <div class="skel skel-body-line short"></div>
-      <div class="skel skel-body-line med"></div>
-      <div class="skel skel-body-line"></div>
-      <div class="skel skel-body-line short"></div>
-      <div class="skel skel-body-line"></div>
-      <div class="skel skel-body-line med"></div>
+    <div class="skel skel-body-line"></div>
+    <div class="skel skel-body-line med"></div>
+    <div class="skel skel-body-line short"></div>
+    <div class="skel skel-hero" style="margin-top:4px"></div>
+    <div style="display:flex;justify-content:space-between;padding:6px 4px">
+      <div class="skel" style="height:20px;width:38px"></div>
+      <div class="skel" style="height:20px;width:38px"></div>
+      <div class="skel" style="height:20px;width:38px"></div>
+      <div class="skel" style="height:20px;width:38px"></div>
     </div>
   </div>
 `;
