@@ -105,6 +105,17 @@ function injectStylesOnce() {
 .rp-embed-more{font-size:11.5px;color:var(--c-mute,#9ca3af);padding:0 12px 10px;font-weight:600}
 .rp-label{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--c-sub2,#6b7280);margin-bottom:6px}
 .rp-label svg{width:14px;height:14px}
+.rp-sheet.rp-full{top:0;height:100%;height:100dvh;max-height:none;border-radius:0;padding:0 16px 40px}
+.rp-full .sheet-bar,.rp-full>.rp-close{display:none}
+.rp-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;background:var(--c-bg,#fff);padding:calc(env(safe-area-inset-top,0px) + 10px) 0 10px}
+.rp-x{border:none;background:none;padding:6px 6px 6px 0;color:var(--c-ink,#0f172a);cursor:pointer;display:flex}
+.rp-x svg{width:24px;height:24px}
+.rp-head .rp-submit{width:auto;padding:9px 22px;border-radius:99px}
+.rp-compose{display:flex;gap:12px;padding-top:6px}
+.rp-me{width:40px;height:40px;border-radius:50%;object-fit:cover;flex-shrink:0}
+.rp-body{flex:1;min-width:0}
+.rp-body .rp-caption{border:none;background:transparent;padding:8px 0;font-size:17px;min-height:64px;margin:0}
+@media (min-width:700px){.rp-sheet.rp-full{left:50%;right:auto;width:600px;margin-left:-300px}}
 .act-repost.reposted{color:var(--c-ok-txt,#059669)}
 .act-repost.reposted svg{fill:#059669;stroke:#059669}
 `;
@@ -138,11 +149,19 @@ function injectSheetOnce() {
     </button>
   </div>
   <div id="rpQuoteView" style="display:none">
-    <h4>Add a caption</h4>
-    <textarea class="rp-caption" id="rpCaptionInput" placeholder="What's on your mind?" maxlength="500"></textarea>
-    <div id="rpQuotePreview"></div>
-    <button type="button" class="rp-submit" id="rpQuoteSubmitBtn">Post</button>
-    <div class="rp-back" id="rpBackBtn">Back</div>
+    <div class="rp-head">
+      <button type="button" class="rp-x" id="rpBackBtn" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <button type="button" class="rp-submit" id="rpQuoteSubmitBtn">Post</button>
+    </div>
+    <div class="rp-compose">
+      <img class="rp-me" id="rpMyPhoto" data-author-photo alt="">
+      <div class="rp-body">
+        <textarea class="rp-caption" id="rpCaptionInput" placeholder="Add a comment" maxlength="500"></textarea>
+        <div id="rpQuotePreview"></div>
+      </div>
+    </div>
   </div>
 </div>`;
   // Two top-level siblings now (overlay + sheet) — append everything wrap
@@ -169,6 +188,7 @@ export function initRepost({ db, fs, getCurrentUser, getMyProfile, notif, openAu
   function plainId(uid, targetType, targetId) { return `plain_${uid}_${targetType}_${targetId}`; }
 
   function openOverlay() {
+    showChoiceView();
     document.getElementById('rpOverlay').classList.add('on');
     document.getElementById('rpSheet').classList.add('on');
     document.body.style.overflow = 'hidden';
@@ -177,15 +197,20 @@ export function initRepost({ db, fs, getCurrentUser, getMyProfile, notif, openAu
     document.getElementById('rpOverlay').classList.remove('on');
     document.getElementById('rpSheet').classList.remove('on');
     document.body.style.overflow = '';
-    showChoiceView();
+    // reset after the slide-down, so the full screen doesn't shrink while leaving
+    setTimeout(() => { if (!document.getElementById('rpSheet').classList.contains('on')) showChoiceView(); }, 320);
   }
   function showChoiceView() {
+    document.getElementById('rpSheet').classList.remove('rp-full');
     document.getElementById('rpChoiceView').style.display = 'block';
     document.getElementById('rpQuoteView').style.display = 'none';
     const input = document.getElementById('rpCaptionInput');
     if (input) input.value = '';
   }
   function showQuoteView() {
+    document.getElementById('rpSheet').classList.add('rp-full');
+    const me = getMyProfile ? getMyProfile() : null;
+    document.getElementById('rpMyPhoto').src = me?.photo || getCurrentUser()?.photoURL || '/MINDSHIFT.jpg';
     document.getElementById('rpChoiceView').style.display = 'none';
     document.getElementById('rpQuoteView').style.display = 'block';
     document.getElementById('rpQuotePreview').innerHTML = buildEmbedCardHtml(_target?.snapshot);
@@ -306,7 +331,7 @@ export function initRepost({ db, fs, getCurrentUser, getMyProfile, notif, openAu
   document.getElementById('rpQuoteBtn').addEventListener('click', showQuoteView);
   document.getElementById('rpOverlay').addEventListener('click', closeSheet);
   document.getElementById('rpCloseBtn').addEventListener('click', closeSheet);
-  document.getElementById('rpBackBtn').addEventListener('click', showChoiceView);
+  document.getElementById('rpBackBtn').addEventListener('click', closeSheet);
   document.getElementById('rpQuoteSubmitBtn').addEventListener('click', submitQuote);
 
   // targetType/snapshot.type describe what's being embedded; navigation
