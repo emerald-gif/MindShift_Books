@@ -2212,7 +2212,7 @@ async function ensureFeedLoaded(){
         loadFeedBatch([loadPublishedArticles, loadPublishedPosts, loadRecentReposts]).then(r=>r.every(Boolean)),
         new Promise(res=>setTimeout(()=>res(false), attempts[i]))
       ]);
-      if(ok || ARTICLES.length || POSTS.length) return; // renderGrid() already ran inside the loaders
+      if(ARTICLES.length || POSTS.length || REPOSTS.length) return; // renderGrid() already ran inside the loaders
       await new Promise(r=>setTimeout(r, 800));
     }
     const grid = document.getElementById('grid');
@@ -2877,7 +2877,7 @@ async function loadSugList(excludeUids=[]){
       const fb=await rgetDocs(query(collection(db,'users'),limit(10)));
       users=fb.docs.map(d=>({uid:d.id,...d.data()})).filter(u=>u.uid!==currentUser?.uid && !_dismissedUids.has(u.uid) && !myFollowing.has(u.uid) && !(window.MSBMuted && MSBMuted.hides(u.uid)));
     }
-    renderSugList(users, list);
+    renderSugList(users.filter(hasRealPhoto), list);
   }catch(e){ if(list) list.innerHTML=`<div style="padding:16px;text-align:center;color:var(--c-mute,#9ca3af);font-size:13px">Couldn't load suggestions right now.</div>`; }
 }
 
@@ -2970,12 +2970,17 @@ function ptfRowHtml(idSuffix){
 
 // Suggestions favour accounts that look real and established: a profile photo, cover, bio, categories and a
 // username each count; people with at least two of those qualify, best-completed and most-followed first.
+// Only people who set their own picture get suggested. Blank or auto-made avatars don't count.
+function hasRealPhoto(u){
+  const p = String(u.photo || u.photoURL || '').trim();
+  return !!p && !/googleusercontent\.com\/a\/default-user|ui-avatars\.com\/api/i.test(p);
+}
 function profileScore(u){
   return ((u.photo||u.photoURL)?1:0) + (u.cover?1:0) + ((u.bio && String(u.bio).trim())?1:0)
        + ((Array.isArray(u.categories) && u.categories.length)?1:0) + (u.username?1:0);
 }
 function rankPeople(list, minScore){
-  return list.filter(u=>profileScore(u) >= minScore)
+  return list.filter(u=>hasRealPhoto(u) && u.username && profileScore(u) >= minScore)
     .sort((a,b)=> profileScore(b)-profileScore(a) || (b.followerCount||0)-(a.followerCount||0));
 }
 let _ptfRawCache = null;   // { key, users, at } — candidate people fetched recently (saves re-reading on every re-render)
@@ -2995,7 +3000,7 @@ async function loadPtfRow(idSuffix, excludeUids=[]){
     } else {
       let snap;
       if(cat){
-        snap = await rgetDocs(query(collection(db,'users'),where('categories','array-contains',cat),limit(20)));
+        snap = await rgetDocs(query(collection(db,'users'),where('categories','array-contains',cat),limit(40)));
       } else {
         // No category known (e.g. signed-out visitors): start from the most-followed accounts.
         try{ snap = await rgetDocs(query(collection(db,'users'),orderBy('followerCount','desc'),limit(24))); }catch(e){ snap = null; }
@@ -3007,9 +3012,10 @@ async function loadPtfRow(idSuffix, excludeUids=[]){
     const keep = u => u.uid!==currentUser?.uid && !_ptfDismissed.has(u.uid) && !excludeUids.includes(u.uid) && !myFollowing.has(u.uid) && !(window.MSBMuted && MSBMuted.hides(u.uid));
     let users = rankPeople(raw.filter(keep), 2);
     if(!users.length) users = rankPeople(raw.filter(keep), 1);          // sparse data: relax a little rather than show nothing
-    if(!users.length && cat){
-      const fb=await rgetDocs(query(collection(db,'users'),limit(24)));
-      users = rankPeople(fb.docs.map(d=>({uid:d.id,...d.data()})).filter(keep), 1);
+    if(users.length < 5){   // too few with a photo: top up from the wider community
+      const fb=await rgetDocs(query(collection(db,'users'),limit(60)));
+      const have = new Set(users.map(u=>u.uid));
+      users = users.concat(rankPeople(fb.docs.map(d=>({uid:d.id,...d.data()})).filter(u=>!have.has(u.uid) && keep(u)), 1));
     }
     if(!scroll.isConnected) return;
     if(!users.length){ if(wrap) wrap.style.display='none'; return; }
@@ -5132,7 +5138,8 @@ async function loadFeedBatch(loaders){
     // With nothing on screen, rendering would paint a false "No articles found" (renderGrid shows that
     // whenever the list is empty) which the watchdog can't see — so keep the skeleton up and hand over
     // to the watchdog, which retries and finally shows "Could not load the feed — Retry".
-    if(!out.some(Boolean)){
+    // One source can "succeed" (even with nothing in it) while articles and posts time out, so go by what we hold.
+    if(!out.some(Boolean) || !anyData){
       if(!anyData){
         const g = document.getElementById('grid');
         if(g && !g.querySelector('.skel-card')) showSkeletons(4);
