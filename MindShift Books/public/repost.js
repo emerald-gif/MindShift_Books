@@ -123,6 +123,31 @@ body:has(.rp-sheet.on) .toast{z-index:100006!important}
 .rp-sheet.rp-full,.rp-sheet.rp-full.on{border-radius:0!important;border:0!important;box-shadow:none!important;background-image:none!important;transition:none!important;animation:rpFade .16s ease-out}
 @keyframes rpFade{from{opacity:0}to{opacity:1}}
 .rp-overlay.on:has(+ .rp-full){background:var(--c-bg,#fff);transition:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+/* composer tools */
+.rp-sheet.rp-full{padding-bottom:0!important}
+.rp-full #rpQuoteView{flex-direction:column;min-height:100%}
+.rp-full .rp-compose{flex:1 0 auto;align-items:flex-start;padding-bottom:16px}
+.rp-media{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.rp-thumb{position:relative;width:96px;height:96px;border-radius:12px;overflow:hidden;background:var(--c-surface,#f1f5f9)}
+.rp-thumb.vid{width:100%;height:200px;background:#000}
+.rp-thumb img,.rp-thumb video{width:100%;height:100%;object-fit:cover;display:block}
+.rp-thumb.vid video{object-fit:contain}
+.rp-thumb.busy img{opacity:.5}
+.rp-thumb button{position:absolute;top:5px;right:5px;width:26px;height:26px;border:none;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:17px;line-height:1;cursor:pointer}
+.rp-thumb b{position:absolute;left:8px;bottom:6px;color:#fff;font-size:12px;text-shadow:0 1px 3px #000}
+.rp-bottom{position:sticky;bottom:0;margin:0 -16px;background:var(--c-bg,#fff);border-top:1px solid var(--c-line,#e5e7eb);padding-bottom:env(safe-area-inset-bottom,0px)}
+.rp-when{display:none;align-items:center;gap:10px;padding:10px 16px 0;font-size:13px;font-weight:700;color:var(--c-ink,#0f172a)}
+.rp-when.on{display:flex}
+.rp-when input{flex:1;min-width:0;font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--c-line,#e5e7eb);background:var(--c-bg,#fff);color:var(--c-ink,#0f172a)}
+.rp-when button{border:none;background:none;color:var(--c-sub2,#6b7280);font-size:22px;cursor:pointer}
+.rp-tools{display:flex;align-items:center;gap:4px;padding:8px 10px}
+.rp-tool{width:44px;height:40px;border:none;background:none;display:flex;align-items:center;justify-content:center;color:var(--c-ind,#4f46e5);cursor:pointer;padding:0}
+.rp-tool svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rp-ring{margin-left:auto;display:flex;align-items:center;gap:6px;padding-right:6px;font-size:12px;font-weight:700;color:var(--c-sub2,#6b7280)}
+.rp-ring circle{fill:none;stroke-width:3}
+.rp-ring .bg{stroke:var(--c-line,#e5e7eb)}
+.rp-ring .fg{stroke:var(--c-ind,#4f46e5);stroke-dasharray:56.55;stroke-dashoffset:56.55;transform:rotate(-90deg);transform-origin:50% 50%}
+.rp-ring.near .fg{stroke:#dc2626}
 .act-repost.reposted{color:var(--c-ok-txt,#059669)}
 .act-repost.reposted svg{fill:#059669;stroke:#059669}
 `;
@@ -166,7 +191,20 @@ function injectSheetOnce() {
       <img class="rp-me" id="rpMyPhoto" data-author-photo alt="">
       <div class="rp-body">
         <textarea class="rp-caption" id="rpCaptionInput" placeholder="Add a comment" maxlength="500"></textarea>
+        <div class="rp-media" id="rpMedia"></div>
         <div id="rpQuotePreview"></div>
+      </div>
+    </div>
+    <input type="file" id="rpImgInput" accept="image/*" multiple hidden>
+    <input type="file" id="rpVidInput" accept="video/mp4,video/quicktime" hidden>
+    <div class="rp-bottom">
+      <div class="rp-when" id="rpWhenRow"><span>Goes live</span><input type="datetime-local" id="rpWhen"><button type="button" id="rpWhenClear" aria-label="Remove schedule">×</button></div>
+      <div class="rp-tools" id="rpTools">
+        <button type="button" class="rp-tool" id="rpImgBtn" aria-label="Add photos"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></button>
+        <button type="button" class="rp-tool" id="rpVidBtn" aria-label="Add video"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 10l6-3v10l-6-3"/></svg></button>
+        <button type="button" class="rp-tool" id="rpSchedBtn" aria-label="Schedule"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg></button>
+        <button type="button" class="rp-tool" id="rpAtBtn" aria-label="Mention someone"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 006 0v-1a10 10 0 10-4 8"/></svg></button>
+        <span class="rp-ring" id="rpRing"><i id="rpLeft" style="font-style:normal"></i><svg width="22" height="22" viewBox="0 0 22 22"><circle class="bg" cx="11" cy="11" r="9"/><circle class="fg" id="rpRingFg" cx="11" cy="11" r="9"/></svg></span>
       </div>
     </div>
   </div>
@@ -194,6 +232,192 @@ export function initRepost({ db, fs, getCurrentUser, getMyProfile, notif, openAu
 
   function plainId(uid, targetType, targetId) { return `plain_${uid}_${targetType}_${targetId}`; }
 
+  /* ── composer tools: photos, video, schedule, @, character ring ── */
+  const MAX_IMAGES = 5, VIDEO_MAX_BYTES = 200 * 1024 * 1024, VIDEO_MAX_SECONDS = 300, MIN_LEAD = 3 * 60 * 1000;
+  let images = [], video = null, schedAt = 0, posting = false;
+  const $ = (id) => document.getElementById(id);
+
+  // The same two helpers Create Post uses; loaded only if this page doesn't have them yet.
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const el = document.createElement('script');
+      el.src = src; el.onload = resolve; el.onerror = () => { el.remove(); reject(new Error('load failed')); };
+      document.head.appendChild(el);
+    });
+  }
+  async function needHelpers() {
+    if (!window.MindshiftImage) await loadScript('/image-compress.js');
+    if (!window.MindshiftUploads) await loadScript('/upload-cleanup.js');
+  }
+  function dropImage(url) {
+    const u = getCurrentUser();
+    if (url && u && window.MindshiftUploads) window.MindshiftUploads.discard(url, () => u.getIdToken());
+  }
+
+  function syncPost() {
+    const b = $('rpQuoteSubmitBtn');
+    b.disabled = posting || images.some(i => i.uploading) || !!(video && video.uploading);
+    b.textContent = posting ? 'Posting…' : schedAt ? 'Schedule' : 'Post';
+    $('rpBackBtn').disabled = posting;
+  }
+  function syncRing() {
+    const n = $('rpCaptionInput').value.length;
+    $('rpRingFg').style.strokeDashoffset = 56.55 * (1 - Math.min(n, 500) / 500);
+    $('rpLeft').textContent = n >= 460 ? 500 - n : '';
+    $('rpRing').classList.toggle('near', n >= 480);
+  }
+  function renderMedia() {
+    const box = $('rpMedia');
+    box.textContent = '';
+    const tile = (cls, media, label, onRemove) => {
+      const d = document.createElement('div'); d.className = 'rp-thumb ' + cls;
+      d.appendChild(media);
+      if (label) { const b = document.createElement('b'); b.textContent = label; d.appendChild(b); }
+      const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'Remove');
+      x.onclick = () => { if (!posting) onRemove(); };
+      d.appendChild(x); box.appendChild(d);
+    };
+    images.forEach(item => {
+      const img = document.createElement('img'); img.alt = ''; img.src = item.preview || item.url;
+      tile(item.uploading ? 'busy' : '', img, item.uploading ? 'Uploading…' : '', () => {
+        images = images.filter(i => i !== item); dropImage(item.url); renderMedia();
+      });
+    });
+    if (video) {
+      const v = document.createElement('video'); v.src = video.preview; v.muted = true; v.playsInline = true; v.controls = true; v.preload = 'metadata';
+      tile('vid', v, '', () => { video.xhr && video.xhr.abort(); video = null; renderMedia(); });
+      if (video.uploading) { const b = document.createElement('b'); b.id = 'rpVidPct'; b.textContent = 'Uploading ' + Math.round(video.progress) + '%'; box.lastChild.appendChild(b); }
+    }
+    syncPost();
+  }
+
+  async function addImages(files) {
+    if (video) { toast('Remove the video to add photos'); return; }
+    const u = getCurrentUser(); if (!u) return;
+    try { await needHelpers(); } catch (e) { toast('Could not add photos. Try again.'); return; }
+    if (files.length > MAX_IMAGES - images.length) toast(`Max ${MAX_IMAGES} photos per post`);
+    for (const file of files.slice(0, MAX_IMAGES - images.length)) {
+      const item = { url: '', preview: '', uploading: true };
+      images.push(item);
+      try {
+        item.preview = await window.MindshiftImage.compress(file);
+        if (!images.includes(item)) continue;
+        renderMedia();
+        const res = await fetch('/api/upload-image', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + await u.getIdToken() },
+          body: JSON.stringify({ dataUrl: item.preview })
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || 'Upload failed');
+        window.MindshiftUploads.remember(json.url, json.deleteToken);
+        if (!images.includes(item)) { dropImage(json.url); continue; }   // removed or closed mid-upload
+        item.url = json.url; item.uploading = false;
+      } catch (e) {
+        if (images.includes(item)) { images = images.filter(i => i !== item); toast('Image upload failed'); }
+      }
+      renderMedia();
+    }
+  }
+
+  async function addVideo(file) {
+    if (images.length) { toast('Remove the photos to add a video'); return; }
+    const u = getCurrentUser(); if (!u) return;
+    if (!/^video\/(mp4|quicktime)$/.test(file.type)) { toast('Please choose an MP4 (or MOV) video'); return; }
+    if (file.size > VIDEO_MAX_BYTES) { toast('Video must be under 200MB'); return; }
+    const preview = URL.createObjectURL(file);
+    let duration = 0;
+    try {
+      duration = await new Promise((resolve, reject) => {
+        const v = document.createElement('video'); v.preload = 'metadata';
+        v.onloadedmetadata = () => resolve(v.duration); v.onerror = reject; v.src = preview;
+      });
+    } catch (e) { toast('Could not read that video file'); return; }
+    if (duration > VIDEO_MAX_SECONDS) { toast('Video must be 5 minutes or under'); return; }
+    video && video.xhr && video.xhr.abort();
+    const item = video = { url: '', thumbnailUrl: '', duration: Math.round(duration), publicId: '', uploading: true, progress: 0, preview };
+    renderMedia();
+    try {
+      const sigRes = await fetch('/api/video/upload-signature', { method: 'POST', headers: { 'Authorization': 'Bearer ' + await u.getIdToken() } });
+      const sig = await sigRes.json();
+      if (!sigRes.ok || !sig.ok) throw new Error(sig.error || 'Could not start video upload');
+      if (video !== item) return;
+      const form = new FormData();
+      form.append('file', file); form.append('api_key', sig.apiKey); form.append('timestamp', sig.timestamp);
+      form.append('folder', sig.folder); form.append('eager', sig.eager); form.append('signature', sig.signature);
+      const result = await new Promise((resolve, reject) => {
+        const xhr = item.xhr = new XMLHttpRequest();
+        xhr.upload.onprogress = (ev) => {
+          if (!ev.lengthComputable || video !== item) return;
+          item.progress = ev.loaded / ev.total * 100;
+          const pct = $('rpVidPct'); if (pct) pct.textContent = 'Uploading ' + Math.round(item.progress) + '%';
+        };
+        xhr.onload = () => (xhr.status >= 200 && xhr.status < 300) ? resolve(JSON.parse(xhr.responseText)) : reject(new Error('upload failed'));
+        xhr.onerror = xhr.onabort = () => reject(new Error('upload stopped'));
+        xhr.open('POST', `https://api.cloudinary.com/v1_1/${sig.cloudName}/video/upload`);
+        xhr.send(form);
+      });
+      if (video !== item) return;
+      item.url = result.secure_url; item.publicId = result.public_id;
+      item.duration = Math.round(result.duration || duration);
+      item.thumbnailUrl = (result.eager && result.eager[0] && result.eager[0].secure_url) || result.secure_url.replace(/\.(mp4|mov)$/i, '.jpg');
+      item.uploading = false;
+    } catch (e) {
+      if (video !== item) return;
+      video = null; toast('Video upload failed — try again');
+    }
+    renderMedia();
+  }
+
+  const localInput = (t) => new Date(t - new Date(t).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  function setSchedule(t) {
+    schedAt = t || 0;
+    $('rpWhenRow').classList.toggle('on', !!t);
+    $('rpWhen').value = t ? localInput(t) : '';
+    syncPost();
+  }
+
+  function resetComposer(discard) {
+    if (video && video.xhr && video.uploading) video.xhr.abort();
+    if (discard) images.forEach(i => dropImage(i.url));
+    images = []; video = null; posting = false;
+    setSchedule(0); renderMedia(); syncRing();
+  }
+
+  // Keep the screen exactly the size of what's visible, so the tool bar sits on top of the keyboard.
+  function fitScreen() {
+    const sheet = $('rpSheet'), vv = window.visualViewport;
+    const full = sheet.classList.contains('rp-full') && vv;
+    sheet.style.top = full ? vv.offsetTop + 'px' : '';
+    sheet.style.height = full ? vv.height + 'px' : '';
+  }
+  if (window.visualViewport) {
+    visualViewport.addEventListener('resize', fitScreen);
+    visualViewport.addEventListener('scroll', fitScreen);
+  }
+
+  $('rpImgBtn').addEventListener('click', () => $('rpImgInput').click());
+  $('rpVidBtn').addEventListener('click', () => $('rpVidInput').click());
+  $('rpImgInput').addEventListener('change', (e) => { const f = Array.from(e.target.files || []); e.target.value = ''; if (f.length) addImages(f); });
+  $('rpVidInput').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) addVideo(f); });
+  $('rpSchedBtn').addEventListener('click', () => {
+    if (!schedAt) setSchedule(Date.now() + 3600 * 1000);
+    $('rpWhen').min = localInput(Date.now() + MIN_LEAD);
+  });
+  $('rpWhen').addEventListener('change', (e) => { const t = new Date(e.target.value).getTime(); if (t) { schedAt = t; syncPost(); } else setSchedule(0); });
+  $('rpWhenClear').addEventListener('click', () => setSchedule(0));
+  $('rpAtBtn').addEventListener('mousedown', (e) => e.preventDefault());   // keeps the keyboard up
+  $('rpAtBtn').addEventListener('click', () => {
+    const ta = $('rpCaptionInput');
+    const a = ta.selectionStart, before = ta.value.slice(0, a);
+    const ins = (before && !/\s$/.test(before) ? ' ' : '') + '@';
+    if (ta.value.length + ins.length > 500) return;
+    ta.value = before + ins + ta.value.slice(ta.selectionEnd);
+    ta.focus(); ta.setSelectionRange(a + ins.length, a + ins.length);
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  $('rpCaptionInput').addEventListener('input', syncRing);
+
   function openOverlay() {
     showChoiceView();
     document.getElementById('rpOverlay').classList.add('on');
@@ -202,6 +426,7 @@ export function initRepost({ db, fs, getCurrentUser, getMyProfile, notif, openAu
   }
   function closeSheet() {
     mentionPicker.hide();
+    resetComposer(!posting);
     document.getElementById('rpOverlay').classList.remove('on');
     document.getElementById('rpSheet').classList.remove('on');
     document.body.style.overflow = '';
@@ -210,6 +435,7 @@ export function initRepost({ db, fs, getCurrentUser, getMyProfile, notif, openAu
   }
   function showChoiceView() {
     document.getElementById('rpSheet').classList.remove('rp-full');
+    fitScreen();
     document.getElementById('rpChoiceView').style.display = 'block';
     document.getElementById('rpQuoteView').style.display = 'none';
     const input = document.getElementById('rpCaptionInput');
@@ -220,7 +446,8 @@ export function initRepost({ db, fs, getCurrentUser, getMyProfile, notif, openAu
     const me = getMyProfile ? getMyProfile() : null;
     document.getElementById('rpMyPhoto').src = me?.photo || getCurrentUser()?.photoURL || '/MINDSHIFT.jpg';
     document.getElementById('rpChoiceView').style.display = 'none';
-    document.getElementById('rpQuoteView').style.display = 'block';
+    document.getElementById('rpQuoteView').style.display = 'flex';
+    fitScreen(); syncRing();
     document.getElementById('rpQuotePreview').innerHTML = buildEmbedCardHtml(_target?.snapshot);
     document.getElementById('rpCaptionInput').focus();
   }
@@ -289,16 +516,42 @@ export function initRepost({ db, fs, getCurrentUser, getMyProfile, notif, openAu
     if (!u) { closeSheet(); openAuth && openAuth(); return; }
     if (!_target) return;
     const caption = (document.getElementById('rpCaptionInput').value || '').trim();
-    if (!caption) { toast('Add a caption first'); return; }
+    if (images.some(i => i.uploading) || (video && video.uploading)) { toast('Wait for the upload to finish'); return; }
+    if (!caption && !images.length && !video) { toast('Add a comment, photo or video'); return; }
+    if (schedAt && schedAt < Date.now() + MIN_LEAD) { toast('Pick a time at least a few minutes from now'); return; }
+    if (posting) return;
     const { targetType, targetId, snapshot, recipientUid, onSuccess } = _target;
-    const submitBtn = document.getElementById('rpQuoteSubmitBtn');
-    submitBtn.disabled = true; submitBtn.textContent = 'Posting…';
+    const urls = images.map(i => i.url);
+    posting = true; syncPost();
     try {
       const mp = getMyProfile ? getMyProfile() : null;
       let mentions = [];
       try { mentions = await mentionPicker.resolve(caption); } catch (e) { mentions = []; }
+
+      if (schedAt) {
+        const res = await fetch('/api/posts/schedule', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + await u.getIdToken() },
+          body: JSON.stringify({
+            text: caption, mentions, images: urls,
+            video: video ? { url: video.url, thumbnailUrl: video.thumbnailUrl, duration: video.duration, publicId: video.publicId } : null,
+            quote: { type: targetType, id: targetId, snapshot },
+            publishAt: schedAt
+          })
+        });
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok) { toast(j.error || 'Could not schedule. Try again.'); posting = false; syncPost(); return; }
+        const when = new Date(schedAt).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+        resetComposer(false); closeSheet();
+        toast('Scheduled for ' + when);
+        return;
+      }
+
       const postRef = await addDoc(collection(db, 'posts'), {
-        text: caption, mentions, images: [], videoUrl: '', thumbnailUrl: '', duration: 0,
+        text: caption, mentions, images: urls,
+        type: video ? 'video' : 'text',
+        videoUrl: video ? video.url : '', thumbnailUrl: video ? video.thumbnailUrl : '',
+        duration: video ? video.duration : 0, cloudinaryPublicId: video ? video.publicId : '',
         authorUid: u.uid, authorName: mp?.name || u.displayName || 'Someone',
         authorPhoto: mp?.photo || u.photoURL || '', authorUsername: mp?.username || '',
         commentsOff: false, hideLikeCount: false,
@@ -326,12 +579,13 @@ export function initRepost({ db, fs, getCurrentUser, getMyProfile, notif, openAu
         } catch (e) { console.warn('repost mention notify failed:', e); }
       }
       toast('Posted');
+      resetComposer(false);
       onSuccess && onSuccess({ kind: 'quote', reposted: true, postId: postRef.id });
       closeSheet();
       location.href = `/post-read?id=${postRef.id}`;
     } catch (e) {
       toast('Could not post — try again.');
-      submitBtn.disabled = false; submitBtn.textContent = 'Post';
+      posting = false; syncPost();
     }
   }
 
